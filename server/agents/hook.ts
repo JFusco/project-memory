@@ -1,3 +1,4 @@
+import { firstContext } from "../baseline/context.ts";
 import { randomUUID } from "node:crypto";
 import { desktop } from "./grok/desktop.ts";
 import { validWorkspace } from "./workspace.ts";
@@ -74,7 +75,7 @@ export function hook(
   if (!validWorkspace(repo.tree, data)) return;
   const kind = clients[agent][event];
   const native = ["cursor", "grok-build"].includes(agent)
-    ? data.conversation_id
+    ? (data.conversation_id ?? (kind === "start" ? data.session_id : undefined))
     : data.session_id;
   const turn = data.generation_id ?? data.turn_id ?? data.prompt_id;
   if (
@@ -100,9 +101,39 @@ export function hook(
     prompt: data.prompt,
     tool: data.tool_name,
   };
-  return access(home, repo.project, (s) =>
-    tree === undefined
-      ? operate(s, repo, key, "observe", input)
-      : automatic(s, repo, input),
-  );
+  return access(home, repo.project, (s) => {
+    if (tree === undefined) {
+      if (kind !== "start") operate(s, repo, key, "observe", input);
+      return;
+    }
+    const accepted = automatic(s, repo, input);
+    if (
+      !accepted ||
+      typeof native !== "string" ||
+      typeof eventId !== "string" ||
+      !eventId ||
+      eventId.length > 128
+    )
+      return;
+    if (
+      kind !== "start" &&
+      !(
+        event === "UserPromptSubmit" &&
+        (agent === "codex" || agent === "claude") &&
+        typeof data.prompt === "string"
+      )
+    )
+      return;
+    try {
+      const text = firstContext(s, repo, agent, native);
+      if (!text) return;
+      if (kind === "start") return { additional_context: text };
+      return {
+        hookSpecificOutput: { hookEventName: event, additionalContext: text },
+      };
+    } catch {
+      // A missing source must never roll back accepted observations.
+      return;
+    }
+  });
 }

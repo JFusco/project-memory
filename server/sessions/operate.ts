@@ -1,3 +1,4 @@
+import { baselineContext } from "../baseline/context.ts";
 import type { Identity } from "../projects/identity.ts";
 import type { Store } from "../store/access.ts";
 import { session } from "./bind.ts";
@@ -17,6 +18,8 @@ export function operate(
   const user = session(s, repo, key);
   const rev = repo.revision;
   switch (action) {
+    case "baseline":
+      return baselineContext(s, repo);
     case "history":
       return history(
         s,

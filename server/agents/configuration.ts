@@ -32,3 +32,13 @@ export function configuration(agent: string, key: string) {
     settings: settings(agent, "hook", key),
   };
 }
+
+export function baselineConfig(tree: string) {
+  return [
+    "[mcp_servers.project_memory_baseline]",
+    "command = " + JSON.stringify(process.execPath),
+    "args = " + JSON.stringify([...args, "baseline-mcp", tree]),
+    "enabled = true",
+    "",
+  ].join("\n");
+}

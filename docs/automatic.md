@@ -39,6 +39,6 @@ Use `project_memory enable` to return to checkpoints only or `project_memory dis
 
 Host signals and event metadata help exclude background runs, reviewers, subagents and ambiguous workspaces. They depend on what each client reports. An unmarked interactive-looking job may be indistinguishable from a person. Set `PROJECT_MEMORY_PAUSED=1` in the environment inherited by hooks for jobs that should never collect. Do not configure clients that run unmarked automation. Missing trust, unsupported host versions and unresolved project identity can result in no events. Hosts can combine tool calls or repeat events. Use project evidence for an audit.
 
-Use Claude Code in a local terminal for Claude, and the local Grok Build clients for Grok. Ordinary chat clients and Grok Bot are outside this setup. Nothing is sent to published Brain guidance or to another agent automatically.
+Use Claude Code in a local terminal for Claude, and the local Grok Build clients for Grok. Ordinary chat clients and Grok Bot are outside this setup. Automatic observations stay out of published Brain guidance and other agents' startup context. A separately [approved baseline](baseline.md) can be supplied automatically to connected clients.
 
 See the native [Codex hooks](https://developers.openai.com/codex/hooks/), [Claude Code hooks](https://code.claude.com/docs/en/hooks), [Grok terminal hooks](https://docs.grok.com/build/features/hooks) and [Agents Window hooks](https://docs.grok.com/build/agents-window/hooks) guides.

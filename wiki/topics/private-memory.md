@@ -7,3 +7,5 @@ See [the pilot journal](../journal/2026-12-13-private-memory.md) and [pilot eval
 The [capture guide](../../docs/automatic.md) explains lifetime counts, fixed reason codes and safe topic extraction. Rejected payloads never become search records. See [the decision record](../journal/2026-12-13-private-memory-skip-reasons.md).
 
 See [Retain safe topics from longer prompts](../journal/2026-12-13-long-prompt-capture.md) for the 30-day activity window and the limits of historical counts.
+
+See [Seed private project baselines](../journal/2026-12-13-project-baseline.md) for source freshness and private agent context.

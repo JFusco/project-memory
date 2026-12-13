@@ -6,6 +6,10 @@ Pick up one task across coding agents on your Mac. Choose the repository, worktr
 
 [Set up local project hooks](docs/automatic.md) once per approved checkout. After the client accepts the hooks, the first interactive prompt starts a separate timeline. The Brain viewer can stay closed. Filtered capture saves topic words, tool names and turn endings. Use an explicit handoff for decisions, evidence and next steps.
 
+## Give new conversations a starting point
+
+[Approve a project baseline](docs/baseline.md) to make a small set of reviewed project facts available to connected agents. Private notes stay separate from task history, published guidance and automatic observations. The paired Project Memory view shows the source and freshness for each section.
+
 ## Try a disposable task
 
 Use Node 24.14 or newer with SQLite FTS5. From this checkout run `pnpm install --frozen-lockfile`. The runtime uses Node's built-in TypeScript support. Run the CLI **from the target worktree**. This shell function lasts only for this terminal.

@@ -30,6 +30,7 @@ export function automatic(
       .get(agent, hash, id)
   )
     return;
+  if (kind === "start") return { captured: false };
   if (kind === "prompt") {
     db.prepare(
       "INSERT INTO sessions(id,tree,root,task,agent,native,active) VALUES(?,?,?,?,?,?,2) ON CONFLICT(id) DO UPDATE SET active=2",

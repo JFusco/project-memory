@@ -34,7 +34,10 @@ test("interactive host checks reject headless, unknown and automation markers", 
   );
   for (const host of ["codex", "claude", "cursor", "grok", "grok-build"]) {
     const config = autoSettings(host, "fixture-tree");
-    assert.equal(Object.keys(config.hooks).length, 3);
+    assert.equal(
+      Object.keys(config.hooks).length,
+      ["cursor", "grok-build"].includes(host) ? 4 : 3,
+    );
     assert.match(JSON.stringify(config), /auto-hook/);
     assert.doesNotMatch(JSON.stringify(config), /mcpServers/);
   }

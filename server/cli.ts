@@ -1,3 +1,6 @@
+import { approve, clear } from "./baseline/approve.ts";
+import { readBaseline } from "./baseline/read.ts";
+import { terminal, terminalBaseline } from "./agents/grok/terminal.ts";
 import { trial } from "./brain/trial.ts";
 import { identity } from "./projects/identity.ts";
 import { configure, disable } from "./projects/configure.ts";
@@ -7,7 +10,11 @@ import { bind, session } from "./sessions/bind.ts";
 import { operate } from "./sessions/operate.ts";
 import { serve } from "./mcp/serve.ts";
 import { hook } from "./agents/hook.ts";
-import { autoSettings, configuration } from "./agents/configuration.ts";
+import {
+  autoSettings,
+  configuration,
+  baselineConfig,
+} from "./agents/configuration.ts";
 import { serveViewer } from "./viewer/serve.ts";
 process.umask(0o077);
 const [action, key, arg, native, mode, extra] = process.argv.slice(2);
@@ -31,7 +38,7 @@ async function run() {
   }
   if (isHook) {
     if (action === "auto-hook" && !key) return;
-    hook(
+    const context = hook(
       home,
       cwd,
       key,
@@ -39,9 +46,15 @@ async function run() {
       await read(),
       action === "auto-hook" ? key : undefined,
     );
+    if (context) console.log(JSON.stringify(context));
+    return;
+  }
+  if (action === "baseline-mcp") {
+    await serve(terminalBaseline(home, cwd, key, terminal), true);
     return;
   }
   const call = (op: string, data: Record<string, unknown>) => {
+    if (op === "baseline" && process.env.PROJECT_MEMORY_PAUSED) return;
     const repo = identity(cwd);
     return access(home, repo.project, (s) => operate(s, repo, key, op, data));
   };
@@ -50,6 +63,22 @@ async function run() {
     return;
   }
   const repo = identity(cwd);
+  if (action === "baseline-config") {
+    process.stdout.write(baselineConfig(repo.tree));
+    return;
+  }
+  if (action === "baseline") {
+    if (mode || extra) throw Error();
+    const rows = key === "approve" ? await read() : undefined;
+    return access(home, repo.project, (s) => {
+      if (key === "approve" && arg && !native)
+        return approve(s, repo, arg, rows);
+      if (arg || native) throw Error();
+      if (key === "show") return readBaseline(s, repo);
+      if (key === "clear") return clear(s, repo);
+      throw Error();
+    });
+  }
   if (action === "auto-settings") return autoSettings(key, repo.tree);
   if (action === "enable") {
     if (arg || (key && key !== "--filtered-events")) throw Error();
