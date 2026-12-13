@@ -1,0 +1,339 @@
+{
+  "communities": {
+    "0": [
+      "ref_node_child_process",
+      "ref_node_timers",
+      "scripts_changed",
+      "scripts_changed_all",
+      "scripts_changed_changes",
+      "scripts_changed_sha",
+      "scripts_graphify_map_files",
+      "scripts_graphify_map_files_changedpaths",
+      "scripts_graphify_map_files_execfilesync",
+      "scripts_graphify_map_files_files",
+      "scripts_graphify_map_files_ismapinput",
+      "scripts_graphify_map_files_maponly",
+      "scripts_graphify_publish_refresh",
+      "scripts_graphify_publish_refresh_execfilesync",
+      "scripts_graphify_publish_refresh_gh",
+      "scripts_graphify_publish_refresh_git",
+      "scripts_graphify_publish_refresh_publish",
+      "scripts_graphify_publish_refresh_settimeout_delay",
+      "scripts_graphify_publish_refresh_verifybase",
+      "scripts_graphify_read_refresh_pr",
+      "scripts_graphify_read_refresh_pr_readrefreshpr",
+      "scripts_graphify_refresh",
+      "scripts_graphify_refresh_appendfilesync_readfilesync",
+      "scripts_graphify_refresh_checks",
+      "scripts_graphify_refresh_checks_mergecheckstate",
+      "scripts_graphify_refresh_checks_required",
+      "scripts_graphify_refresh_execfilesync",
+      "scripts_graphify_refresh_mappedcommit",
+      "scripts_graphify_refresh_pr",
+      "scripts_graphify_refresh_pr_body",
+      "scripts_graphify_refresh_pr_branch",
+      "scripts_graphify_refresh_pr_isrefreshpr",
+      "scripts_graphify_refresh_pr_title",
+      "scripts_graphify_refresh_rebuildmap",
+      "scripts_graphify_refresh_refresh",
+      "scripts_graphify_refresh_refreshneeded",
+      "scripts_staged_privacy",
+      "scripts_staged_privacy_git"
+    ],
+    "1": [
+      "server_capture_observe",
+      "server_capture_observe_observe",
+      "server_capture_observe_topics",
+      "server_capture_record",
+      "server_capture_record_record",
+      "server_decisions_checkpoint",
+      "server_decisions_checkpoint_checkpoint",
+      "server_decisions_checkpoint_details",
+      "server_decisions_correct",
+      "server_decisions_correct_correct",
+      "server_handoffs_claim",
+      "server_handoffs_claim_claim",
+      "server_privacy_filter",
+      "server_privacy_filter_clean",
+      "server_privacy_filter_exact",
+      "server_privacy_filter_hascredentialassignment",
+      "server_privacy_filter_slug",
+      "server_projects_configure",
+      "server_projects_configure_disable",
+      "server_projects_identity_identity_7e5a975b6add",
+      "server_retention_forget",
+      "server_retention_forget_forget",
+      "server_retrieval_history",
+      "server_retrieval_history_entry",
+      "server_retrieval_history_history",
+      "server_retrieval_history_preview",
+      "server_sessions_bind",
+      "server_sessions_bind_scope",
+      "server_sessions_bind_session",
+      "server_sessions_bind_session_fcbdc4c271c8",
+      "server_sessions_operate",
+      "server_sessions_operate_operate",
+      "server_store_access",
+      "server_store_access_policy",
+      "server_store_access_policy_9f00fad98bad",
+      "server_store_access_store",
+      "server_viewer_request",
+      "server_viewer_request_request"
+    ],
+    "2": [
+      "ref_node_crypto",
+      "ref_node_url",
+      "server_agents_claude_events",
+      "server_agents_claude_events_claude",
+      "server_agents_codex_events",
+      "server_agents_codex_events_codex",
+      "server_agents_configuration",
+      "server_agents_configuration_configuration",
+      "server_agents_cursor_events",
+      "server_agents_cursor_events_cursor",
+      "server_agents_grok_desktop",
+      "server_agents_grok_desktop_desktop",
+      "server_agents_grok_events",
+      "server_agents_grok_events_grok",
+      "server_agents_hook",
+      "server_agents_hook_clients",
+      "server_agents_hook_hook",
+      "server_agents_workspace",
+      "server_agents_workspace_validworkspace",
+      "server_brain_trial",
+      "server_brain_trial_trial",
+      "server_brain_trial_workflows",
+      "server_cli",
+      "server_cli_action_key_arg_native_mode_extra",
+      "server_cli_cwd",
+      "server_cli_read",
+      "server_cli_run",
+      "server_projects_configure_configure",
+      "server_projects_identity",
+      "server_projects_identity_digest",
+      "server_projects_identity_identify",
+      "server_projects_identity_identity",
+      "server_sessions_bind_bind",
+      "server_store_access_access"
+    ],
+    "3": [
+      "ref_node_fs",
+      "ref_node_http",
+      "ref_node_net",
+      "ref_node_os",
+      "ref_node_path",
+      "ref_typescript",
+      "scripts_architecture",
+      "scripts_architecture_verify",
+      "scripts_architecture_verify_visit",
+      "server_privacy_storage",
+      "server_privacy_storage_defaulthome",
+      "server_privacy_storage_owned",
+      "server_privacy_storage_storage",
+      "server_viewer_serve",
+      "server_viewer_serve_serveviewer",
+      "server_viewer_socket",
+      "server_viewer_socket_recover"
+    ],
+    "4": [
+      "ref_node_readline",
+      "server_mcp_serve",
+      "server_mcp_serve_respond",
+      "server_mcp_serve_serve",
+      "server_mcp_tools",
+      "server_mcp_tools_object",
+      "server_mcp_tools_string",
+      "server_mcp_tools_tools",
+      "server_privacy_filter_fields"
+    ],
+    "5": [
+      "scripts_validate_pr_body",
+      "scripts_validate_pr_body_fs",
+      "scripts_validate_pr_body_main",
+      "scripts_validate_pr_body_readabletext",
+      "scripts_validate_pr_body_required_checks",
+      "scripts_validate_pr_body_required_sections",
+      "scripts_validate_pr_body_sections",
+      "scripts_validate_pr_body_validatepullrequestbody",
+      "scripts_validate_pr_body_withoutcomments"
+    ],
+    "6": [
+      "scripts_graphify_detail_html",
+      "scripts_graphify_detail_html_detailhtml",
+      "scripts_graphify_detail_html_readfilesync_writefilesync",
+      "scripts_graphify_detail_html_replaceonce",
+      "scripts_graphify_detail_html_writedetailhtml",
+      "scripts_graphify_detail_index",
+      "scripts_graphify_detail_index_createdetailindex",
+      "scripts_graphify_detail_index_createdetailindex_view"
+    ],
+    "7": [
+      "scripts_validate_wiki_pr_body",
+      "scripts_validate_wiki_pr_body_execfilesync",
+      "scripts_validate_wiki_pr_body_hascanonicalwikibody",
+      "scripts_validate_wiki_pr_body_listchangedpaths",
+      "scripts_validate_wiki_pr_body_maintenancebodies",
+      "scripts_validate_wiki_pr_body_matchesmaintenancebody",
+      "scripts_validate_wiki_pr_body_readfilesync"
+    ],
+    "8": [
+      "ref_node_sqlite",
+      "server_retention_expire",
+      "server_retention_expire_expire",
+      "server_store_schema",
+      "server_store_schema_initialize"
+    ]
+  },
+  "cohesion": {
+    "0": 0.09672830725462304,
+    "1": 0.23186344238975817,
+    "2": 0.12299465240641712,
+    "3": 0.20588235294117646,
+    "4": 0.3055555555555556,
+    "5": 0.3611111111111111,
+    "6": 0.35714285714285715,
+    "7": 0.3333333333333333,
+    "8": 0.4
+  },
+  "gods": [
+    {
+      "id": "server_store_access_policy_9f00fad98bad",
+      "label": "policy()",
+      "degree": 16
+    },
+    {
+      "id": "server_viewer_request_request",
+      "label": "request()",
+      "degree": 15
+    },
+    {
+      "id": "server_cli_run",
+      "label": "run()",
+      "degree": 15
+    },
+    {
+      "id": "server_sessions_operate_operate",
+      "label": "operate()",
+      "degree": 13
+    },
+    {
+      "id": "server_projects_identity_identity",
+      "label": "identity()",
+      "degree": 13
+    },
+    {
+      "id": "server_store_access_access",
+      "label": "access()",
+      "degree": 13
+    },
+    {
+      "id": "server_store_access_store",
+      "label": "Store",
+      "degree": 11
+    },
+    {
+      "id": "server_privacy_filter_clean",
+      "label": "clean()",
+      "degree": 11
+    },
+    {
+      "id": "server_privacy_filter_exact",
+      "label": "exact()",
+      "degree": 11
+    },
+    {
+      "id": "server_retrieval_history_preview",
+      "label": "preview()",
+      "degree": 11
+    }
+  ],
+  "surprises": [
+    {
+      "source": "run()",
+      "target": "disable()",
+      "source_files": [
+        "server/cli.ts",
+        "server/projects/configure.ts"
+      ],
+      "confidence": "INFERRED",
+      "relation": "indirect_call",
+      "why": "inferred connection - not explicitly stated in source; bridges separate communities"
+    },
+    {
+      "source": "run()",
+      "target": "policy()",
+      "source_files": [
+        "server/cli.ts",
+        "server/store/access.ts"
+      ],
+      "confidence": "INFERRED",
+      "relation": "indirect_call",
+      "why": "inferred connection - not explicitly stated in source; bridges separate communities"
+    },
+    {
+      "source": "verifyBase()",
+      "target": "isMapInput()",
+      "source_files": [
+        "scripts/graphify/publish-refresh.cjs",
+        "scripts/graphify/map-files.cjs"
+      ],
+      "confidence": "INFERRED",
+      "relation": "indirect_call",
+      "why": "inferred connection - not explicitly stated in source"
+    },
+    {
+      "source": "refreshNeeded()",
+      "target": "isMapInput()",
+      "source_files": [
+        "scripts/graphify/refresh.cjs",
+        "scripts/graphify/map-files.cjs"
+      ],
+      "confidence": "INFERRED",
+      "relation": "indirect_call",
+      "why": "inferred connection - not explicitly stated in source"
+    },
+    {
+      "source": "isRefreshPR()",
+      "target": "mapOnly()",
+      "source_files": [
+        "scripts/graphify/refresh-pr.cjs",
+        "scripts/graphify/map-files.cjs"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "peripheral node `isRefreshPR()` unexpectedly reaches hub `mapOnly()`"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `fields()` connect `MCP tools and input validation` to `Session capture, handoffs and retrieval`, `Agent hooks and workspace identity`?",
+      "why": "High betweenness centrality (0.019) - this node is a cross-community bridge."
+    },
+    {
+      "type": "verify_inferred",
+      "question": "Are the 2 inferred relationships involving `run()` (e.g. with `disable()` and `policy()`) actually correct?",
+      "why": "`run()` has 2 INFERRED edges - model-reasoned connections that need verification."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Map refresh and publication` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.09672830725462304 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `identity()` connect `Agent hooks and workspace identity` to `Session capture, handoffs and retrieval`?",
+      "why": "High betweenness centrality (0.015) - this node is a cross-community bridge."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Agent hooks and workspace identity` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.12299465240641712 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `access()` connect `Agent hooks and workspace identity` to `Schema and retention`, `Session capture, handoffs and retrieval`, `Local viewer and storage safety`?",
+      "why": "High betweenness centrality (0.013) - this node is a cross-community bridge."
+    }
+  ]
+}
