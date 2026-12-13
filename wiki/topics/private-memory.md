@@ -11,3 +11,5 @@ See [Retain safe topics from longer prompts](../journal/2026-12-13-long-prompt-c
 See [Seed private project baselines](../journal/2026-12-13-project-baseline.md) for source freshness and private agent context.
 
 See [Verify the Grok terminal launcher](../journal/2026-12-13-grok-terminal-context.md) for the local shell and runtime checks.
+
+See [Supply desktop notes before the first turn exists](../journal/2026-12-13-desktop-baseline.md) for desktop generation IDs and startup limits.

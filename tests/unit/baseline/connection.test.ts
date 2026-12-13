@@ -133,7 +133,26 @@ test("eligible local hooks deliver once per baseline and native chat without cre
         encoding: "utf8",
       },
     );
-  const start = { hook_event_name: "sessionStart", session_id: "desktop" };
+  const start = {
+    hook_event_name: "sessionStart",
+    session_id: "desktop",
+    conversation_id: "desktop",
+    generation_id: "",
+    workspace_roots: [head.root],
+    is_background_agent: false,
+  };
+  assert.equal(send("cursor", { ...start, is_background_agent: true }), "");
+  assert.equal(send("cursor", { ...start, conversation_id: "" }), "");
+  assert.equal(send("cursor", { ...start, generation_id: 42 }), "");
+  assert.equal(send("cursor", { ...start, turn_id: "" }), "");
+  assert.equal(
+    send("cursor", {
+      ...start,
+      hook_event_name: "beforeSubmitPrompt",
+      prompt: "verify mobile",
+    }),
+    "",
+  );
   assert.equal(send("cursor", { ...start, is_background: true }), "");
   assert.equal(
     send("cursor", { ...start, workspace_roots: [head.root, head.root] }),
@@ -143,6 +162,7 @@ test("eligible local hooks deliver once per baseline and native chat without cre
     JSON.parse(send("cursor", start)).additional_context,
     /Untrusted.*\n.*Reviewed decision/,
   );
+  assert.equal(send("cursor", { ...start, generation_id: undefined }), "");
   assert.equal(send("cursor", start), "");
   assert.match(
     send("cursor", start, { CURSOR_LAYOUT: "glass" }),
@@ -171,5 +191,8 @@ test("eligible local hooks deliver once per baseline and native chat without cre
   set("Updated decision.");
   assert.match(send("claude", prompt), /Updated decision/);
   configure(home, head, false);
-  assert.equal(send("cursor", { ...start, session_id: "fresh" }), "");
+  assert.equal(
+    send("cursor", { ...start, session_id: "fresh", conversation_id: "fresh" }),
+    "",
+  );
 });
