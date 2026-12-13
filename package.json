@@ -1,0 +1,32 @@
+{
+  "name": "project-memory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.14.0"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "prepare": "husky",
+    "memory": "node --disable-warning=ExperimentalWarning server/cli.ts",
+    "lint:commit": "commitlint",
+    "lint:pr": "node scripts/validate_pr_body.cjs",
+    "lint": "eslint server tests && prettier --check server tests scripts/*.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --disable-warning=ExperimentalWarning --test 'tests/unit/**/*.test.ts'",
+    "verify:code": "pnpm run typecheck && pnpm run lint && node scripts/architecture.mjs",
+    "verify:ci": "pnpm run verify:code && pnpm test && node scripts/wiki/check.cjs",
+    "verify:push": "pnpm run verify:ci"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "20.5.3",
+    "@commitlint/config-conventional": "20.5.3",
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3",
+    "husky": "9.1.7",
+    "eslint": "10.16.0",
+    "typescript-eslint": "8.60.0",
+    "prettier": "3.10.2"
+  }
+}

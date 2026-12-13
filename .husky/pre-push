@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+# Git supplies one proposed ref update per line. Check the destination, not the
+# checked-out branch, so aliases, explicit refspecs, and multi-ref pushes cannot
+# accidentally update main. Reject the entire push.
+while read -r memory_push_local_ref memory_push_local_oid memory_push_remote_ref memory_push_remote_oid; do
+  if [ "$memory_push_remote_ref" = 'refs/heads/main' ]; then
+    printf '%s\n' 'Direct pushes to main are blocked. Push an issue-linked branch and open a pull request.' >&2
+    exit 1
+  fi
+done
+unset memory_push_local_ref memory_push_local_oid memory_push_remote_ref memory_push_remote_oid
+unset $(git rev-parse --local-env-vars)
+pnpm run verify:push

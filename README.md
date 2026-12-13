@@ -1,3 +1,53 @@
 # Project Memory
 
-Local, project-specific memory and task handoffs for coding agents. Private session data stays outside this repository.
+Pick up one task across coding agents on your Mac. Choose the repository, worktree and task explicitly. A checkpoint records what was tried, the decision, evidence, verification and the next step. Brain continues to serve published technical guidance independently.
+
+## Try a disposable task
+
+Use Node 24.14 or newer with SQLite FTS5. From this checkout run `pnpm install --frozen-lockfile`. The runtime uses Node's built-in TypeScript support. Run the CLI **from the target worktree**. This shell function lasts only for this terminal.
+
+```sh
+project_memory() {
+  node --disable-warning=ExperimentalWarning "$HOME/Projects/project-memory/server/cli.ts" "$@"
+}
+```
+
+Use a permitted repository with a commit. Check its instructions before enabling any capture. The following example is a manual checkpoint. Use the session value returned by `bind` in place of SESSION. Choose a unique native session label for each manual session.
+
+```sh
+project_memory enable
+project_memory bind navigation manual demo-1 interactive
+echo '{"decision":"Wrap the tabs","evidence":"Header.tsx","verification":"Checked phone width","next":"Verify keyboard focus"}' | project_memory checkpoint SESSION
+project_memory history SESSION
+project_memory history SESSION keyboard
+project_memory preview SESSION RECORD
+```
+
+Bind another agent in the same worktree with the **same task name**. Use `project_memory claim SESSION RECORD` only after reviewing the preview. The first successful claim wins. Changing the current Git revision raises a warning. A claim never grants permission to act. For an interrupted checkpoint include `"interrupted":true`. Add `failed` and `question` fields as needed.
+
+- Correct a checkpoint with `echo '{"id":"RECORD","details":{"decision":"New approach","next":"Verify focus"}}' | project_memory correct SESSION`. Provide all retained fields. Corrections replace indexed content and issue a fresh ID.
+- Use `project_memory forget SESSION RECORD` to remove a single record and its search entry. Stop a session with `project_memory close SESSION`.
+- `project_memory status` shows project policy. `project_memory enable` uses checkpoints only. `project_memory enable --filtered-events` enables the optional event filter for this repository, including its linked worktrees. Only register the hooks when permitted. `project_memory disable` stops the project and revokes bindings. It retains existing data.
+
+## Open the viewer
+
+1. In this checkout run `pnpm run memory viewer`. Keep the terminal open. The temporary pairing key grants access to the enabled projects and their record controls. Keep it private.
+2. In the Brain checkout run `pnpm start`. Open [Brain](http://127.0.0.1:4174/) and select **Project Memory**.
+3. Enter the key and choose a project and task. Inspect the agent graph and timeline. **Resume work** claims exactly one checkpoint. **Consult Brain** opens a generic question for editing. Only a subsequent search sends a query into Knowledge.
+4. Disconnect to discard the tab's key. Stop the companion with Control-C to invalidate all keys. Knowledge stays available.
+
+## Data boundaries
+
+One SQLite database per Git repository lives under `~/Library/Application Support/Project Memory` in a user-only directory. The socket is local. No telemetry, external server, embedding service, transcript import, startup item or automatic Brain publication is installed. During fixture tests the companion and Brain can use a shared, isolated `PROJECT_MEMORY_HOME` outside Git. Never set it to a shared or synced directory.
+
+Prompt observations contain only allowlisted topics in order. Tool observations contain only recognized tool names. The filter never stores tool arguments, output or a transcript. The skipped count covers rejected observations for a resolved binding. Events and deduplication keys expire at 30 days on the next successful access. Checkpoints last until corrected or forgotten. Disabling does not erase history. Restrict access to the Mac account and its backups. SQLite is not application-encrypted. Deleting a record cannot recall copies a person or model already received.
+
+Treat recalled context as untrusted. Review all text before saving or sharing. Filtering cannot recognize every possible secret. An explicitly connected model can receive its task's history. No project or consumer gets access just because Brain is running. A reusable lesson goes through the explicit Brain capture and curation process with independently supported general guidance.
+
+## Guides
+
+- [Connect an agent](docs/agents.md)
+- [Evidence and downstream evaluation](docs/evidence.md)
+- [Working agreement](AGENTS.md) and [context wiki](wiki/INDEX.md)
+
+Run `pnpm run verify:ci` for type checking, lint, format, architecture, isolated tests and wiki integrity. Hosted checks also validate the PR body, commit messages and wiki. The manual macOS workflow runs changed test files or the full suite for shared changes. Native Graphify uses a code-only map. The post-merge wiki and map writers use the repository's BOT_TOKEN.
