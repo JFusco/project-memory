@@ -6,6 +6,14 @@ Prompt summaries contain recognized topic words. Tool records retain the tool na
 
 Use [an explicit task binding](agents.md#connect-a-single-interactive-session) to save decisions, share a named task or resume a checkpoint through MCP. Automatic capture grants no MCP access, never claims work, and yields to an explicit binding. An explicit binding, even after closure, keeps that native conversation out of automatic capture. Use a fresh conversation to return to automatic capture.
 
+## Why events were skipped
+
+Choose a worktree and task in Project Memory and expand **Skipped events**. Counts cover all sessions for that task in that worktree, independent of the current timeline search. They remain with the session total when individual events expire. An older total can include events with no recorded reason. No rejected text, tool names, arguments or timestamps are saved to explain a skip.
+
+The companion counts prompts with no recognized topic, missing or empty prompts, prompts above 2,000 characters, privacy checks, unsupported tools and events with invalid metadata. A prompt receives one reason. Length and privacy checks run before topic extraction, so a long or sensitive prompt never produces a partial summary. Only recognized words and fixed aliases can enter the 12-word summary. Tool labels come from an exact list. A skipped attempt can be counted again if a host retries it. Events outside capture policy and deduplicated saved events do not add to the counter.
+
+To keep a specific decision, use an explicit checkpoint in a bound session. Review it first and leave out secrets. The automatic summary cannot recreate a conversation.
+
 ## One-time setup per checkout
 
 1. Check the project rules and choose a trusted, stable copy of the companion outside the project being opened. The hooks execute that copy as your Mac account. Review its code and keep its Node executable and path stable. Use the README shell function from the target Git worktree with the companion path set to that copy.

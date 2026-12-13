@@ -2,12 +2,12 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 8,
-    "edges": 13,
+    "nodes": 10,
+    "edges": 19,
     "byType": {
       "index": 3,
-      "journal": 2,
-      "plan": 2,
+      "journal": 3,
+      "plan": 3,
       "topic": 1
     }
   },
@@ -39,8 +39,27 @@
       ],
       "bytes": 1121,
       "degree": 3,
-      "x": 0,
-      "y": 1,
+      "x": 0.309017,
+      "y": 0.951057,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-13-private-memory-skip-reasons.md",
+      "label": "Explain skipped events without storing rejected input",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 8,
+          "url": "https://github.com/jfusco/project-memory/issues/8"
+        }
+      ],
+      "bytes": 1019,
+      "degree": 4,
+      "x": -0.309017,
+      "y": 0.951057,
       "size": 8
     },
     {
@@ -58,8 +77,8 @@
       ],
       "bytes": 734,
       "degree": 3,
-      "x": -0.707107,
-      "y": 0.707107,
+      "x": -0.809017,
+      "y": 0.587785,
       "size": 8
     },
     {
@@ -70,8 +89,8 @@
       "githubRefs": [],
       "bytes": 3702,
       "degree": 2,
-      "x": 0.707107,
-      "y": 0.707107,
+      "x": 0.809017,
+      "y": 0.587785,
       "size": 12
     },
     {
@@ -87,6 +106,18 @@
       "size": 8
     },
     {
+      "id": "wiki/plans/2026-12-13-explain-skipped-events-and-preserve-useful-topics-90a737b4e8.md",
+      "label": "Explain skipped events and preserve useful topics",
+      "type": "plan",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 559,
+      "degree": 3,
+      "x": -0.809017,
+      "y": -0.587785,
+      "size": 8
+    },
+    {
       "id": "wiki/plans/2026-12-13-local-project-memory-pilot-6f57971a27.md",
       "label": "Local project memory pilot",
       "type": "plan",
@@ -94,8 +125,8 @@
       "githubRefs": [],
       "bytes": 773,
       "degree": 2,
-      "x": -0.707107,
-      "y": -0.707107,
+      "x": -0.309017,
+      "y": -0.951057,
       "size": 8
     },
     {
@@ -104,10 +135,10 @@
       "type": "index",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 832,
-      "degree": 4,
-      "x": 0,
-      "y": -1,
+      "bytes": 1126,
+      "degree": 5,
+      "x": 0.309017,
+      "y": -0.951057,
       "size": 12
     },
     {
@@ -116,10 +147,10 @@
       "type": "topic",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 558,
-      "degree": 7,
-      "x": 0.707107,
-      "y": -0.707107,
+      "bytes": 804,
+      "degree": 11,
+      "x": 0.809017,
+      "y": -0.587785,
       "size": 8
     }
   ],
@@ -127,6 +158,13 @@
     {
       "id": "04a961ee7be6c7fe",
       "source": "wiki/journal/2026-12-13-private-memory.md",
+      "target": "wiki/topics/private-memory.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
+      "id": "064f8bc9b72015af",
+      "source": "wiki/journal/2026-12-13-private-memory-skip-reasons.md",
       "target": "wiki/topics/private-memory.md",
       "type": "link",
       "relation": "link"
@@ -160,6 +198,20 @@
       "relation": "link"
     },
     {
+      "id": "4c35d22f5f059371",
+      "source": "wiki/plans/INDEX.md",
+      "target": "wiki/plans/2026-12-13-explain-skipped-events-and-preserve-useful-topics-90a737b4e8.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
+      "id": "51e4f5cd806e1d74",
+      "source": "wiki/topics/private-memory.md",
+      "target": "wiki/journal/2026-12-13-private-memory-skip-reasons.md",
+      "type": "link",
+      "relation": "link"
+    },
+    {
       "id": "53f1b7126af05945",
       "source": "wiki/topics/private-memory.md",
       "target": "wiki/journal/2026-12-13-private-memory.md",
@@ -188,6 +240,13 @@
       "relation": "link"
     },
     {
+      "id": "71c50ce8134919b3",
+      "source": "wiki/journal/2026-12-13-private-memory-skip-reasons.md",
+      "target": "wiki/topics/private-memory.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
       "id": "a16c16d4daa40aa3",
       "source": "wiki/plans/INDEX.md",
       "target": "wiki/plans/2026-12-13-local-project-memory-pilot-6f57971a27.md",
@@ -197,6 +256,13 @@
     {
       "id": "aa5d499409374312",
       "source": "wiki/plans/2026-12-13-automatic-capture-in-approved-worktrees-8319c66a9f.md",
+      "target": "wiki/topics/private-memory.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
+      "id": "af1f987847cae5cb",
+      "source": "wiki/plans/2026-12-13-explain-skipped-events-and-preserve-useful-topics-90a737b4e8.md",
       "target": "wiki/topics/private-memory.md",
       "type": "topic",
       "relation": "topic"
@@ -214,6 +280,13 @@
       "target": "wiki/topics/private-memory.md",
       "type": "topic",
       "relation": "topic"
+    },
+    {
+      "id": "f5c1b36e0f12489a",
+      "source": "wiki/journal/2026-12-13-private-memory-skip-reasons.md",
+      "target": "wiki/plans/2026-12-13-explain-skipped-events-and-preserve-useful-topics-90a737b4e8.md",
+      "type": "plan",
+      "relation": "plan"
     }
   ]
 }

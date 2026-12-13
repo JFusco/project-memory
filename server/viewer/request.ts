@@ -1,3 +1,4 @@
+import { tasks } from "./tasks.ts";
 import { readdirSync, existsSync } from "node:fs";
 import { access, policy } from "../store/access.ts";
 import { identity } from "../projects/identity.ts";
@@ -40,12 +41,7 @@ export function request(home: string, data: unknown): unknown {
   return access<unknown>(home, project, (s) => {
     if (!policy(s).enabled) throw Error();
     if (action === "disable") return disable(s);
-    if (action === "tasks")
-      return s.db
-        .prepare(
-          "SELECT tree,root,task,sum(skipped) skipped FROM sessions GROUP BY tree,root,task ORDER BY task",
-        )
-        .all();
+    if (action === "tasks") return tasks(s);
     if (typeof tree !== "string") throw Error();
     const scope = { tree, task: slug(task) };
     const row = s.db
