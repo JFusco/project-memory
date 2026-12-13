@@ -1,5 +1,7 @@
 ---
 topics: [private-memory]
+issue: 'https://github.com/jfusco/project-memory/issues/1'
+issues: ['https://github.com/jfusco/project-memory/issues/1']
 ---
 # Private companion pilot
 
