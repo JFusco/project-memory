@@ -4,7 +4,11 @@ import { fields } from "../privacy/filter.ts";
 export function respond(
   message: Record<string, unknown>,
   call: (name: string, input: Record<string, unknown>) => unknown,
+  restricted = false,
 ) {
+  const available = restricted
+    ? tools.filter((t) => t.name === "baseline")
+    : tools;
   const { id, method } = message;
   if (id === undefined) return;
   const base = { jsonrpc: "2.0", id };
@@ -13,9 +17,16 @@ export function respond(
     if (method === "initialize") {
       const versions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
       const v = String(params.protocolVersion);
+      let instructions: unknown;
+      try {
+        instructions = call("baseline", {});
+      } catch {
+        /* No valid active binding or available baseline. */
+      }
       return {
         ...base,
         result: {
+          ...(typeof instructions === "string" ? { instructions } : {}),
           protocolVersion: versions.includes(v) ? v : versions[0],
           serverInfo: { name: "project-memory", version: "0.1.0" },
           capabilities: { tools: {} },
@@ -23,9 +34,10 @@ export function respond(
       };
     }
     if (method === "ping") return { ...base, result: {} };
-    if (method === "tools/list") return { ...base, result: { tools } };
+    if (method === "tools/list")
+      return { ...base, result: { tools: available } };
     if (method === "tools/call") {
-      const tool = tools.find((t) => t.name === params.name);
+      const tool = available.find((t) => t.name === params.name);
       if (!tool) throw Error();
       const input = fields(
         params.arguments ?? {},
@@ -36,7 +48,8 @@ export function respond(
         tool.inputSchema.required.some((k) => !(k in input))
       )
         throw Error();
-      const text = JSON.stringify(call(tool.name, input));
+      const value = call(tool.name, input);
+      const text = JSON.stringify(value ?? null);
       return { ...base, result: { content: [{ type: "text", text }] } };
     }
     return { ...base, error: { code: -32601, message: "Unknown method" } };
@@ -47,11 +60,14 @@ export function respond(
     };
   }
 }
-export async function serve(call: Parameters<typeof respond>[1]) {
+export async function serve(
+  call: Parameters<typeof respond>[1],
+  restricted = false,
+) {
   for await (const line of createInterface({ input: process.stdin })) {
     try {
       if (Buffer.byteLength(line) > 8192) throw Error();
-      const out = respond(JSON.parse(line), call);
+      const out = respond(JSON.parse(line), call, restricted);
       if (out) console.log(JSON.stringify(out));
     } catch {
       console.log(

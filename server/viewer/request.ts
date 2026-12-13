@@ -1,3 +1,4 @@
+import { viewBaseline } from "../baseline/read.ts";
 import { activity } from "./activity.ts";
 import { tasks } from "./tasks.ts";
 import { readdirSync, existsSync } from "node:fs";
@@ -34,7 +35,14 @@ export function request(home: string, data: unknown): unknown {
         return access(home, key, (s) => {
           const p = policy(s);
           return p.enabled
-            ? [{ key, name: p.name, events: Boolean(p.events) }]
+            ? [
+                {
+                  key,
+                  name: p.name,
+                  events: Boolean(p.events),
+                  baselineAvailable: true,
+                },
+              ]
             : [];
         });
       });
@@ -43,6 +51,7 @@ export function request(home: string, data: unknown): unknown {
   return access<unknown>(home, project, (s) => {
     if (!policy(s).enabled) throw Error();
     if (action === "disable") return disable(s);
+    if (action === "baseline") return viewBaseline(s, project);
     if (action === "tasks") return tasks(s);
     if (typeof tree !== "string") throw Error();
     const scope = { tree, task: slug(task) };
