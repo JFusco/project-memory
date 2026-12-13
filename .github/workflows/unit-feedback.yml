@@ -1,0 +1,40 @@
+name: Incremental unit tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Compare the selected branch with this Git ref or commit
+        required: true
+        default: origin/main
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  HUSKY: '0'
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  changed:
+    name: changed unit tests (macOS)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.14.0'
+      - name: Install declared pnpm
+        run: corepack enable && corepack install
+      - name: Install frozen dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Run changed unit tests
+        env:
+          UNIT_TEST_BASE: ${{ inputs.base }}
+        run: node scripts/changed.mjs "$UNIT_TEST_BASE"

@@ -1,0 +1,74 @@
+import { trial } from "./brain/trial.ts";
+import { identity } from "./projects/identity.ts";
+import { configure, disable } from "./projects/configure.ts";
+import { defaultHome } from "./privacy/storage.ts";
+import { access, policy } from "./store/access.ts";
+import { bind, session } from "./sessions/bind.ts";
+import { operate } from "./sessions/operate.ts";
+import { serve } from "./mcp/serve.ts";
+import { hook } from "./agents/hook.ts";
+import { configuration } from "./agents/configuration.ts";
+import { serveViewer } from "./viewer/serve.ts";
+process.umask(0o077);
+const [action, key, arg, native, mode, extra] = process.argv.slice(2);
+const cwd = process.cwd();
+const home = process.env.PROJECT_MEMORY_HOME || defaultHome();
+async function read() {
+  let text = "";
+  process.stdin.setEncoding("utf8");
+  for await (const chunk of process.stdin) {
+    text += chunk;
+    if (Buffer.byteLength(text) > (action === "hook" ? 8388608 : 65536))
+      throw Error();
+  }
+  return JSON.parse(text || "{}");
+}
+async function run() {
+  if (action === "trial") return trial(await read());
+  if (action === "viewer") {
+    await serveViewer(home);
+    return;
+  }
+  if (action === "hook") {
+    hook(home, cwd, key, arg, await read());
+    return;
+  }
+  const call = (op: string, data: Record<string, unknown>) => {
+    const repo = identity(cwd);
+    return access(home, repo.project, (s) => operate(s, repo, key, op, data));
+  };
+  if (action === "mcp") {
+    await serve(call);
+    return;
+  }
+  const repo = identity(cwd);
+  if (action === "enable") {
+    if (arg || (key && key !== "--filtered-events")) throw Error();
+    return configure(home, repo, key === "--filtered-events");
+  }
+  if (action === "disable") return access(home, repo.project, disable);
+  if (action === "status") return access(home, repo.project, policy);
+  if (action === "bind")
+    return access(home, repo.project, (s) =>
+      bind(s, repo, key, arg, native, mode),
+    );
+  if (action === "config")
+    return access(home, repo.project, (s) =>
+      configuration(session(s, repo, key).agent, key),
+    );
+  if (action === "observe" || extra || mode || native) throw Error();
+  if (action === "checkpoint" || action === "correct")
+    return call(action, await read());
+  return call(action, action === "history" ? { query: arg } : { id: arg });
+}
+try {
+  const result = await run();
+  if (result !== undefined) console.log(JSON.stringify(result, null, 2));
+} catch {
+  if (action !== "hook") {
+    console.error(
+      "Project Memory unavailable. Check project, policy, session and input.",
+    );
+    process.exitCode = 1;
+  }
+}

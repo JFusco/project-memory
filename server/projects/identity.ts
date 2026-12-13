@@ -1,0 +1,28 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { realpathSync, statSync } from "node:fs";
+import { basename } from "node:path";
+export const digest = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
+function identify(dir: string) {
+  const name = realpathSync(dir),
+    s = statSync(name);
+  return digest(JSON.stringify([name, s.dev, s.ino, s.birthtimeMs]));
+}
+export function identity(cwd: string) {
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-C", cwd, "rev-parse", ...args], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      env: { PATH: process.env.PATH, GIT_OPTIONAL_LOCKS: "0" },
+    }).trimEnd();
+  const root = realpathSync(git("--show-toplevel"));
+  return {
+    root,
+    name: basename(root),
+    project: identify(git("--path-format=absolute", "--git-common-dir")),
+    tree: identify(git("--absolute-git-dir")),
+    revision: git("--verify", "HEAD^{commit}"),
+  };
+}
+export type Identity = ReturnType<typeof identity>;
