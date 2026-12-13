@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { closeSync, existsSync, openSync } from "node:fs";
 import { join } from "node:path";
 import { owned, storage } from "../privacy/storage.ts";
-import { initialize } from "./schema.ts";
+import { ensureSkipCounts, initialize } from "./schema.ts";
 import { expire } from "../retention/expire.ts";
 
 export type Store = { db: DatabaseSync; now: number };
@@ -34,6 +34,7 @@ export function access<T>(
     if (create) initialize(db);
     if (!create && !db.prepare("SELECT 1 FROM project WHERE id=?").get(id))
       throw Error("Wrong project");
+    ensureSkipCounts(db);
     expire(db, now);
     db.exec("SAVEPOINT operation");
     let result: T;
