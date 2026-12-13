@@ -1,44 +1,42 @@
 # Graph Report - project-memory  (2026-12-13)
 
 ## Corpus Check
-- cluster-only mode — file stats not available
+- 46 files · ~7,894 words
+- Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 165 nodes · 474 edges · 9 communities (8 shown, 1 thin omitted)
+- 175 nodes · 508 edges · 8 communities
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5215defa`
+- Built from commit: `228604bb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Map refresh and publication
-- Session capture, handoffs and retrieval
-- Agent hooks and workspace identity
+- bind.ts
+- hook.ts
 - Local viewer and storage safety
-- MCP tools and input validation
+- cli.ts
 - Pull request checks
-- Code map rendering
+- request.ts
 - Wiki automation checks
-- Schema and retention
 
 ## God Nodes (most connected - your core abstractions)
-1. `policy()` - 16 edges
-2. `request()` - 15 edges
-3. `run()` - 15 edges
-4. `operate()` - 13 edges
-5. `identity()` - 13 edges
+1. `policy()` - 18 edges
+2. `run()` - 16 edges
+3. `request()` - 15 edges
+4. `identity()` - 14 edges
+5. `operate()` - 13 edges
 6. `access()` - 13 edges
-7. `Store` - 11 edges
+7. `Store` - 12 edges
 8. `clean()` - 11 edges
 9. `exact()` - 11 edges
 10. `preview()` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `run()` --indirect_call--> `disable()`  [INFERRED]
-  server/cli.ts → server/projects/configure.ts
 - `run()` --indirect_call--> `policy()`  [INFERRED]
   server/cli.ts → server/store/access.ts
 - `verifyBase()` --indirect_call--> `isMapInput()`  [INFERRED]
@@ -47,59 +45,60 @@
   scripts/graphify/refresh.cjs → scripts/graphify/map-files.cjs
 - `isRefreshPR()` --calls--> `mapOnly()`  [EXTRACTED]
   scripts/graphify/refresh-pr.cjs → scripts/graphify/map-files.cjs
+- `configuration()` --calls--> `exact()`  [EXTRACTED]
+  server/agents/configuration.ts → server/privacy/filter.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (9 total, 1 thin omitted)
+## Communities (8 total, 0 thin omitted)
 
 ### Community 0 - "Map refresh and publication"
-Cohesion: 0.10
-Nodes (23): all, changes, sha, changedPaths(), { execFileSync }, files, isMapInput(), mapOnly() (+15 more)
+Cohesion: 0.09
+Nodes (25): detailHtml(), { readFileSync, writeFileSync }, replaceOnce(), writeDetailHtml(), createDetailIndex(), changedPaths(), { execFileSync }, files (+17 more)
 
-### Community 1 - "Session capture, handoffs and retrieval"
-Cohesion: 0.23
-Nodes (25): observe(), topics, record(), checkpoint(), details(), correct(), claim(), clean() (+17 more)
+### Community 1 - "bind.ts"
+Cohesion: 0.24
+Nodes (17): observe(), topics, record(), checkpoint(), clean(), hasCredentialAssignment(), slug(), configure() (+9 more)
 
-### Community 2 - "Agent hooks and workspace identity"
-Cohesion: 0.12
-Nodes (21): claude, codex, configuration(), cursor, desktop, grok, clients, hook() (+13 more)
+### Community 2 - "hook.ts"
+Cohesion: 0.18
+Nodes (11): claude, codex, cursor, desktop, grok, hook(), codexHost(), excludedModes() (+3 more)
 
 ### Community 3 - "Local viewer and storage safety"
-Cohesion: 0.21
-Nodes (7): verify(), visit(), defaultHome(), owned(), storage(), serveViewer(), recover()
+Cohesion: 0.13
+Nodes (11): verify(), visit(), all, changes, sha, defaultHome(), owned(), expire() (+3 more)
 
-### Community 4 - "MCP tools and input validation"
-Cohesion: 0.31
-Nodes (5): respond(), serve(), string, tools, fields()
+### Community 4 - "cli.ts"
+Cohesion: 0.12
+Nodes (19): args, autoSettings(), configuration(), file, settings(), clients, trial(), workflows (+11 more)
 
 ### Community 5 - "Pull request checks"
 Cohesion: 0.36
 Nodes (8): fs, main(), readableText(), REQUIRED_CHECKS, REQUIRED_SECTIONS, sections(), validatePullRequestBody(), withoutComments()
 
-### Community 6 - "Code map rendering"
-Cohesion: 0.36
-Nodes (5): detailHtml(), { readFileSync, writeFileSync }, replaceOnce(), writeDetailHtml(), createDetailIndex()
+### Community 6 - "request.ts"
+Cohesion: 0.30
+Nodes (13): correct(), claim(), exact(), storage(), forget(), Entry, history(), preview() (+5 more)
 
 ### Community 7 - "Wiki automation checks"
 Cohesion: 0.33
 Nodes (5): { execFileSync }, hasCanonicalWikiBody(), maintenanceBodies, matchesMaintenanceBody(), { readFileSync }
 
-## Knowledge Gaps
-- **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
-
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `fields()` connect `MCP tools and input validation` to `Session capture, handoffs and retrieval`, `Agent hooks and workspace identity`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+- **Why does `fields()` connect `cli.ts` to `bind.ts`, `request.ts`?**
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `run()` (e.g. with `disable()` and `policy()`) actually correct?**
   _`run()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Map refresh and publication` be split into smaller, more focused modules?**
-  _Cohesion score 0.09672830725462304 - nodes in this community are weakly interconnected._
-- **Why does `identity()` connect `Agent hooks and workspace identity` to `Session capture, handoffs and retrieval`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
-- **Should `Agent hooks and workspace identity` be split into smaller, more focused modules?**
-  _Cohesion score 0.12299465240641712 - nodes in this community are weakly interconnected._
-- **Why does `access()` connect `Agent hooks and workspace identity` to `Schema and retention`, `Session capture, handoffs and retrieval`, `Local viewer and storage safety`?**
+  _Cohesion score 0.08943089430894309 - nodes in this community are weakly interconnected._
+- **Why does `identity()` connect `hook.ts` to `bind.ts`, `cli.ts`, `request.ts`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+- **Should `Local viewer and storage safety` be split into smaller, more focused modules?**
+  _Cohesion score 0.13405797101449277 - nodes in this community are weakly interconnected._
+- **Why does `access()` connect `Local viewer and storage safety` to `bind.ts`, `hook.ts`, `cli.ts`, `request.ts`?**
   _High betweenness centrality (0.013) - this node is a cross-community bridge._
+- **Should `cli.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.1225071225071225 - nodes in this community are weakly interconnected._
