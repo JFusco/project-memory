@@ -1,6 +1,6 @@
 ---
-issue: 'https://github.com/JFusco/project-memory/issues/14'
-issues: ['https://github.com/JFusco/project-memory/issues/14']
+issue: 'https://github.com/jfusco/project-memory/issues/14'
+issues: ['https://github.com/jfusco/project-memory/issues/14']
 topics: [private-memory]
 plans: [2026-12-13-retain-safe-topics-from-longer-prompts-9a9ffda35c.md]
 ---
