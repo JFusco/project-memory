@@ -2,11 +2,11 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 8,
+    "nodes": 9,
     "edges": 13,
     "byType": {
       "index": 3,
-      "journal": 2,
+      "journal": 3,
       "plan": 2,
       "topic": 1
     }
@@ -39,8 +39,27 @@
       ],
       "bytes": 1121,
       "degree": 3,
-      "x": 0,
-      "y": 1,
+      "x": 0.173648,
+      "y": 0.984808,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-13-pr-7-chore-graph-refresh-project-memory-code-map.md",
+      "label": "PR #7: chore(graph): refresh Project Memory code map",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "pull-request",
+          "number": 7,
+          "url": "https://github.com/jfusco/project-memory/pull/7"
+        }
+      ],
+      "bytes": 523,
+      "degree": 0,
+      "x": -0.5,
+      "y": 0.866025,
       "size": 8
     },
     {
@@ -58,8 +77,8 @@
       ],
       "bytes": 734,
       "degree": 3,
-      "x": -0.707107,
-      "y": 0.707107,
+      "x": -0.939693,
+      "y": 0.34202,
       "size": 8
     },
     {
@@ -70,8 +89,8 @@
       "githubRefs": [],
       "bytes": 3702,
       "degree": 2,
-      "x": 0.707107,
-      "y": 0.707107,
+      "x": 0.766044,
+      "y": 0.642788,
       "size": 12
     },
     {
@@ -82,8 +101,8 @@
       "githubRefs": [],
       "bytes": 794,
       "degree": 3,
-      "x": -1,
-      "y": 0,
+      "x": -0.939693,
+      "y": -0.34202,
       "size": 8
     },
     {
@@ -94,8 +113,8 @@
       "githubRefs": [],
       "bytes": 773,
       "degree": 2,
-      "x": -0.707107,
-      "y": -0.707107,
+      "x": -0.5,
+      "y": -0.866025,
       "size": 8
     },
     {
@@ -106,8 +125,8 @@
       "githubRefs": [],
       "bytes": 832,
       "degree": 4,
-      "x": 0,
-      "y": -1,
+      "x": 0.173648,
+      "y": -0.984808,
       "size": 12
     },
     {
@@ -118,8 +137,8 @@
       "githubRefs": [],
       "bytes": 558,
       "degree": 7,
-      "x": 0.707107,
-      "y": -0.707107,
+      "x": 0.766044,
+      "y": -0.642788,
       "size": 8
     }
   ],
