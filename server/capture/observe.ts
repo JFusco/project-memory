@@ -1,3 +1,4 @@
+import { countActivity } from "./activity.ts";
 import { skip } from "./skip.ts";
 import { summarize } from "./summarize.ts";
 import { policy, type Store } from "../store/access.ts";
@@ -20,9 +21,9 @@ export function observe(
     !event.eventId ||
     event.eventId.length > 128
   )
-    return skip(s, user.id, "invalidMetadata");
+    return skip(s, user.id, "invalidMetadata", event);
   const result = summarize(event);
-  if ("reason" in result) return skip(s, user.id, result.reason);
+  if ("reason" in result) return skip(s, user.id, result.reason, event);
   const { summary } = result;
   const { kind } = event;
   const key = digest(JSON.stringify([user.id, kind, event.eventId]));
@@ -32,6 +33,7 @@ export function observe(
       .run(key, s.now).changes
   )
     return { captured: false };
+  countActivity(s, user.id, event, "saved");
   record(s, user, revision, String(kind), JSON.stringify({ summary }));
   return { captured: true };
 }

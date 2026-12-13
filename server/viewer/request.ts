@@ -1,3 +1,4 @@
+import { activity } from "./activity.ts";
 import { tasks } from "./tasks.ts";
 import { readdirSync, existsSync } from "node:fs";
 import { access, policy } from "../store/access.ts";
@@ -15,6 +16,7 @@ export function request(home: string, data: unknown): unknown {
     "action",
     "project",
     "tree",
+    "root",
     "task",
     "query",
     "kind",
@@ -44,6 +46,7 @@ export function request(home: string, data: unknown): unknown {
     if (action === "tasks") return tasks(s);
     if (typeof tree !== "string") throw Error();
     const scope = { tree, task: slug(task) };
+    if (action === "activity") return activity(s, scope, input.root);
     const row = s.db
       .prepare("SELECT root FROM sessions WHERE tree=? AND task=? LIMIT 1")
       .get(tree, scope.task);

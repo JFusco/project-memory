@@ -1,5 +1,6 @@
+import { context } from "./context.ts";
+import { promptLimit, type SkipReason } from "./policy.ts";
 import { clean } from "../privacy/filter.ts";
-import type { SkipReason } from "./skip.ts";
 
 // Emit only dictionary entries. Unknown words, paths and arguments never become labels.
 const topics = new Set(
@@ -64,23 +65,20 @@ export function summarize(event: Record<string, unknown>): Result {
   if (event.kind !== "prompt") return { reason: "invalidMetadata" };
   const { prompt } = event;
   if (typeof prompt !== "string") return { reason: "invalidMetadata" };
+  if (prompt.length > promptLimit) return { reason: "longPrompt" };
   if (!prompt.trim()) return { reason: "emptyPrompt" };
-  if (prompt.length > 2000) return { reason: "longPrompt" };
   let safe: string;
   try {
-    safe = clean(prompt.replace(/[\r\n\t]/g, " "), 2000);
+    safe = clean(prompt.replace(/[\r\n\t]/g, " "), promptLimit);
   } catch {
     return { reason: "privacy" };
   }
-  const words = safe.toLowerCase().match(/[a-z]+/g) ?? [];
-  const summary = [
-    ...new Set(
-      words
-        .flatMap((word) => (forms.get(word) ?? word).split(" "))
-        .filter((word) => topics.has(word)),
-    ),
-  ]
-    .slice(0, 12)
-    .join(" ");
-  return summary ? { summary } : { reason: "noTopic" };
+  const text = safe.toLowerCase();
+  const words = text.match(/[a-z]+/g) ?? [];
+  return context(
+    text,
+    words
+      .flatMap((word) => (forms.get(word) ?? word).split(" "))
+      .filter((word) => topics.has(word)),
+  );
 }

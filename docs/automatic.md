@@ -8,9 +8,13 @@ Use [an explicit task binding](agents.md#connect-a-single-interactive-session) t
 
 ## Why events were skipped
 
-Choose a worktree and task in Project Memory and expand **Skipped events**. Counts cover all sessions for that task in that worktree, independent of the current timeline search. They remain with the session total when individual events expire. An older total can include events with no recorded reason. No rejected text, tool names, arguments or timestamps are saved to explain a skip.
+Choose a worktree and task in Project Memory. **Skipped events** shows lifetime totals, including earlier counts with no known reason. **Capture activity** shows the last 30 local calendar days from collectors that support daily counts. Select **Refresh** after sending a prompt. Timeline filters do not change these counts.
 
-The companion counts prompts with no recognized topic, missing or empty prompts, prompts above 2,000 characters, privacy checks, unsupported tools and events with invalid metadata. A prompt receives one reason. Length and privacy checks run before topic extraction, so a long or sensitive prompt never produces a partial summary. Only recognized words and fixed aliases can enter the 12-word summary. Tool labels come from an exact list. A skipped attempt can be counted again if a host retries it. Events outside capture policy and deduplicated saved events do not add to the counter.
+Collector v2 checks the entire prompt up to 16,000 UTF-16 units before extracting topics. Longer prompts skip the summary, even if their opening is useful. A privacy match anywhere in a supported prompt rejects the whole summary. Tool and stop events can still be captured. A prompt can also be empty, have no recognized topic or contain invalid event details. Unsupported tools count separately.
+
+Summaries keep at most 12 fixed words. For longer prompts the collector samples distinct topics in order from beginning to end. Recognized cues can add the labels intent, decision, constraint and next step. They only signal a mention and cannot establish a decision, obligation or permission. The collector never copies free-form phrases, tool arguments or outputs.
+
+Daily counters group saved prompts and skipped attempts by session, local date and collector policy version. Only prompts with a supplied string contribute to the four length ranges. No rejected text, exact lengths, tool names or individual timestamps enter diagnostics. A retried skip can count twice. Saved duplicates and out-of-policy events add nothing. Forgetting a record does not subtract an aggregate count. Daily counters age out on access. Lifetime skip totals remain. Earlier collectors cannot supply daily counts retroactively.
 
 To keep a specific decision, use an explicit checkpoint in a bound session. Review it first and leave out secrets. The automatic summary cannot recreate a conversation.
 

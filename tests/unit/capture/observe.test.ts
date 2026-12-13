@@ -31,7 +31,7 @@ test("filter before storage, deduplicate, expire the index, preserve decisions a
   });
   send({ prompt: "fix\npassword=x", event_id: "credential" });
   send({ prompt: "fix\uFEFF\nmobile", event_id: "format-character" });
-  send({ prompt: "fix\n" + "\t".repeat(2000), event_id: "oversized" });
+  send({ prompt: "fix\n" + "\t".repeat(16000), event_id: "oversized" });
   assert.deepEqual(run("history"), []);
   const multiline = {
     source: "interactive",

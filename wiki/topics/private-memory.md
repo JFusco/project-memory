@@ -5,3 +5,5 @@ Git identity selects a project database. A worktree and task select the allowed 
 See [the pilot journal](../journal/2026-12-13-private-memory.md) and [pilot evaluation](../../docs/evidence.md).
 
 The [capture guide](../../docs/automatic.md) explains lifetime counts, fixed reason codes and safe topic extraction. Rejected payloads never become search records. See [the decision record](../journal/2026-12-13-private-memory-skip-reasons.md).
+
+See [Retain safe topics from longer prompts](../journal/2026-12-13-long-prompt-capture.md) for the 30-day activity window and the limits of historical counts.
