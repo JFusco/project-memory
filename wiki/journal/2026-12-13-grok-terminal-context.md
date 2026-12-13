@@ -1,6 +1,6 @@
 ---
-issue: 'https://github.com/JFusco/project-memory/issues/24'
-issues: ['https://github.com/JFusco/project-memory/issues/24']
+issue: 'https://github.com/jfusco/project-memory/issues/24'
+issues: ['https://github.com/jfusco/project-memory/issues/24']
 topics: [private-memory]
 plans: [2026-12-13-verify-the-grok-terminal-launcher-9c805e977d.md]
 ---
