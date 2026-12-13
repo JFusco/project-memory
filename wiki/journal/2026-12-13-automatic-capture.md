@@ -1,8 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-13-automatic-capture-in-approved-worktrees-8319c66a9f.md]
-issue: 'https://github.com/JFusco/project-memory/issues/4'
-issues: ['https://github.com/JFusco/project-memory/issues/4']
+issue: 'https://github.com/jfusco/project-memory/issues/4'
+issues: ['https://github.com/jfusco/project-memory/issues/4']
 ---
 # Start collection on the first interactive prompt
 
