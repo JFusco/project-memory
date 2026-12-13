@@ -1,4 +1,5 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { foregroundMode } from "./foreground.ts";
+import { execFileSync } from "node:child_process";
 import { basename } from "node:path";
 
 // The desktop app and codex exec can both inherit the same environment.
@@ -24,15 +25,7 @@ function codexHost() {
     if (name === "codex") {
       // Ask for matching PIDs only, never retrieve arguments or prompt text.
       const terminal = tty !== "??" && tty !== "?";
-      const result = spawnSync(
-        "/usr/bin/pgrep",
-        ["-P", parent, "-f", excludedModes(terminal)],
-        { encoding: "utf8", timeout: 500 },
-      );
-      if (
-        (result.status !== 0 && result.status !== 1) ||
-        result.stdout.trim().split(/\s+/).includes(String(pid))
-      )
+      if (!foregroundMode(String(pid), parent, excludedModes(terminal)))
         return false;
       if (terminal) return true;
       const launcher = execFileSync("/bin/ps", ["-p", parent, "-o", "comm="], {
