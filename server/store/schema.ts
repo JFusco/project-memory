@@ -18,6 +18,11 @@ export function initialize(db: DatabaseSync) {
 
 // Additive for databases already enabled and for concurrently installed older clients.
 export function ensureSkipCounts(db: DatabaseSync) {
+  db.exec(`CREATE TABLE IF NOT EXISTS capture_activity (
+    session TEXT REFERENCES sessions(id), day TEXT NOT NULL, collector INTEGER NOT NULL,
+    outcome TEXT NOT NULL, band TEXT NOT NULL, total INTEGER NOT NULL,
+    PRIMARY KEY(session,day,collector,outcome,band));
+    CREATE INDEX IF NOT EXISTS activity_day ON capture_activity(day);`);
   db.exec(
     "CREATE TABLE IF NOT EXISTS skip_counts (session TEXT REFERENCES sessions(id), reason TEXT, total INTEGER NOT NULL, PRIMARY KEY(session,reason))",
   );

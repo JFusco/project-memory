@@ -45,7 +45,7 @@ test("upgrade a totals-only store and keep reasons separate across worktrees and
     );
   observe("1", { prompt: "violetcanary" });
   observe("2", { prompt: "fix password=violetcanary" });
-  observe("3", { prompt: "fix " + "a".repeat(2000) });
+  observe("3", { prompt: "fix " + "a".repeat(16000) });
   observe("4", { prompt: "  " });
   observe("5", { kind: "tool", tool: "private-violetcanary" });
   observe("6", { native: "mismatch" });
@@ -181,7 +181,7 @@ test("common development prompts and tool variants retain fixed terms only", () 
   });
   assert.deepEqual(prompt("fix " + "a".repeat(1996)), { reason: "privacy" });
   assert.deepEqual(prompt("fix " + "a ".repeat(998)), { summary: "fix" });
-  assert.deepEqual(prompt("fix " + "a ".repeat(998) + "a"), {
+  assert.deepEqual(prompt("fix " + "a ".repeat(7998) + "a"), {
     reason: "longPrompt",
   });
   assert.deepEqual(

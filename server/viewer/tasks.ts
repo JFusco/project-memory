@@ -1,5 +1,5 @@
 import type { Store } from "../store/access.ts";
-import { reasons } from "../capture/skip.ts";
+import { reasons } from "../capture/policy.ts";
 
 type Task = { tree: string; root: string; task: string; skipped: number };
 type Count = {
@@ -35,6 +35,7 @@ export function tasks({ db }: Store) {
   }
   return rows.map((row) => ({
     ...row,
+    activityAvailable: true,
     skipReasons: grouped.get(key(row)) ?? {},
   }));
 }
