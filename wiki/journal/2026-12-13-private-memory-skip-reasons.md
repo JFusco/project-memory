@@ -1,6 +1,6 @@
 ---
-issue: 'https://github.com/JFusco/project-memory/issues/8'
-issues: ['https://github.com/JFusco/project-memory/issues/8']
+issue: 'https://github.com/jfusco/project-memory/issues/8'
+issues: ['https://github.com/jfusco/project-memory/issues/8']
 topics: [private-memory]
 plans: [2026-12-13-explain-skipped-events-and-preserve-useful-topics-90a737b4e8.md]
 ---
