@@ -77,7 +77,12 @@ export function hook(
   const native = ["cursor", "grok-build"].includes(agent)
     ? (data.conversation_id ?? (kind === "start" ? data.session_id : undefined))
     : data.session_id;
-  const turn = data.generation_id ?? data.turn_id ?? data.prompt_id;
+  // Desktop sessionStart can precede generation of the first turn ID.
+  const generation =
+    kind === "start" && data.generation_id === ""
+      ? undefined
+      : data.generation_id;
+  const turn = generation ?? data.turn_id ?? data.prompt_id;
   if (
     turn !== undefined &&
     (typeof turn !== "string" || !turn || turn.length > 128)
