@@ -12,6 +12,7 @@ export function configure(home: string, repo: Identity, events = false) {
           "INSERT INTO project VALUES(?,?,1,?) ON CONFLICT(id) DO UPDATE SET enabled=1,events=excluded.events",
         )
         .run(repo.project, name, Number(events));
+      if (!events) s.db.exec("UPDATE sessions SET active=0 WHERE active=2");
       return policy(s);
     },
     true,

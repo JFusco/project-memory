@@ -8,6 +8,8 @@ import { grok } from "./grok/events.ts";
 import { digest, identity } from "../projects/identity.ts";
 import { access } from "../store/access.ts";
 import { operate } from "../sessions/operate.ts";
+import { automatic } from "../sessions/automatic.ts";
+import { interactive } from "./interactive.ts";
 
 export const clients: Record<string, Record<string, string>> = {
   codex,
@@ -22,7 +24,15 @@ export function hook(
   key: string,
   agent: string,
   data: Record<string, unknown>,
+  tree?: string,
 ) {
+  // The Mac editor and the local Agents Window share .cursor/hooks.json.
+  if (
+    tree !== undefined &&
+    agent === "cursor" &&
+    process.env.CURSOR_LAYOUT === "glass"
+  )
+    agent = "grok-build";
   const { hook_event_name: event, source } = data;
   if (
     !Object.hasOwn(clients, agent) ||
@@ -40,18 +50,33 @@ export function hook(
     data.is_subagent ||
     data.non_interactive ||
     data.automation ||
-    data.is_background
+    data.is_background ||
+    data.is_background_agent ||
+    data.automation_id ||
+    data.is_headless ||
+    data.is_automation ||
+    data.is_non_interactive ||
+    data.is_interactive === false ||
+    data.interactive === false ||
+    data.parent_id ||
+    data.subagent_type ||
+    data.reviewer_id ||
+    (data.session_source !== undefined &&
+      !["cli", "vscode", "interactive", "desktop"].includes(
+        String(data.session_source),
+      ))
   )
     return;
   if (typeof event !== "string" || !Object.hasOwn(clients[agent], event))
     return;
   const repo = identity(cwd);
+  if (tree !== undefined && (tree !== repo.tree || !interactive(agent))) return;
   if (!validWorkspace(repo.tree, data)) return;
   const kind = clients[agent][event];
   const native = ["cursor", "grok-build"].includes(agent)
     ? data.conversation_id
     : data.session_id;
-  const turn = data.generation_id ?? data.turn_id;
+  const turn = data.generation_id ?? data.turn_id ?? data.prompt_id;
   if (
     turn !== undefined &&
     (typeof turn !== "string" || !turn || turn.length > 128)
@@ -62,18 +87,22 @@ export function hook(
   const eventId =
     data.tool_use_id ??
     data.event_id ??
-    (kind === "tool" && turn === undefined
+    ((kind === "tool" || (tree !== undefined && kind === "stop")) &&
+    turn === undefined
       ? randomUUID()
       : digest(JSON.stringify(deliveryFields)));
+  const input = {
+    agent,
+    native,
+    mode: "interactive",
+    eventId,
+    kind,
+    prompt: data.prompt,
+    tool: data.tool_name,
+  };
   return access(home, repo.project, (s) =>
-    operate(s, repo, key, "observe", {
-      agent,
-      native,
-      mode: "interactive",
-      eventId,
-      kind,
-      prompt: data.prompt,
-      tool: data.tool_name,
-    }),
+    tree === undefined
+      ? operate(s, repo, key, "observe", input)
+      : automatic(s, repo, input),
   );
 }

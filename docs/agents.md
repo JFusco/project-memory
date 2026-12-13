@@ -1,5 +1,7 @@
 # Connect a single interactive session
 
+For filtered observation only, use [automatic capture](automatic.md). The following procedure adds explicit task access for one interactive session.
+
 Enable only projects whose rules allow the selected mode. Never register globally. Do not configure automated jobs, reviewers, subagents or an ambiguous project. Use the manual checkpoint path when the host cannot provide a stable ID or a configuration isolated to the intended session.
 
 From the worktree, use the shell function in the [README](../README.md). Replace NATIVE with the actual host's session ID or conversation ID. The returned SESSION belongs to one worktree, task and agent. Treat it as a private capability. Never commit the generated configuration.
@@ -13,11 +15,11 @@ The configuration prints an MCP stdio command and arguments and a separate hook 
 
 | Client | Binding and host format | Verification boundary |
 | --- | --- | --- |
-| Claude Code | `claude` with [session hooks](https://code.claude.com/docs/en/hooks). Use the MCP server entry and nested settings hooks. | Live synthetic MCP checkpoint, preview and claim. Hook payloads tested locally. |
-| Codex | `codex` with [session hooks](https://developers.openai.com/codex/hooks/). Put the printed command and args under `mcp_servers.project_memory` in session-specific TOML. | Live synthetic MCP preview, claim and return checkpoint. Hook payloads tested locally. |
-| Cursor | `cursor`, single workspace, conversation ID, JSON MCP and version 1 hooks. | Terminal MCP tool discovery and synthetic hook input. |
-| Grok terminal | `grok`, session ID and [terminal hooks](https://docs.grok.com/build/features/hooks). Supply the stdio command and arguments to the selected local MCP configuration. | Terminal discovery of the four tools and synthetic hook input. |
-| Grok Build Agents Window | `grok-build` with [desktop events](https://docs.grok.com/build/agents-window/hooks). Use one workspace and the conversation ID. | Synthetic adapter only. Verify the actual desktop build separately before use. |
+| Claude Code | `claude` with [session hooks](https://code.claude.com/docs/en/hooks). Use the MCP server entry and nested settings hooks. | Live synthetic MCP handoff and automatic capture in the terminal. |
+| Codex | `codex` with [session hooks](https://developers.openai.com/codex/hooks/). Put the printed command and args under `mcp_servers.project_memory` in session-specific TOML. | Live synthetic MCP handoff and automatic capture in the CLI. Desktop hook approval can be checked separately. |
+| Cursor | `cursor`, single workspace, conversation ID, JSON MCP and version 1 hooks. | Live editor capture. Use the Grok terminal adapter when the cursor-agent command reports unified Grok Build. |
+| Grok terminal | `grok`, session ID and [terminal hooks](https://docs.grok.com/build/features/hooks). Supply the stdio command and arguments to the selected local MCP configuration. | Live synthetic handoff and automatic terminal capture. |
+| Grok Build Agents Window | `grok-build` with [desktop events](https://docs.grok.com/build/agents-window/hooks). Use one workspace and the conversation ID. | Live capture in a local Agents Window. The shared editor hook selects this adapter for the local Agents Window layout. |
 | Grok chat desktop | Use the manual preview below where permitted. Its [connector](https://docs.grok.com/grok/connectors) requires a public endpoint. | No direct integration or tunnel. |
 | Grok Bot | Leave disconnected. | No connector, hook, or automatic transfer. |
 

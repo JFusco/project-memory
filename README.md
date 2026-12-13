@@ -2,6 +2,10 @@
 
 Pick up one task across coding agents on your Mac. Choose the repository, worktree and task explicitly. A checkpoint records what was tried, the decision, evidence, verification and the next step. Brain continues to serve published technical guidance independently.
 
+## Start automatic capture
+
+[Set up local project hooks](docs/automatic.md) once per approved checkout. After the client accepts the hooks, the first interactive prompt starts a separate timeline. The Brain viewer can stay closed. Filtered capture saves topic words, tool names and turn endings. Use an explicit handoff for decisions, evidence and next steps.
+
 ## Try a disposable task
 
 Use Node 24.14 or newer with SQLite FTS5. From this checkout run `pnpm install --frozen-lockfile`. The runtime uses Node's built-in TypeScript support. Run the CLI **from the target worktree**. This shell function lasts only for this terminal.

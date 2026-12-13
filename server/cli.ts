@@ -7,19 +7,19 @@ import { bind, session } from "./sessions/bind.ts";
 import { operate } from "./sessions/operate.ts";
 import { serve } from "./mcp/serve.ts";
 import { hook } from "./agents/hook.ts";
-import { configuration } from "./agents/configuration.ts";
+import { autoSettings, configuration } from "./agents/configuration.ts";
 import { serveViewer } from "./viewer/serve.ts";
 process.umask(0o077);
 const [action, key, arg, native, mode, extra] = process.argv.slice(2);
 const cwd = process.cwd();
 const home = process.env.PROJECT_MEMORY_HOME || defaultHome();
+const isHook = action === "hook" || action === "auto-hook";
 async function read() {
   let text = "";
   process.stdin.setEncoding("utf8");
   for await (const chunk of process.stdin) {
     text += chunk;
-    if (Buffer.byteLength(text) > (action === "hook" ? 8388608 : 65536))
-      throw Error();
+    if (Buffer.byteLength(text) > (isHook ? 8388608 : 65536)) throw Error();
   }
   return JSON.parse(text || "{}");
 }
@@ -29,8 +29,16 @@ async function run() {
     await serveViewer(home);
     return;
   }
-  if (action === "hook") {
-    hook(home, cwd, key, arg, await read());
+  if (isHook) {
+    if (action === "auto-hook" && !key) return;
+    hook(
+      home,
+      cwd,
+      key,
+      arg,
+      await read(),
+      action === "auto-hook" ? key : undefined,
+    );
     return;
   }
   const call = (op: string, data: Record<string, unknown>) => {
@@ -42,6 +50,7 @@ async function run() {
     return;
   }
   const repo = identity(cwd);
+  if (action === "auto-settings") return autoSettings(key, repo.tree);
   if (action === "enable") {
     if (arg || (key && key !== "--filtered-events")) throw Error();
     return configure(home, repo, key === "--filtered-events");
@@ -65,7 +74,7 @@ try {
   const result = await run();
   if (result !== undefined) console.log(JSON.stringify(result, null, 2));
 } catch {
-  if (action !== "hook") {
+  if (!isHook) {
     console.error(
       "Project Memory unavailable. Check project, policy, session and input.",
     );
