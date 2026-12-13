@@ -1,6 +1,6 @@
 ---
-issue: 'https://github.com/JFusco/project-memory/issues/19'
-issues: ['https://github.com/JFusco/project-memory/issues/19']
+issue: 'https://github.com/jfusco/project-memory/issues/19'
+issues: ['https://github.com/jfusco/project-memory/issues/19']
 topics: [private-memory]
 plans: [2026-12-13-seed-private-project-baselines-57bbcbd615.md]
 ---
