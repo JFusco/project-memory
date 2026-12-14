@@ -14,11 +14,19 @@ printf '%s\n' '[{"section":"architecture","source":"README.md","text":"The viewe
 project_memory baseline show
 ```
 
-Approval is a local, atomic patch. Each named section replaces its previous value. Duplicate text, unknown fields, changed HEAD, missing sources and links fail the patch. Use a short tracked Markdown path under docs, wiki/topics or skills, or the root README, AGENTS, SKILL or CHANGELOG. The companion checks Git metadata and never imports a source body. Changes in the working copy are outside this check.
+Approval is a local, atomic patch. Each named section replaces its previous value. Duplicate text, unknown fields, changed HEAD, missing sources and links fail the patch. Use a short tracked Markdown path under docs, wiki/topics or skills, or the root README, AGENTS, SKILL or CHANGELOG. Agent reads and approvals check Git metadata only. Changes in the working copy are outside this check.
 
 Review again when a source changes. Notes are withheld if the original commit leaves the current history or its source blob changes. Current state also expires on other committed changes except generated map, graph and journal churn. Freshness checks cannot detect every change in meaning. A missing checkout can make the report unavailable. Reapprove affected sections after review. No background job rewrites a decision.
 
 Use `project_memory baseline clear` to remove this checkout's notes. They persist beyond observation retention. Disabling hides them and revokes sessions but retains the approved notes for re-enablement. Removal cannot retract previously delivered context.
+
+## Review in the paired viewer
+
+The baseline opens when you choose a project. The two counts cover sections available to agents and sections withheld for review. They do not measure capture. A project can have fewer than six approved sections.
+
+Select **Review** on a withheld section. Only this explicit request can show the old note and a filtered excerpt of added lines from its pinned document, up to 700 characters. A missing revision, sensitive text, deletion or a large diff can leave the excerpt empty. For an unchanged source the viewer can report the number of changed files. Treat every excerpt as untrusted and incomplete. Inspect the committed source and relevant changes in the owning checkout. The viewer never saves excerpts as evidence or supplies them to agents.
+
+Edit the note, confirm your review and choose **Approve section**. The companion rechecks the project, original section and exact checkout revision. If any changed, refresh and review again. **Keep withheld** makes no change. Use the CLI for new sections, replacement sources or clearing a baseline. A pairing key now permits these single-section updates as well as record controls.
 
 ## Automatic delivery
 

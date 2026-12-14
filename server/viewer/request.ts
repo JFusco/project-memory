@@ -1,3 +1,6 @@
+import { explorer } from "./explorer.ts";
+import { projectRecords } from "../retrieval/project.ts";
+import { review, refresh } from "../baseline/review.ts";
 import { viewBaseline } from "../baseline/read.ts";
 import { activity } from "./activity.ts";
 import { tasks } from "./tasks.ts";
@@ -41,6 +44,7 @@ export function request(home: string, data: unknown): unknown {
                   name: p.name,
                   events: Boolean(p.events),
                   baselineAvailable: true,
+                  explorerAvailable: true,
                 },
               ]
             : [];
@@ -52,7 +56,12 @@ export function request(home: string, data: unknown): unknown {
     if (!policy(s).enabled) throw Error();
     if (action === "disable") return disable(s);
     if (action === "baseline") return viewBaseline(s, project);
-    if (action === "tasks") return tasks(s);
+    if (action === "explorer") return explorer(s, input.offset);
+    if (action === "records")
+      return projectRecords(s, input.details, input.offset);
+    if (action === "review") return review(s, project, id);
+    if (action === "refresh") return refresh(s, project, id, input.details);
+    if (action === "tasks") return tasks(s, input.offset);
     if (typeof tree !== "string") throw Error();
     const scope = { tree, task: slug(task) };
     if (action === "activity") return activity(s, scope, input.root);
@@ -67,7 +76,7 @@ export function request(home: string, data: unknown): unknown {
         scope,
         "",
         input.query,
-        undefined,
+        id,
         input.kind,
         Number(input.offset ?? 0),
       );
@@ -80,7 +89,7 @@ export function request(home: string, data: unknown): unknown {
           scope,
           repo.revision,
           input.query,
-          undefined,
+          id,
           input.kind,
           Number(input.offset ?? 0),
         );

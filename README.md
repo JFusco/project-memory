@@ -41,7 +41,7 @@ Bind another agent in the same worktree with the **same task name**. Use `projec
 
 1. In this checkout run `pnpm run memory viewer`. Keep the terminal open. The temporary pairing key grants access to the enabled projects and their record controls. Keep it private.
 2. In the Brain checkout run `pnpm start`. Open [Brain](http://127.0.0.1:4174/) and select **Project Memory**.
-3. Enter the key and choose a project and task. Inspect the agent graph and timeline. **Resume work** claims exactly one checkpoint. **Consult Brain** opens a generic question for editing. Only a subsequent search sends a query into Knowledge.
+3. Enter the key and choose a project. The baseline opens automatically beside the project graph. Follow a worktree, task or agent to **View records**, or use **Timeline** for all retained activity. Select a record for task controls. **Resume work** claims exactly one checkpoint. **Consult Brain** opens a generic question for editing. Only a subsequent search sends a query into Knowledge.
 4. Disconnect to discard the tab's key. Stop the companion with Control-C to invalidate all keys. Knowledge stays available.
 
 ## Data boundaries

@@ -1,13 +1,14 @@
 import { execFileSync } from "node:child_process";
 import type { Identity } from "../projects/identity.ts";
 
-function git(repo: Identity, ...args: string[]) {
+export function git(repo: Identity, ...args: string[]) {
   return execFileSync(
     "git",
     ["--no-replace-objects", "-C", repo.root, ...args],
     {
       encoding: "utf8",
       timeout: 1500,
+      maxBuffer: 256 * 1024,
       stdio: ["ignore", "pipe", "ignore"],
       env: {
         PATH: process.env.PATH,
@@ -18,7 +19,7 @@ function git(repo: Identity, ...args: string[]) {
   );
 }
 
-// Only Git metadata is consulted. No working copy, file body or external diff program.
+// Freshness uses only Git metadata. Human review separately requests a bounded diff.
 export function documents(repo: Identity, paths: string[]) {
   const found = new Map<string, string>();
   if (!paths.length) return found;

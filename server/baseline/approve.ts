@@ -4,7 +4,7 @@ import { policy, type Store } from "../store/access.ts";
 import { note, sections } from "./note.ts";
 import { documents } from "./source.ts";
 
-// Local CLI only. A patch changes the named sections together or rolls back.
+// The CLI and reviewed viewer updates share this guard. A patch changes the named sections together or rolls back.
 export function approve(
   s: Store,
   repo: Identity,
