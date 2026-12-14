@@ -13,3 +13,5 @@ See [Seed private project baselines](../journal/2026-12-13-project-baseline.md) 
 See [Verify the Grok terminal launcher](../journal/2026-12-13-grok-terminal-context.md) for the local shell and runtime checks.
 
 See [Supply desktop notes before the first turn exists](../journal/2026-12-13-desktop-baseline.md) for desktop generation IDs and startup limits.
+
+The [project explorer](../journal/2026-12-13-project-explorer.md) gives the paired viewer project-wide reads. Agent sessions still require task scope. Only an explicit review can present a withheld note to a person.

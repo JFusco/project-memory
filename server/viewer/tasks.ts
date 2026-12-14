@@ -11,12 +11,19 @@ type Count = {
 };
 
 // Group separately to avoid multiplying a session total by its number of reasons.
-export function tasks({ db }: Store) {
+export function tasks({ db }: Store, offset?: unknown) {
+  if (
+    offset !== undefined &&
+    (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0)
+  )
+    throw Error();
+  const page = offset === undefined ? [] : [100, offset];
   const rows = db
     .prepare(
-      "SELECT tree,root,task,sum(skipped) skipped FROM sessions GROUP BY tree,root,task ORDER BY task",
+      "SELECT tree,root,task,sum(skipped) skipped FROM sessions GROUP BY tree,root,task ORDER BY task,tree,root" +
+        (page.length ? " LIMIT ? OFFSET ?" : ""),
     )
-    .all() as Task[];
+    .all(...page) as Task[];
   const counts = db
     .prepare(
       "SELECT s.tree,s.root,s.task,c.reason,sum(c.total) total FROM skip_counts c JOIN sessions s ON c.session=s.id GROUP BY s.tree,s.root,s.task,c.reason",

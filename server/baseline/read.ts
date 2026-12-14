@@ -3,7 +3,7 @@ import { policy, type Store } from "../store/access.ts";
 import { note, sections } from "./note.ts";
 import { documents, stillRelevant } from "./source.ts";
 
-export function readBaseline(s: Store, repo: Identity) {
+export function readBaseline(s: Store, repo: Identity, explain = false) {
   if (!policy(s).enabled) return [];
   const rows = s.db
     .prepare(
@@ -30,7 +30,15 @@ export function readBaseline(s: Store, repo: Identity) {
         typeof blob === "string" &&
         sources.get(source) === blob &&
         stillRelevant(repo, revision, section === "state");
+      const reason = !sources.has(source)
+        ? "missing"
+        : sources.get(source) !== blob
+          ? "changed"
+          : section === "state"
+            ? "state"
+            : "history";
       return {
+        ...(explain && !current ? { reason } : {}),
         section,
         source,
         revision: revision.slice(0, 12),
@@ -41,9 +49,9 @@ export function readBaseline(s: Store, repo: Identity) {
 }
 
 // The paired viewer never supplies an arbitrary filesystem location.
-export function viewBaseline(s: Store, project: string) {
+export function owner(s: Store, project: string) {
   const row = s.db.prepare("SELECT root,tree FROM baseline LIMIT 1").get();
-  if (!row) return [];
+  if (!row) return;
   const repo = identity(String(row.root));
   if (
     repo.project !== project ||
@@ -51,5 +59,10 @@ export function viewBaseline(s: Store, project: string) {
     repo.root !== row.root
   )
     throw Error("Different checkout");
-  return readBaseline(s, repo);
+  return repo;
+}
+
+export function viewBaseline(s: Store, project: string) {
+  const repo = owner(s, project);
+  return repo ? readBaseline(s, repo, true) : [];
 }
