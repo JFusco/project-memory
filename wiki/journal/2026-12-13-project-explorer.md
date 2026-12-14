@@ -1,6 +1,6 @@
 ---
-issue: 'https://github.com/JFusco/project-memory/issues/36'
-issues: ['https://github.com/JFusco/project-memory/issues/36']
+issue: 'https://github.com/jfusco/project-memory/issues/36'
+issues: ['https://github.com/jfusco/project-memory/issues/36']
 topics: [private-memory]
 plans: [2026-12-13-provide-private-project-activity-and-baseline-review-07863edca3.md]
 ---
