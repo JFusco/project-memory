@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-reserve-one-live-interactive-connection-5fd864a0ad.md]
+issue: 'https://github.com/jfusco/project-memory/issues/46'
+issues: ['https://github.com/jfusco/project-memory/issues/46']
 ---
 
 # Reserve an unbound connection

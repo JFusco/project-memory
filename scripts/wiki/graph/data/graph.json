@@ -339,8 +339,15 @@
       "label": "Reserve an unbound connection",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 817,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 46,
+          "url": "https://github.com/jfusco/project-memory/issues/46"
+        }
+      ],
+      "bytes": 940,
       "degree": 3,
       "x": -0.959493,
       "y": -0.281733,
