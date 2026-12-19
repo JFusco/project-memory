@@ -46,3 +46,16 @@ export function advance(
   if (result.changes !== 1) throw Error("Handoff conflict");
   return expected + 1;
 }
+
+// Run after the scoped mutation, before the enclosing operation commits.
+// A cleared reference still owns its version. Never infer an older target.
+export function updateSelection(
+  db: DatabaseSync,
+  scope: Scope,
+  changed: string,
+  replacement: string | null,
+) {
+  const prior = selection(db, scope);
+  if (prior.checkpoint === changed)
+    advance(db, scope, prior.version, replacement);
+}

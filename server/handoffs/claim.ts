@@ -1,3 +1,4 @@
+import { updateSelection } from "../store/selection.ts";
 import type { Store } from "../store/access.ts";
 import type { Scope } from "../sessions/bind.ts";
 import { preview } from "../retrieval/history.ts";
@@ -19,5 +20,6 @@ export function claim(
       .run(actor, item.id).changes !== 1
   )
     throw Error("Unavailable handoff");
+  updateSelection(s.db, scope, item.id, null);
   return { ...item, status: "claimed" };
 }
