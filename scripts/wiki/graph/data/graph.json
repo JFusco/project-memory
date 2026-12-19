@@ -339,8 +339,15 @@
       "label": "Check storage before writing",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 1083,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 42,
+          "url": "https://github.com/jfusco/project-memory/issues/42"
+        }
+      ],
+      "bytes": 1206,
       "degree": 3,
       "x": -0.809017,
       "y": -0.587785,
