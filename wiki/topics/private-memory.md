@@ -17,3 +17,5 @@ See [Supply desktop notes before the first turn exists](../journal/2026-12-13-de
 The [project explorer](../journal/2026-12-13-project-explorer.md) gives the paired viewer project-wide reads. Agent sessions still require task scope. Only an explicit review can present a withheld note to a person.
 
 [Storage compatibility](../journal/2026-12-19-store-compatibility.md) is checked before application writes. A rejected file must be preserved together with any SQLite sidecars. Older writers require separate isolation.
+
+[An unbound connection](../journal/2026-12-19-live-connection.md) reserves a verified interactive transport without selecting a task. The internal launcher requires independent host evidence and remains unavailable to real clients.

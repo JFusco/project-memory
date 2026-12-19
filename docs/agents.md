@@ -28,3 +28,11 @@ After explicitly registering a session, use the MCP tools `history`, `preview`, 
 ## Manual transfer
 
 Open a handoff preview or use `project_memory preview SESSION RECORD`. Read the decision, verification, next step and any source-change warning. Copy only the fields allowed by the project into the destination after checking them. Omit local identifiers, paths and private details. Nothing is sent or put on the clipboard automatically. If external transfer is prohibited, keep the preview on this Mac.
+
+## Internal connection checks
+
+The internal launcher interface reserves one unbound connection for an approved primary chat. It has no CLI command, installed host adapter or private task operation. A trusted launcher must independently establish the chat, provider, client, exact checkout and exclusive ownership of the child process and its pipes. If a host shares a process between chats or cannot establish those facts, leave this route off. A saved configuration or client-supplied assertion cannot establish ownership.
+
+The reservation has no task and cannot serve as a manual session key. The launcher rechecks its approval and the active reservation on use. Pipe closure ends access and process exit retires the reservation. When cleanup fails, an approved replacement needs the original process handle with observed exit and an exact match to the abandoned reservation. Losing that evidence leaves the native identifier unavailable. A fresh approved chat can use a different identifier.
+
+The existing explicit MCP configuration still requires manual isolation and revocation. These internal checks have only been exercised with synthetic approval and disposable child processes.

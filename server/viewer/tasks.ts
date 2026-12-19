@@ -20,7 +20,7 @@ export function tasks({ db }: Store, offset?: unknown) {
   const page = offset === undefined ? [] : [100, offset];
   const rows = db
     .prepare(
-      "SELECT tree,root,task,sum(skipped) skipped FROM sessions GROUP BY tree,root,task ORDER BY task,tree,root" +
+      "SELECT tree,root,task,sum(skipped) skipped FROM sessions WHERE task IS NOT NULL GROUP BY tree,root,task ORDER BY task,tree,root" +
         (page.length ? " LIMIT ? OFFSET ?" : ""),
     )
     .all(...page) as Task[];
