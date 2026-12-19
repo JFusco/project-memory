@@ -1,0 +1,66 @@
+import { DatabaseSync } from "node:sqlite";
+import { ensureSkipCounts, initialize } from "./schema.ts";
+
+function catalog(db: DatabaseSync) {
+  return db
+    .prepare("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY name")
+    .all();
+}
+
+// SQLite also generates indexes and FTS shadow tables. Derive their exact
+// definitions from our own DDL, once per process, away from the user's file.
+function supportedLayouts() {
+  const reference = new DatabaseSync(":memory:");
+  try {
+    initialize(reference);
+    ensureSkipCounts(reference);
+    const rows = catalog(reference);
+    const layouts = new Set<string>();
+    // Each shipped v1 addition followed the previous one.
+    for (const missing of [
+      [],
+      ["baseline"],
+      ["baseline", "capture_activity"],
+      ["baseline", "capture_activity", "skip_counts"],
+    ]) {
+      layouts.add(
+        JSON.stringify(
+          rows.filter((row) => !missing.includes(String(row.tbl_name))),
+        ),
+      );
+    }
+    return layouts;
+  } finally {
+    reference.close();
+  }
+}
+
+let layouts: Set<string> | undefined;
+
+export function checkCompatibility(
+  db: DatabaseSync,
+  id: string,
+  fresh: boolean,
+) {
+  const version = db.prepare("PRAGMA user_version").get()?.user_version;
+  if (
+    db.prepare("PRAGMA application_id").get()?.application_id !== 0 ||
+    db.prepare("PRAGMA journal_mode").get()?.journal_mode !== "delete"
+  )
+    throw Error("Incompatible store");
+  if (fresh) {
+    if (version !== 0 || catalog(db).length) throw Error("Store changed");
+    return;
+  }
+
+  layouts ??= supportedLayouts();
+  if (version !== 1 || !layouts.has(JSON.stringify(catalog(db))))
+    throw Error("Incompatible store");
+  const rows = db.prepare("SELECT id FROM project LIMIT 2").all();
+  if (rows.length !== 1 || rows[0].id !== id) throw Error("Wrong project");
+  if (
+    db.prepare("SELECT v FROM lookup_config WHERE k='secure-delete'").get()
+      ?.v !== 1
+  )
+    throw Error("Incompatible store");
+}
