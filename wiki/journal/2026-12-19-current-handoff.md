@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-select-a-current-checkpoint-per-task-e37f744c3c.md]
+issue: 'https://github.com/jfusco/project-memory/issues/51'
+issues: ['https://github.com/jfusco/project-memory/issues/51']
 ---
 
 # Keep a single selected handoff

@@ -339,8 +339,15 @@
       "label": "Keep a single selected handoff",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 995,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 51,
+          "url": "https://github.com/jfusco/project-memory/issues/51"
+        }
+      ],
+      "bytes": 1118,
       "degree": 3,
       "x": -1,
       "y": 0,
