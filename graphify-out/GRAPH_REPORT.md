@@ -1,32 +1,29 @@
 # Graph Report - project-memory  (2026-12-19)
 
 ## Corpus Check
-- 74 files · ~13,638 words
+- 74 files · ~13,725 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 286 nodes · 953 edges · 12 communities
+- 287 nodes · 965 edges · 9 communities
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 25 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `471b2bb2`
+- Built from commit: `a4680c90`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Map refresh and publication
-- access.ts
-- identity
-- Local viewer and storage safety
+- request.ts
 - cli.ts
 - Pull request checks
 - bind.ts
-- policy
+- access.ts
 - agents/connection.ts
-- terminal.ts
+- ref_node_fs
 - hook.ts
-- request.ts
 
 ## God Nodes (most connected - your core abstractions)
 1. `identity()` - 29 edges
@@ -55,70 +52,58 @@
 ## Import Cycles
 - None detected.
 
-## Communities (12 total, 0 thin omitted)
+## Communities (9 total, 0 thin omitted)
 
 ### Community 0 - "Map refresh and publication"
 Cohesion: 0.10
 Nodes (25): detailHtml(), { readFileSync, writeFileSync }, replaceOnce(), writeDetailHtml(), createDetailIndex(), changedPaths(), { execFileSync }, files (+17 more)
 
-### Community 1 - "access.ts"
-Cohesion: 0.31
-Nodes (10): localDay(), expire(), access(), catalog(), checkCompatibility(), supportedLayouts(), ensureSkipCounts(), initialize() (+2 more)
-
-### Community 2 - "identity"
-Cohesion: 0.21
-Nodes (22): terminalBaseline(), approve(), clear(), ownerGone(), baselineContext(), evidence(), note(), Note (+14 more)
-
-### Community 3 - "Local viewer and storage safety"
-Cohesion: 0.23
-Nodes (10): verify(), visit(), owned(), storage(), checkSidecars(), stat(), storeFile(), verify() (+2 more)
+### Community 2 - "request.ts"
+Cohesion: 0.18
+Nodes (26): approve(), evidence(), note(), Note, Section, section(), sections, owner() (+18 more)
 
 ### Community 4 - "cli.ts"
-Cohesion: 0.12
-Nodes (18): args, autoSettings(), baselineConfig(), configuration(), file, settings(), clients, trial() (+10 more)
+Cohesion: 0.11
+Nodes (21): args, autoSettings(), baselineConfig(), configuration(), file, settings(), clients, clear() (+13 more)
 
 ### Community 5 - "Pull request checks"
 Cohesion: 0.36
 Nodes (8): fs, main(), readableText(), REQUIRED_CHECKS, REQUIRED_SECTIONS, sections(), validatePullRequestBody(), withoutComments()
 
 ### Community 6 - "bind.ts"
-Cohesion: 0.22
-Nodes (22): record(), checkpoint(), details(), correct(), claim(), current(), resume(), save() (+14 more)
+Cohesion: 0.23
+Nodes (23): record(), checkpoint(), details(), correct(), claim(), current(), resume(), save() (+15 more)
 
-### Community 7 - "policy"
-Cohesion: 0.16
-Nodes (20): countActivity(), lengthBand(), context(), cues, observe(), bands, collector, promptLimit (+12 more)
+### Community 7 - "access.ts"
+Cohesion: 0.11
+Nodes (26): countActivity(), lengthBand(), context(), cues, bands, collector, promptLimit, reasons (+18 more)
 
 ### Community 8 - "agents/connection.ts"
 Cohesion: 0.23
 Nodes (17): Approval, connect(), check(), ended(), inspect(), owners, Peer, Verify (+9 more)
 
-### Community 9 - "terminal.ts"
-Cohesion: 0.10
-Nodes (16): all, changes, sha, { execFileSync }, hasCanonicalWikiBody(), maintenanceBodies, matchesMaintenanceBody(), { readFileSync } (+8 more)
+### Community 9 - "ref_node_fs"
+Cohesion: 0.08
+Nodes (24): verify(), visit(), all, changes, sha, { execFileSync }, hasCanonicalWikiBody(), maintenanceBodies (+16 more)
 
 ### Community 10 - "hook.ts"
-Cohesion: 0.21
-Nodes (8): claude, codex, cursor, desktop, grok, hook(), validWorkspace(), firstContext()
-
-### Community 11 - "request.ts"
-Cohesion: 0.23
-Nodes (14): refresh(), reasons, clean(), fields(), hasCredentialAssignment(), slug(), configure(), disable() (+6 more)
+Cohesion: 0.16
+Nodes (21): claude, codex, cursor, desktop, grok, launcher(), terminal(), terminalBaseline() (+13 more)
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `identity()` connect `identity` to `cli.ts`, `bind.ts`, `policy`, `agents/connection.ts`, `terminal.ts`, `hook.ts`, `request.ts`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Why does `identity()` connect `hook.ts` to `agents/connection.ts`, `request.ts`, `cli.ts`, `bind.ts`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `run()` (e.g. with `terminal()` and `disable()`) actually correct?**
   _`run()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Map refresh and publication` be split into smaller, more focused modules?**
   _Cohesion score 0.09716599190283401 - nodes in this community are weakly interconnected._
-- **Why does `access()` connect `access.ts` to `identity`, `Local viewer and storage safety`, `cli.ts`, `agents/connection.ts`, `terminal.ts`, `hook.ts`, `request.ts`?**
+- **Why does `access()` connect `access.ts` to `request.ts`, `cli.ts`, `agents/connection.ts`, `ref_node_fs`, `hook.ts`?**
   _High betweenness centrality (0.033) - this node is a cross-community bridge._
 - **Should `cli.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.12307692307692308 - nodes in this community are weakly interconnected._
-- **Why does `policy()` connect `policy` to `access.ts`, `identity`, `cli.ts`, `bind.ts`, `agents/connection.ts`, `terminal.ts`, `request.ts`?**
+  _Cohesion score 0.11330049261083744 - nodes in this community are weakly interconnected._
+- **Why does `policy()` connect `hook.ts` to `request.ts`, `cli.ts`, `bind.ts`, `access.ts`, `agents/connection.ts`?**
   _High betweenness centrality (0.027) - this node is a cross-community bridge._
-- **Should `terminal.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.10317460317460317 - nodes in this community are weakly interconnected._
+- **Should `access.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.11470985155195682 - nodes in this community are weakly interconnected._
