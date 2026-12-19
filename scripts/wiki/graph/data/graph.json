@@ -358,8 +358,15 @@
       "label": "Invalidate old versions when a selected record changes",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 894,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 56,
+          "url": "https://github.com/jfusco/project-memory/issues/56"
+        }
+      ],
+      "bytes": 1017,
       "degree": 3,
       "x": -0.996757,
       "y": 0.080467,

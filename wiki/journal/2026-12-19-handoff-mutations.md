@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-keep-selection-versions-consistent-on-record-changes-e0e2a1f0f7.md]
+issue: 'https://github.com/jfusco/project-memory/issues/56'
+issues: ['https://github.com/jfusco/project-memory/issues/56']
 ---
 
 # Invalidate old versions when a selected record changes
