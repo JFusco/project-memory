@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { ensureSkipCounts, initialize } from "./schema.ts";
+import { initializeSelection, ensureSkipCounts, initialize } from "./schema.ts";
 
 function catalog(db: DatabaseSync) {
   return db
@@ -29,13 +29,14 @@ function supportedLayouts() {
         ),
       );
     }
-    return layouts;
+    initializeSelection(reference);
+    return { original: layouts, extended: JSON.stringify(catalog(reference)) };
   } finally {
     reference.close();
   }
 }
 
-let layouts: Set<string> | undefined;
+let layouts: ReturnType<typeof supportedLayouts> | undefined;
 
 export function checkCompatibility(
   db: DatabaseSync,
@@ -54,7 +55,12 @@ export function checkCompatibility(
   }
 
   layouts ??= supportedLayouts();
-  if (version !== 1 || !layouts.has(JSON.stringify(catalog(db))))
+  const schema = JSON.stringify(catalog(db));
+  if (
+    version === 3
+      ? schema !== layouts.extended
+      : version !== 1 || !layouts.original.has(schema)
+  )
     throw Error("Incompatible store");
   const rows = db.prepare("SELECT id FROM project LIMIT 2").all();
   if (rows.length !== 1 || rows[0].id !== id) throw Error("Wrong project");

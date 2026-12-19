@@ -19,3 +19,5 @@ The [project explorer](../journal/2026-12-13-project-explorer.md) gives the pair
 [Storage compatibility](../journal/2026-12-19-store-compatibility.md) is checked before application writes. A rejected file must be preserved together with any SQLite sidecars. Older writers require separate isolation.
 
 [An unbound connection](../journal/2026-12-19-live-connection.md) reserves a verified interactive transport without selecting a task. The internal launcher requires independent host evidence and remains unavailable to real clients.
+
+[Current handoffs](../journal/2026-12-19-current-handoff.md) use one explicit versioned checkpoint selection per worktree and task. An empty or inaccessible selection never falls back to ordinary history.
