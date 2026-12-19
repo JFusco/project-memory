@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-protect-existing-stores-before-handoff-changes-c0081d7648.md]
+issue: 'https://github.com/jfusco/project-memory/issues/42'
+issues: ['https://github.com/jfusco/project-memory/issues/42']
 ---
 
 # Check storage before writing
