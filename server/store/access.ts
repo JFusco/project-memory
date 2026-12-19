@@ -1,7 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
-import { closeSync, existsSync, openSync } from "node:fs";
-import { join } from "node:path";
-import { owned, storage } from "../privacy/storage.ts";
+import { storeFile } from "./file.ts";
+import { checkCompatibility } from "./compatibility.ts";
 import { ensureSkipCounts, initialize } from "./schema.ts";
 import { expire } from "../retention/expire.ts";
 
@@ -20,20 +19,15 @@ export function access<T>(
   create = false,
   now = Date.now(),
 ) {
-  if (!/^[a-f0-9]{64}$/.test(id)) throw Error("Unknown project");
-  const file = join(storage(home, create), id + ".sqlite");
-  if (create && !existsSync(file)) closeSync(openSync(file, "wx", 0o600));
-  owned(file, "file");
-  for (const suffix of ["-wal", "-shm", "-journal"])
-    if (existsSync(file + suffix)) owned(file + suffix, "file");
+  const { file, fresh, verify } = storeFile(home, id, create);
   const db = new DatabaseSync(file);
   try {
     db.exec(
       "PRAGMA busy_timeout=3000; PRAGMA secure_delete=ON; PRAGMA temp_store=MEMORY; BEGIN IMMEDIATE",
     );
-    if (create) initialize(db);
-    if (!create && !db.prepare("SELECT 1 FROM project WHERE id=?").get(id))
-      throw Error("Wrong project");
+    verify();
+    checkCompatibility(db, id, fresh);
+    if (fresh) initialize(db);
     ensureSkipCounts(db);
     expire(db, now);
     db.exec("SAVEPOINT operation");

@@ -49,7 +49,7 @@ test("upgrade and count only the selected scope by local day, version and size w
       day: string;
     }>;
   access(home, repo.project, ({ db }) => {
-    db.exec("DROP TABLE capture_activity");
+    db.exec("DROP TABLE baseline; DROP TABLE capture_activity");
     db.prepare("UPDATE sessions SET skipped=30 WHERE id=?").run(key);
   });
   assert.deepEqual(read(), []);

@@ -14,7 +14,9 @@ test("upgrade a totals-only store and keep reasons separate across worktrees and
   const separate = start("mobile", "claude", "third");
   start("desktop", "claude", "fourth");
   access(home, repo.project, ({ db }) => {
-    db.exec("DROP TABLE skip_counts");
+    db.exec(
+      "DROP TABLE baseline; DROP TABLE capture_activity; DROP TABLE skip_counts",
+    );
     db.prepare("UPDATE sessions SET skipped=4 WHERE id=?").run(key);
     db.prepare("UPDATE sessions SET tree='another' WHERE id=?").run(separate);
   });
