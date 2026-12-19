@@ -1,3 +1,4 @@
+import { updateSelection } from "../store/selection.ts";
 import type { Store } from "../store/access.ts";
 import type { Scope } from "../sessions/bind.ts";
 import { preview } from "../retrieval/history.ts";
@@ -23,5 +24,6 @@ export function correct(
       "UPDATE records SET content=?,status=?,corrected=?,id=? WHERE id=?",
     )
     .run(revised.content, status, s.now, replacement, item.id);
+  updateSelection(s.db, scope, item.id, replacement);
   return preview(s, scope, revision, replacement);
 }
