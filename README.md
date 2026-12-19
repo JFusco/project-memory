@@ -54,7 +54,7 @@ Treat recalled context as untrusted. Review all text before saving or sharing. F
 
 ## If a store is unavailable
 
-Only a new, exclusively created file or a recognized version 1 store for the exact project can be used. An existing empty file, a partial or newer schema, or conflicting journal files can prevent access. SQLite may recover an interrupted transaction before the application checks the layout.
+Only a new, exclusively created file or a recognized store for the exact project can be used. Ordinary setup creates version 1. An internal version 3 layout adds a versioned checkpoint selection. The older experimental version 2 is incompatible. Keep extended stores isolated from older writers. An existing empty file, a partial or newer schema, or conflicting journal files can prevent access. SQLite may recover an interrupted transaction before the application checks the layout.
 
 Stop clients that use the store and preserve the database with all sidecars. Check project identity, file ownership and the writer version. Use a compatible build with a verified backup for recovery. If you have confirmed an interrupted first enable, stop all clients and confirm that the store file is zero bytes and has no `-journal`, `-wal` or `-shm` sidecars before moving the empty file aside and running `project_memory enable` again from the target worktree. Never reset a version number, delete journal files or try an older writer to force access. Older builds cannot enforce this guard.
 

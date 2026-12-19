@@ -30,3 +30,13 @@ export function ensureSkipCounts(db: DatabaseSync) {
     "CREATE TABLE IF NOT EXISTS skip_counts (session TEXT REFERENCES sessions(id), reason TEXT, total INTEGER NOT NULL, PRIMARY KEY(session,reason))",
   );
 }
+
+// Version two was used by an incompatible experimental format. Only a
+// deliberate current-handoff save may introduce this layout.
+export function initializeSelection(db: DatabaseSync) {
+  db.exec(`CREATE TABLE handoff_selection(
+    tree TEXT NOT NULL, task TEXT NOT NULL, checkpoint TEXT,
+    version INTEGER NOT NULL CHECK(version BETWEEN 1 AND 9007199254740991),
+    PRIMARY KEY(tree,task)) STRICT;
+    PRAGMA user_version=3;`);
+}
