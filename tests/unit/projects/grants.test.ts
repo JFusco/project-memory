@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { permission, setPermission } from "../../../server/projects/grants.ts";
 import { setup } from "../sessions/chat.ts";
 
-test("desktop routing labels cannot grant access and old rows remain revocable", (t) => {
+test("unresolved desktop labels cannot grant access and old rows remain revocable", (t) => {
   const p = setup(t);
   for (const agent of ["cursor", "grok-build"]) {
     p.allow(agent);
@@ -16,6 +16,8 @@ test("desktop routing labels cannot grant access and old rows remain revocable",
       "Router",
       "default",
       "unknown",
+      "headless",
+      "HeAdLeSs",
     ]) {
       const r = { ...p.repo, agent, provider };
       assert.throws(() => p.store((s) => setPermission(s, r, true)));
