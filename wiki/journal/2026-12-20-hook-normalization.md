@@ -2,6 +2,8 @@
 date: 2026-12-20
 topics: [private-memory]
 plans: [2026-12-20-separate-hook-event-normalization-536529df5f.md]
+issue: 'https://github.com/jfusco/project-memory/issues/144'
+issues: ['https://github.com/jfusco/project-memory/issues/144']
 ---
 # Separate hook event normalization
 
