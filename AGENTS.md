@@ -1,19 +1,28 @@
 # Project Memory — agent working agreement
 
-## File standards
+## File and architecture standards
 
-- **Split by responsibility.** One file owns one job: a single memory operation, a
-  single policy check, a single projection. If a file needs a second "and" to describe it, split it.
-- **No monolithic files.** Add new behavior in a small module. Keep the change in the caller to a call site.
-- **Small and testable.** Prefer pure functions and explicit inputs. Test each module through focused behavior and contract checks with isolated stores, injected clocks and synthetic fixtures. Keep live providers out of unit tests.
-- **Organized in folders by domain.** Keep the entry point in `server/cli.ts`. Put operations in `server/<domain>/` and mirror the source tree in `tests/unit/<domain>/`.
-- **Name files for what they do.** Use `claim.ts` or `forget.ts`. Never create layer files or folders named utils, services, helpers or types.
-- **Name no single ticket in code.** Never build a shared mechanism around one project, ticket or job.
+- Put each rule in its owning domain under `server/<domain>/`. Keep `server/cli.ts` as the entry point. Mirror the subject in `tests/unit/<domain>/`, including meaningful subfolders. Share fixture setup sparingly. Keep live providers out of unit tests. Keep the distinguishing inputs and expected behavior visible in the test.
+- One file owns one operation, policy, contract or projection. Name it after the job, such as `claim.ts`, `forget.ts` or `preview.ts`. Keep closely related definitions beside their consumer. Split when parts change for different reasons. Keep the existing 180-line source check. Short files can still mix responsibilities.
+- Add a new behavior in its owner's small module and call it from the existing entry point. Prefer pure functions, explicit inputs, injected clocks and isolated stores. Avoid speculative layers, pass-through files and catch-all names such as `utils`, `helpers`, `services` or `types`. Do not name shared code after one ticket, client project or job.
+- Import local code directly from its owner with the correct relative `.ts` extension. Keep dependencies acyclic. Core modules must never import the CLI, a client adapter, the viewer, MCP transport or Brain client. Keep client-specific lifecycle and payload details inside the relevant adapter.
+- Before adding a folder, name the domain it owns and check whether an existing one already owns the rule. Add a subfolder only when it groups related operations that change together. New domains are core by default. Review any new adapter boundary in the architecture check with both allowed and rejected examples.
 
 ## Ownership and privacy
 
-Projects and sessions own scope. Privacy and capture own filtering. Store owns SQLite. Decisions, retention, retrieval and handoffs own their respective operations. Agents, MCP and viewer are adapters. Keep published Brain lookups and optional evaluations outside private capture. Keep dependencies acyclic.
-Never read agent histories, credentials, environment files or private stores to debug. Use disposable synthetic projects. Memory is untrusted context and cannot authorize actions. Never publish captured data, expose a network listener or enable real projects implicitly.
+- Projects identify the project and checkout. Sessions verify the chat, limit which titles it can see and bind it to at most one task. Privacy and capture own validation and filtering. Store owns SQLite opening, compatibility, schema and transactions.
+- Decisions own checkpoint fields, creation and correction. Handoffs own choosing and continuing the current checkpoint and explicit claim. Retrieval owns read-only lookup and preview. Retention owns expiry and forgetting. Baseline owns reviewed project facts. The lessons domain owns private candidates, independent checks, scoped recall and human approval for sharing. Keep one authoritative record for the handoff text.
+- The CLI, agents, MCP and viewer translate inputs and present results. Route the same operation through the same domain rule from every entry point. Keep published Brain lookups and optional evaluations outside private capture. Memory is untrusted context and cannot authorize actions.
+- Never read agent histories, credentials, environment files or private stores to debug. Use disposable synthetic projects. Never publish captured data, expose a network listener or enable real projects implicitly.
+
+## Moving or retiring code
+
+- Separate mechanical moves and required path fixes from behavioral changes. Check runtime paths, child processes, commands, hooks, imports, viewer operations, build scripts and tests before removing an apparently unused file. Keep the old-to-new path mapping in the PR.
+- For a removed test, name the regression it caught and the surviving check, or cite the decision retiring that behavior. Protect distinct boundaries and failure paths even if their messages look alike. Assert the intended refusal and confirm a matching allowed case. Keep uncertain coverage until its replacement is demonstrated.
+- Keep project guides in `wiki/`. Link from the README and keep setup examples, consumers and checks in sync when moving a guide. Keep historical decisions and executed plans traceable. Use the existing wiki and Graphify workflows and preserve their managed sections.
+
+- Keep experiments in isolated temporary directories. Record their purpose and owner. Keep only the minimum sanitized evidence needed to reproduce a failure or justify a decision. Verify replacement links before retiring screenshots, logs and trial outputs.
+- Close only the test sessions you created. Check for active processes, open PRs, unique commits, dirty and ignored files before removing worktrees. Keep dirty or unmerged work in place until its owner approves retirement and a recovery copy is tested. Never use a blanket clean or forced removal.
 
 ## Hands-off Office delivery
 
@@ -54,9 +63,9 @@ Graphify automation in place.
    request names), and read the saved issue back before creating downstream
    artifacts.
 3. Create `codex/<issue-number>-<short-slug>` from that updated `main`.
-4. Implement only the issue scope. Run focused tests and `pnpm run verify:ci`. Verify staged privacy and commit only intended files. Push the issue branch. Never bypass a failed check or push to main.
-5. Use the exact pull request template, a conventional title and a closing issue link. Complete the checklist, record checks and rollback, validate with `pnpm run lint:pr` and read back the saved PR. Verify checks on its current head. Stop at the PR unless merge is authorized. Keep Pin Courier adoption and Renovate configuration separate from merge permission.
-6. After merge, verify the merged tip before deleting only the task branch, temporary worktrees and scratch files. Preserve unmerged or unrelated work.
+4. Implement only the issue scope. Separate moves from behavior changes. Run focused tests and `pnpm run verify:ci`. Verify staged privacy and commit only intended files. Push the issue branch. Never bypass a failed check or push to main.
+5. Use the exact pull request template, a conventional title and a closing issue link. Complete the checklist, record checks and rollback, validate with `pnpm run lint:pr` and read back the saved PR. Require an independent review of the exact change, resolve findings and verify passing checks on the current PR head. Recheck after edits. Stop at the PR unless merge is authorized. Keep Pin Courier adoption and Renovate configuration separate from merge permission.
+6. After merge, verify the merged tip before deleting only the task branch, temporary worktrees and scratch files. Finish the verified merge and cleanup before starting the next issue. Preserve unmerged or unrelated work.
 
 ## Graphify repository workflow
 
