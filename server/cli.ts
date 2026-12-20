@@ -1,3 +1,6 @@
+import { isolatedHome } from "./privacy/isolated.ts";
+import { ask } from "./agents/ask/review.ts";
+import { macPanel } from "./agents/ask/mac.ts";
 import { manual } from "./agents/manual.ts";
 import { approve, clear } from "./baseline/approve.ts";
 import { readBaseline } from "./baseline/read.ts";
@@ -32,6 +35,22 @@ async function read() {
   return JSON.parse(text || "{}");
 }
 async function run() {
+  if (action === "ask") {
+    if (
+      process.platform !== "darwin" ||
+      !process.env.PROJECT_MEMORY_HOME ||
+      key !== "--isolated" ||
+      (process.argv.length !== 4 &&
+        !(arg === "save" && process.argv.length === 5))
+    )
+      throw Error();
+    return ask(
+      isolatedHome(home),
+      identity(cwd),
+      macPanel,
+      arg === "save" ? await read() : undefined,
+    );
+  }
   if (action === "handoff" || action === "handoff-mcp") {
     if (
       key !== "--isolated" ||

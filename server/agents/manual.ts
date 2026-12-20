@@ -1,9 +1,9 @@
 import { randomInt } from "node:crypto";
-import { readSync, statSync, writeSync } from "node:fs";
+import { readSync, writeSync } from "node:fs";
 import { isatty } from "node:tty";
 import { serve } from "../mcp/serve.ts";
 import { manualTools } from "../mcp/tools.ts";
-import { defaultHome, storage } from "../privacy/storage.ts";
+import { isolatedHome } from "../privacy/isolated.ts";
 import { manualSession } from "../sessions/manual.ts";
 
 // The human operator controls this terminal. MCP uses separate pipes for
@@ -13,15 +13,7 @@ export async function manual(home: string, cwd: string, mcp: boolean) {
     output = mcp ? 3 : 1;
   if (!isatty(input) || !isatty(output) || (mcp && (isatty(0) || isatty(1))))
     throw Error();
-  const isolated = storage(home);
-  try {
-    const original = statSync(defaultHome(), { bigint: true });
-    const candidate = statSync(isolated, { bigint: true });
-    if (original.dev === candidate.dev && original.ino === candidate.ino)
-      throw Error("Default home");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
+  const isolated = isolatedHome(home);
   function ask(prompt: string) {
     writeSync(output, prompt + "\n");
     const line = Buffer.alloc(8192);

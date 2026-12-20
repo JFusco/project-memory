@@ -4,6 +4,8 @@ Use an isolated, operator-controlled Unix terminal, synthetic data and a separat
 
 Use an enabled disposable project and a separate interactive `manual` binding per connection. Keep the terminal, its input echo and its scrollback private. Do not log the session key, use a shared console or use these entry points with untrusted launchers. Provider identity and user presence cannot be established by a terminal alone. No automatic client route is enabled here.
 
+For a project-only macOS skill in a synthetic pilot, see [Review a handoff from the IDE](ask-me.md).
+
 ## Local CLI
 
 From that checkout run `node /path/to/server/cli.ts handoff --isolated`. Enter the manual session key at the terminal. Enter `resume` to see the current untrusted handoff, or an empty selection. Check the revision and worktree before acting. For an explicitly requested change, enter a single line such as `save {"decision":"Combined both batches","verification":"Checked the sum","next":"Check rounding"}`. The optional fields are decision, evidence, verification, failed, question and a boolean interrupted flag. Only next is required. Enter `exit` to end the conversation.

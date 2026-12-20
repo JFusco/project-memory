@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { identity, type Identity } from "../projects/identity.ts";
+import { digest, identity, type Identity } from "../projects/identity.ts";
 import { access, type Store } from "../store/access.ts";
 import { hasDiscoveryLayout, initializeDiscovery } from "../store/discovery.ts";
 import {
@@ -19,7 +19,7 @@ type Note = ReturnType<typeof choose>["result"]["handoff"];
 export type Operator = {
   open: (root: string) => boolean;
   pick: (titles: readonly string[]) => number | "new" | null;
-  propose: (label: string | null, note: Note) => unknown;
+  propose: (label: string | null, note: Note, reference: string) => unknown;
   confirm: (label: string, proposed: Update) => boolean;
 };
 
@@ -62,7 +62,8 @@ export function reviewTask(
   let closed = false;
   try {
     const { view } = pending;
-    const index = user.pick(view.choices.map((x) => x.title));
+    const labels = view.choices.map((x) => x.title);
+    const index = user.pick([...labels]);
     if (index === null) return;
     if (index !== "new" && (!Number.isInteger(index) || !view.choices[index]))
       throw Error("Invalid choice");
@@ -72,7 +73,22 @@ export function reviewTask(
     );
     task = read.task;
     const label = selected?.title ?? null;
-    const draft = user.propose(label, read.result.handoff);
+    // A public comparison hint for a later proposal. Never a credential,
+    // destination selector, or substitute for local choice and confirmation.
+    const reference =
+      "PM-" +
+      digest(
+        JSON.stringify([
+          repo.project,
+          repo.tree,
+          repo.root,
+          repo.revision,
+          task,
+          read.result.version,
+          task === null ? labels : label,
+        ]),
+      ).slice(0, 24);
+    const draft = user.propose(label, read.result.handoff, reference);
     if (draft === null) return;
     const update = proposal(label, draft);
     if (user.confirm(update.label, update.note) !== true) return;
@@ -80,7 +96,20 @@ export function reviewTask(
     const result = access(home, repo.project, (s) => {
       requireConnection(s, owner, task);
       const here = current();
-      if (task === null) initializeDiscovery(s.db);
+      if (task === null) {
+        const latest = available(s).map((row) => row.title);
+        if (
+          latest.length >= 20 ||
+          JSON.stringify(latest) !== JSON.stringify(labels) ||
+          latest.some(
+            (name) =>
+              name.normalize("NFKC").toLowerCase() ===
+              update.label.normalize("NFKC").toLowerCase(),
+          )
+        )
+          throw Error("Review a fresh list or use a distinct title");
+        initializeDiscovery(s.db);
+      }
       const saved = autosave(
         s,
         here,

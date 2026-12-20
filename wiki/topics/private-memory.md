@@ -47,3 +47,5 @@ The [desktop routing rule](../journal/2026-12-19-desktop-routing-labels.md) refu
 The [execution mode check](../journal/2026-12-20-headless-desktop.md) keeps `headless` out of both desktop recipient fields.
 
 The [local task review](../journal/2026-12-20-local-task-review.md) uses the same versioned handoff as an independently authorized chat. The operator chooses one task and approves the exact proposed change. This creates no desktop grant and never returns a note to a shared tool.
+
+The [IDE handoff review](../journal/2026-12-20-ide-review.md) keeps task selection and update approval in local macOS dialogs. Sharing a preview takes an explicit copy and paste.
