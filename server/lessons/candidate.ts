@@ -12,14 +12,7 @@ export function recordCandidate(s: Store, binding: Source, raw: unknown) {
   if (!report) return skipped;
   const target = source(s, binding, report);
   if (!target) return skipped;
-  const key = digest(
-    JSON.stringify([
-      binding.owner.tree,
-      binding.task,
-      target.revision,
-      report.attemptId,
-    ]),
-  );
+  const key = attemptKey(binding, target.revision, report.attemptId);
   const { operation, symptom } = report;
   const prior = s.db
     .prepare("SELECT * FROM lesson_candidates WHERE attempt=? OR source=?")
@@ -45,4 +38,14 @@ export function recordCandidate(s: Store, binding: Source, raw: unknown) {
     .prepare("INSERT INTO lesson_candidates VALUES(?,?,?,?,?)")
     .run(target.checkpoint, key, operation, symptom, s.now);
   return receipt({ version: 1, status: "candidate" });
+}
+
+export function attemptKey(
+  binding: Source,
+  revision: string,
+  attemptId: string,
+) {
+  return digest(
+    JSON.stringify([binding.owner.tree, binding.task, revision, attemptId]),
+  );
 }

@@ -1,5 +1,11 @@
-// All v1 fields are required, scalar JSON values. No separate wire types.
+// All v1 fields are required. No separate wire types.
 type Field =
+  | {
+      type: "array";
+      items: { type: "string"; minLength: number; maxLength: number };
+      maxItems: number;
+      uniqueItems: true;
+    }
   | { type: "integer"; const: number }
   | { type: "string"; const: string }
   | { type: "string"; enum: readonly string[] }
@@ -18,7 +24,9 @@ type Value<F extends Field> = F extends { const: infer V }
   ? V
   : F extends { enum: readonly (infer V)[] }
     ? V
-    : string;
+    : F extends { type: "array" }
+      ? readonly string[]
+      : string;
 type Shape<S extends { properties: Record<string, Field> }> = {
   readonly [K in keyof S["properties"]]: Value<S["properties"][K]>;
 };
@@ -71,3 +79,18 @@ export const receiptSchema = closed({
   status: { type: "string", enum: ["candidate", "duplicate", "skipped"] },
 });
 export type Receipt = Shape<typeof receiptSchema>;
+
+const { operation, symptom } = observationSchema.properties;
+export const signalSchema = closed({ version, operation, symptom });
+export type Signal = Shape<typeof signalSchema>;
+export const guidanceSchema = closed({
+  version,
+  trust: { type: "string", const: "untrusted" },
+  hints: {
+    type: "array",
+    maxItems: 3,
+    uniqueItems: true,
+    items: { type: "string", minLength: 1, maxLength: 160 },
+  },
+});
+export type Guidance = Shape<typeof guidanceSchema>;

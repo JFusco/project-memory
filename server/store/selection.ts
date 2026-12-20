@@ -6,7 +6,7 @@ export type Selection = { checkpoint: string | null; version: number };
 
 function extended(db: DatabaseSync) {
   const version = db.prepare("PRAGMA user_version").get()?.user_version;
-  return version === 3 || version === 4 || version === 5;
+  return version === 3 || version === 4 || version === 5 || version === 6;
 }
 
 export function selection(db: DatabaseSync, scope: Scope): Selection {
