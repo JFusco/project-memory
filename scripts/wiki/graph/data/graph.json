@@ -339,8 +339,15 @@
       "label": "Offer authorized titles",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 604,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 65,
+          "url": "https://github.com/jfusco/project-memory/issues/65"
+        }
+      ],
+      "bytes": 727,
       "degree": 3,
       "x": -0.809017,
       "y": 0.587785,
