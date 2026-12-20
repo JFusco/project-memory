@@ -1,3 +1,5 @@
+import { enableTools, type LessonHost } from "../sessions/learning.ts";
+import { learningTools } from "../mcp/lessons.ts";
 import { desktopTitles, type Invocation } from "./cursor/reply.ts";
 import { permission } from "../projects/grants.ts";
 import { conversation } from "../sessions/conversation.ts";
@@ -58,6 +60,7 @@ export function connect(
   peer: Peer,
   verify: Verify,
   abandoned?: Peer,
+  lessons?: LessonHost,
 ) {
   if (owners.has(peer)) throw Error("Transport already used");
   const scope = connection(inspect(peer, verify(peer)));
@@ -80,17 +83,24 @@ export function connect(
       throw Error("Connection unavailable");
     return proof?.desktop;
   }
-  const stamp = access(home, scope.project, (s) => {
+  const { stamp, learning } = access(home, scope.project, (s) => {
     check();
     reserve(s, scope, old?.scope, old?.task());
-    return firstChat(s, scope) ? permission(s, scope) : undefined;
+    const stamp = firstChat(s, scope) ? permission(s, scope) : undefined;
+    return { stamp, learning: enableTools(s, scope, stamp, lessons) };
   });
   let desktopRead: ((proof: Invocation | undefined) => boolean) | undefined;
-  const memory = conversation(home, scope, stamp, () => {
-    const proof = verifySource(peer);
-    if (desktopRead && !desktopRead(proof))
-      throw Error("Desktop invocation unavailable");
-  });
+  const memory = conversation(
+    home,
+    scope,
+    stamp,
+    () => {
+      const proof = verifySource(peer);
+      if (desktopRead && !desktopRead(proof))
+        throw Error("Desktop invocation unavailable");
+    },
+    learning,
+  );
   owners.set(peer, { home, scope, task: () => memory.task });
 
   function disconnect() {
@@ -136,7 +146,11 @@ export function connect(
     request(source: Peer, message: Record<string, unknown>) {
       verifySource(source);
       memory.available();
-      return respond(message, memory.call, chatTools);
+      return respond(
+        message,
+        memory.call,
+        learning ? learningTools : chatTools,
+      );
     },
     verify(source: Peer) {
       if (source !== peer || closed) throw Error("Connection unavailable");

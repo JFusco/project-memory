@@ -57,3 +57,5 @@ The [private lesson candidate](../journal/2026-12-20-lesson-candidates.md) ties 
 The [project guidance check](../journal/2026-12-20-verified-guidance.md) separates independent evidence from reports and limits recall to reviewed hints.
 
 A [human sharing decision](../journal/2026-12-20-lesson-approval.md) can authorize an exact hint for one recipient while its original evidence remains eligible.
+
+The [lesson tools](../journal/2026-12-20-lesson-tools.md) add optional report and recall operations to supported fresh chats without changing the default handoff tools.

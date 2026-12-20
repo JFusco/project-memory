@@ -30,6 +30,7 @@ export function verifyLesson(
   binding: Source,
   raw: unknown,
   rule: Rule,
+  live: () => void = () => {},
 ) {
   const report = observation(raw);
   if (!report) return;
@@ -45,7 +46,10 @@ export function verifyLesson(
     return;
   const bound = Object.freeze({ ...binding });
   const { project, tree, root } = bound.owner;
-  const first = access(home, project, (s) => retained(s, bound, report));
+  const first = access(home, project, (s) => {
+    live();
+    return retained(s, bound, report);
+  });
   if (!first) return;
   const target = Object.freeze({
     ...first,
@@ -64,6 +68,7 @@ export function verifyLesson(
   const { expected, before, after } = result;
   if (![expected, before, after].every(Number.isSafeInteger)) return;
   return access(home, project, (s) => {
+    live();
     const current = retained(s, bound, report);
     if (
       !current ||
@@ -71,11 +76,13 @@ export function verifyLesson(
       current.revision !== first.revision
     )
       return;
-    return recordProof(
+    const status = recordProof(
       s,
       first.checkpoint,
       id,
       before !== expected && after === expected,
     );
+    live();
+    return status;
   });
 }
