@@ -32,4 +32,5 @@ Executed-plan bodies are archived beside this file. Every historical candidate r
 | 2026-12-20 | [Retain private lesson candidates](./2026-12-20-retain-private-lesson-candidates-d986c05003.md) | implemented | tests/unit/lessons/candidate.test.ts | private-memory <!-- plan:d986c05003d68f52bde02b66e5848b522f3728c677b556992ca180a7da6c3417 --> |
 | 2026-12-20 | [Verify and recall project guidance](./2026-12-20-verify-and-recall-project-guidance-a4c41671d6.md) | implemented | tests/unit/lessons/recall.test.ts | private-memory <!-- plan:a4c41671d6722a3fe7158ea63a70f45aed11f608ff56f144d238fcedf45c3480 --> |
 | 2026-12-20 | [Approve guidance for one project](./2026-12-20-approve-guidance-for-one-project-214cb36227.md) | implemented | tests/unit/lessons/sharing/review.test.ts | private-memory <!-- plan:214cb362270b9527f1bd2519f4714bdd1c98c96d52023ea1afa89eacf16f88ce --> |
+| 2026-12-20 | [Connect opted-in lesson tools](./2026-12-20-connect-opted-in-lesson-tools-d90d9c6405.md) | implemented | tests/unit/agents/learning.test.ts | private-memory <!-- plan:d90d9c640589d8f9a41e071397904d8bc9b8022e9021444d88a7736a87abe1b8 --> |
 <!-- wiki-plan-rows -->

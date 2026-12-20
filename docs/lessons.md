@@ -1,6 +1,6 @@
 # Project Memory lesson contracts
 
-The contract, storage, verification and recall operations are internal. No tool can enable learning or submit reports yet. The existing task handoff remains separate.
+An explicitly opted-in, verified connection can use [optional lesson tools](lesson-instructions.md). No tool can enable learning, provide its own verification or approve sharing. The existing task handoff remains separate.
 
 ## Version 1
 
@@ -35,7 +35,7 @@ Limit each project to 20 new candidates per hour-long window and 200 total. Expi
 
 ## Independent checks and project recall
 
-The host can now [verify one candidate](../server/lessons/verify.ts) using a trusted, application-supplied [rule](../server/lessons/rule.ts). No client integration or project rules ship here. The host must define the exact failure, resolution, reported check, signal, rule version, independent measurement and a separate, reviewed hint. Never take a rule, executable check, expected value or hint from an agent or a repository. Bump the rule version whenever the measurement changes.
+The host can now [verify one candidate](../server/lessons/verify.ts) using a trusted, application-supplied [rule](../server/lessons/rule.ts). The host must supply its own rules. The host must define the exact failure, resolution, reported check, signal, rule version, independent measurement and a separate, reviewed hint. Never take a rule, executable check, expected value or hint from an agent or a repository. Bump the rule version whenever the measurement changes.
 
 The host must measure the two methods against a known integer answer at the specified checkout and revision. For example, a synthetic five-row import returns three rows with the first page alone and five with both pages. A passing general test suite cannot supply this evidence. The check runs outside the store transaction. A fresh target binds its result to the source project, checkout, revision, task and checkpoint. Recheck the writer, grant, consent period, saved version and exact claim under lock before committing. If the host cannot measure this case, return no result. A host must handle verifier errors without blocking ordinary work.
 
@@ -47,7 +47,7 @@ The synthetic matrix exercises all 48 categories for one rule. It checks exact m
 
 ## What agents and the service each own
 
-A future AGENTS.md rule or skill can remind an agent to report a failed approach only after trying a different resolution and checking the result. It should skip speculation, greetings and routine successes. A model can miss a trigger. It cannot select a repository, verify its own report or authorize sharing. The service must derive identity and scope from an authorized connection and check opt-in before any use.
+The optional AGENTS.md rule can remind an agent to report a failed approach only after trying a different resolution and checking the result. It should skip speculation, greetings and routine successes. A model can miss a trigger. It cannot select a repository, verify its own report or authorize sharing. The service must derive identity and scope from an authorized connection and check opt-in before any use.
 
 A report is a private candidate. Before reuse, require independently observed evidence tied to the claim, task, checkout and revision. Keep source details private. Only a separately filtered summary may reach an authorized task after binding. Treat it as untrusted context. A conflict or stale source suspends reuse.
 

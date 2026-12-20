@@ -1,3 +1,8 @@
+import {
+  learningTools,
+  lessonMessage,
+  learningInstructions,
+} from "./lessons.ts";
 import { createInterface } from "node:readline";
 import { chatTools, tools } from "./tools.ts";
 import { fields } from "../privacy/filter.ts";
@@ -7,7 +12,7 @@ const chatInstructions =
 export function respond(
   message: Record<string, unknown>,
   call: (name: string, input: Record<string, unknown>) => unknown,
-  restricted: boolean | typeof tools = false,
+  restricted: boolean | typeof tools | typeof learningTools = false,
 ) {
   const available = Array.isArray(restricted)
     ? restricted
@@ -25,6 +30,8 @@ export function respond(
       let instructions: unknown;
       try {
         if (available === chatTools) instructions = chatInstructions;
+        else if (available === learningTools)
+          instructions = chatInstructions + " " + learningInstructions;
         else if (available.some((t) => t.name === "baseline"))
           instructions = call("baseline", {});
       } catch {
@@ -46,6 +53,15 @@ export function respond(
     if (method === "tools/call") {
       const tool = available.find((t) => t.name === params.name);
       if (!tool) throw Error();
+      if (
+        available === learningTools &&
+        (tool.name === "report_lesson" || tool.name === "recall_lessons")
+      ) {
+        const text = JSON.stringify(
+          lessonMessage(tool.name, params.arguments, call),
+        );
+        return { ...base, result: { content: [{ type: "text", text }] } };
+      }
       const input = fields(
         params.arguments ?? {},
         Object.keys(tool.inputSchema.properties),
@@ -69,7 +85,7 @@ export function respond(
 }
 export async function serve(
   call: Parameters<typeof respond>[1],
-  restricted: boolean | typeof tools = false,
+  restricted: boolean | typeof tools | typeof learningTools = false,
 ) {
   for await (const line of createInterface({ input: process.stdin })) {
     try {

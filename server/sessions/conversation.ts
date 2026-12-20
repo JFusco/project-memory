@@ -1,3 +1,5 @@
+import type { Learning } from "./learning.ts";
+import { lessonCall } from "../lessons/call.ts";
 import { randomUUID } from "node:crypto";
 import { identity } from "../projects/identity.ts";
 import { access, type Store } from "../store/access.ts";
@@ -11,6 +13,7 @@ export function conversation(
   c: Connection,
   stamp: string | undefined,
   live: () => void,
+  learning?: Learning,
 ) {
   let pending: ReturnType<typeof offer> | undefined;
   let bound: Binding | undefined;
@@ -43,6 +46,24 @@ export function conversation(
     if (action === "list_tasks" && !pending && !bound) {
       pending = transaction((s) => offer(s, c, stamp));
       return pending.view;
+    }
+    if (
+      learning &&
+      bound?.task &&
+      (action === "report_lesson" || action === "recall_lessons")
+    ) {
+      const previous = bound;
+      const context = {
+        owner: c,
+        grant: stamp,
+        epoch: learning.epoch,
+        task: bound.task,
+        version: bound.version,
+      };
+      return lessonCall(home, context, learning.host, action, input, () => {
+        live();
+        if (closed || bound !== previous) throw Error("Binding changed");
+      });
     }
     const receipt = randomUUID();
     if (action === "choose_task" && !bound && pending) {
