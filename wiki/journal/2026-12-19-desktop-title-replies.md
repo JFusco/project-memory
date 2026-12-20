@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-match-desktop-title-replies-9699d4cffb.md]
+issue: 'https://github.com/jfusco/project-memory/issues/96'
+issues: ['https://github.com/jfusco/project-memory/issues/96']
 ---
 
 # Match desktop title replies
