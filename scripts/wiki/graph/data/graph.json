@@ -415,8 +415,15 @@
       "label": "Separate Codex Desktop and CLI approvals",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 550,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 91,
+          "url": "https://github.com/jfusco/project-memory/issues/91"
+        }
+      ],
+      "bytes": 673,
       "degree": 3,
       "x": -0.697632,
       "y": 0.716457,
