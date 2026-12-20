@@ -1,6 +1,8 @@
 import { globSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import ts from "typescript";
+const adapter = /^server\/(?:cli\.ts$|(?:agents|viewer|mcp|brain)\/)/;
+
 export function verify(files) {
   const seen = new Set(),
     pending = new Set();
@@ -27,12 +29,7 @@ export function verify(files) {
       const dep = join(dirname(file), fileName);
       if (!fileName.startsWith(".") || !dep.startsWith("server/"))
         throw Error("Unsupported import: " + fileName);
-      if (
-        /^server\/(?:store|projects|privacy|retention|sessions|retrieval|lessons|decisions|handoffs|capture)\//.test(
-          file,
-        ) &&
-        /^server\/(?:agents|viewer|mcp|brain)\//.test(dep)
-      )
+      if (!adapter.test(file) && adapter.test(dep))
         throw Error("Core cannot depend on adapters");
       visit(dep);
     }

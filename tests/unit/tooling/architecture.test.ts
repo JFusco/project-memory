@@ -53,3 +53,24 @@ test("restrict the validator import to the lesson boundary", () => {
     /adapters/,
   );
 });
+
+test("baseline and new domains may use core but cannot reach adapters", () => {
+  for (const name of ["baseline", "example"]) {
+    const check = (target: string) =>
+      verify(
+        new Map([
+          [`server/${name}/read.ts`, `import "../${target}"`],
+          [`server/${target}`, "export {}"],
+        ]),
+      );
+    assert.doesNotThrow(() => check("projects/identity.ts"));
+    for (const target of [
+      "cli.ts",
+      "agents/hook.ts",
+      "viewer/request.ts",
+      "mcp/serve.ts",
+      "brain/read.ts",
+    ])
+      assert.throws(() => check(target), /Core cannot depend on adapters/);
+  }
+});

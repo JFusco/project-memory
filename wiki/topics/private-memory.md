@@ -59,3 +59,5 @@ The [project guidance check](../journal/2026-12-20-verified-guidance.md) separat
 A [human sharing decision](../journal/2026-12-20-lesson-approval.md) can authorize an exact hint for one recipient while its original evidence remains eligible.
 
 The [lesson tools](../journal/2026-12-20-lesson-tools.md) add optional report and recall operations to supported fresh chats without changing the default handoff tools.
+
+The [dependency rules](../journal/2026-12-20-core-boundaries.md) keep project facts and new core operations independent of client adapters.
