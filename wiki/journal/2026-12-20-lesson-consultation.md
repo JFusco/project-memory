@@ -1,6 +1,8 @@
 ---
 topics: [evidence, lesson-experiments]
 plans: [2026-12-20-compare-guidance-on-revisioned-imports-cd89db9acf.md, 2026-12-20-measure-voluntary-consultation-on-recurring-problems-6fd63266f4.md]
+issue: 'https://github.com/jfusco/project-memory/issues/181'
+issues: ['https://github.com/jfusco/project-memory/issues/181']
 ---
 
 # Test consultation separately from supplied lessons
