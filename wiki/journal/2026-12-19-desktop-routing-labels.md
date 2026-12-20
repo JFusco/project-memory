@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-reject-desktop-routing-labels-1c4c97fee5.md]
+issue: 'https://github.com/jfusco/project-memory/issues/101'
+issues: ['https://github.com/jfusco/project-memory/issues/101']
 ---
 
 # Reject desktop routing labels

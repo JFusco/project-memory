@@ -434,8 +434,15 @@
       "label": "Reject desktop routing labels",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 689,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 101,
+          "url": "https://github.com/jfusco/project-memory/issues/101"
+        }
+      ],
+      "bytes": 814,
       "degree": 4,
       "x": -0.607163,
       "y": 0.794578,
