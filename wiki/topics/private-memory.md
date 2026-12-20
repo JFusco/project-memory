@@ -31,3 +31,5 @@ See [manual handoffs](../journal/2026-12-19-manual-handoffs.md) for the explicit
 [Chat binding and scoped autosave](../journal/2026-12-19-chat-binding.md) limit each authorized automatic chat to one task. Automatic notes stay out of project browsing.
 
 The [shared first-message rule](../journal/2026-12-19-first-message-rule.md) is an inactive documentation template. Trusted local approval remains independent.
+
+The [new-work choice](../journal/2026-12-19-new-work-choice.md) clarifies the automatic tool descriptions and first-save fields without broadening permissions.
