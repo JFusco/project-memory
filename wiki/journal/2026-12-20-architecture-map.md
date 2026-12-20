@@ -2,6 +2,8 @@
 date: 2026-12-20
 topics: [private-memory]
 plans: [2026-12-20-trace-project-memory-requests-across-domains-3749426069.md]
+issue: 'https://github.com/jfusco/project-memory/issues/167'
+issues: ['https://github.com/jfusco/project-memory/issues/167']
 ---
 # Trace Project Memory requests across domains
 
