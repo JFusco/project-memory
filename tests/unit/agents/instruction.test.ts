@@ -26,6 +26,13 @@ test("the single marked block matches the reviewed static wording", () => {
   );
 });
 
+test("the project carries the reviewed task block once in its shared instructions", () => {
+  const guide = readFileSync("AGENTS.md", "utf8").replaceAll("\r\n", "\n");
+  assert.equal(guide.split(start).length, 2);
+  assert.equal(guide.split(end).length, 2);
+  assert.ok(guide.includes(block));
+});
+
 for (const eol of ["\n", "\r\n"]) {
   test(
     "a disposable instruction edit preserves imports and wiki bytes with " +

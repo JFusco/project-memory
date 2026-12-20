@@ -31,6 +31,18 @@ test("only the approved chat catalog explains the first choice and update", () =
     /first save/,
   );
   assert.deepEqual(save.inputSchema.required, ["receipt", "next"]);
+  const fields = save.inputSchema.properties;
+  assert.equal(fields.title.maxLength, 56);
+  assert.equal(fields.receipt.maxLength, undefined);
+  for (const name of [
+    "decision",
+    "failed",
+    "evidence",
+    "verification",
+    "question",
+    "next",
+  ])
+    assert.equal(fields[name].maxLength, 500);
   for (const catalog of [tools, manualTools]) {
     const listed = list(catalog);
     assert.doesNotMatch(
@@ -81,9 +93,21 @@ test("an unrelated decision uses start, then the receipt, without inheriting the
     next: "Check keyboard access",
   };
   assert.equal(call("autosave", update), null);
+  const limit = "Short note".padEnd(500, ".");
+  const longest = "Testing ".repeat(6) + "examples";
+  assert.equal(longest.length, 56);
+  assert.equal(call("autosave", { ...update, title: longest + "s" }), null);
+  assert.equal(
+    call("autosave", {
+      ...update,
+      title: "Search filters",
+      decision: limit + ".",
+    }),
+    null,
+  );
   assert.deepEqual(snapshot(), before);
   assert.equal(
-    call("autosave", { ...update, title: "Search filters" }).saved,
+    call("autosave", { ...update, title: longest, decision: limit }).saved,
     true,
   );
   const after = snapshot();

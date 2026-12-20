@@ -1,14 +1,23 @@
-const string: { type: string; description?: string } = { type: "string" };
+import { textLimit } from "../privacy/filter.ts";
+
+const string: { type: string; description?: string; maxLength?: number } = {
+  type: "string",
+};
 const object = (
   keys: string[],
   required: string[] = [],
   descriptions: Record<string, string> = {},
+  limits: Record<string, number> = {},
 ) => ({
   type: "object",
   properties: Object.fromEntries(
     keys.map((k) => [
       k,
-      descriptions[k] ? { ...string, description: descriptions[k] } : string,
+      {
+        ...string,
+        ...(descriptions[k] ? { description: descriptions[k] } : {}),
+        ...(limits[k] ? { maxLength: limits[k] } : {}),
+      },
     ]),
   ),
   required,
@@ -86,8 +95,7 @@ export const chatTools = [
   },
   {
     name: "autosave",
-    description:
-      "Before replying, save meaningful progress on the bound task, including a new design decision without file edits. Skip read-only questions and projections. Omit secrets, prompts and logs. Stop and report a failure.",
+    description: `Before replying, save meaningful progress on the bound task, including a new design decision without file edits. Skip read-only questions and projections. Use one short line per field, at most ${textLimit} UTF-16 code units. Omit unused fields, secrets, prompts and logs. Stop and report a failure.`,
     inputSchema: object(
       [
         "receipt",
@@ -107,6 +115,15 @@ export const chatTools = [
           "Required only for the first save of new work. Use a short neutral label that starts with a letter, with up to eight words of letters and numbers separated by single spaces and at most 56 characters.",
         verification: "Report only checks actually performed.",
         next: "Give the next step or state that work is complete.",
+      },
+      {
+        title: 56,
+        decision: textLimit,
+        failed: textLimit,
+        evidence: textLimit,
+        verification: textLimit,
+        question: textLimit,
+        next: textLimit,
       },
     ),
   },
