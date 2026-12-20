@@ -61,3 +61,5 @@ A [human sharing decision](../journal/2026-12-20-lesson-approval.md) can authori
 The [lesson tools](../journal/2026-12-20-lesson-tools.md) add optional report and recall operations to supported fresh chats without changing the default handoff tools.
 
 The [dependency rules](../journal/2026-12-20-core-boundaries.md) keep project facts and new core operations independent of client adapters.
+
+[Hook normalization](../journal/2026-12-20-hook-normalization.md) runs after workspace checks and before observation.
