@@ -1,6 +1,6 @@
 # Project Memory lesson contracts
 
-This is an internal contract. It registers no tool, enables no project and changes no stored data. The existing task handoff remains separate.
+The contract and storage operations are internal. No tool can enable learning or submit reports yet. The existing task handoff remains separate.
 
 ## Version 1
 
@@ -24,6 +24,14 @@ A fictional resolved failure looks like this.
 Use a fresh lowercase version 4 UUID for an attempt and reuse it on retries. Its only purpose is to correlate requests. An operation and symptom come from the closed lists in the schema. Each description must be trimmed, nonempty, well-formed single-line text up to 240 UTF-16 code units, including after compatibility normalization. The existing privacy filter and additional checks reject common sensitive patterns, slashes and contact markers. Filters cannot establish that text is safe to share. Never send raw messages, logs or confidential details.
 
 The [validator](../server/lessons/validate.ts) accepts decoded JSON objects. A transport must independently bound bytes before decoding. An invalid observation produces no report. Validate the service response separately. The only receipt fields are version 1 and one status from `candidate`, `duplicate` or `skipped`. Invalid output falls back to skipped. Never return input text, validator diagnostics, task identifiers or evidence in a receipt. The validation functions make no writes.
+
+## Private candidates
+
+A trusted operator must separately opt a repository into learning. A client grant alone leaves it off. Only opting in upgrades a supported v1, v3 or v4 store to v5. Earlier builds reject that layout, even after withdrawal. Keep a compatible reader available. Disabling the project or withdrawing learning clears the candidates and ends the consent period. Enabling again starts a new period. Ordinary saved handoffs keep their existing retention rules.
+
+The [candidate operation](../server/lessons/candidate.ts) requires the active writer's current authorized selection, consent period, checkout and revision. The save must be newer than consent and at most one hour old. Match the report against the saved failure, decision and check exactly. Only the source reference, a scoped attempt digest, categories and time are stored. An identical retry returns a duplicate receipt. A conflicting retry is skipped.
+
+Limit each project to 20 new candidates per hour-long window and 200 total. Expire candidates after 30 days on store access. Changing or deleting the original record drops its candidate in the same transaction. These references confer no permission to read a different task.
 
 ## What agents and the service each own
 
