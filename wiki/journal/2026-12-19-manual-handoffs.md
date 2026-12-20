@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-offer-explicit-resume-and-save-in-isolated-operator-sessions-9ff28c819a.md]
+issue: 'https://github.com/jfusco/project-memory/issues/61'
+issues: ['https://github.com/jfusco/project-memory/issues/61']
 ---
 
 # Expose manual handoff operations
