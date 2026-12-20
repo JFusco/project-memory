@@ -1,6 +1,7 @@
 ---
 topics: [wiki-navigation]
-issue: 'https://github.com/JFusco/project-memory/issues/170'
+issue: 'https://github.com/jfusco/project-memory/issues/170'
+issues: ['https://github.com/jfusco/project-memory/issues/170']
 ---
 # Finish Obsidian wiki retirement safeguards
 
