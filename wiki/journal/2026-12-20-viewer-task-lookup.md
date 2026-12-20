@@ -2,6 +2,8 @@
 date: 2026-12-20
 topics: [private-memory]
 plans: [2026-12-20-separate-selected-task-lookup-a6122d4906.md]
+issue: 'https://github.com/jfusco/project-memory/issues/149'
+issues: ['https://github.com/jfusco/project-memory/issues/149']
 ---
 # Separate selected task lookup
 
