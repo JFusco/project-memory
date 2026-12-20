@@ -1,4 +1,4 @@
-import { automaticRecipient } from "./recipient.ts";
+import { automaticRecipient, unresolvedDesktopSelection } from "./recipient.ts";
 import { randomUUID } from "node:crypto";
 import { policy, type Store } from "../store/access.ts";
 import { hasDiscoveryLayout, initializeDiscovery } from "../store/discovery.ts";
@@ -12,7 +12,12 @@ const where = "tree=? AND root=? AND agent=? AND provider=?";
 const key = (r: Recipient) => [r.tree, r.root, r.agent, r.provider];
 
 export function permission(s: Store, r: Recipient) {
-  if (!policy(s).enabled || !hasDiscoveryLayout(s.db)) return;
+  if (
+    unresolvedDesktopSelection(r.agent, r.provider) ||
+    !policy(s).enabled ||
+    !hasDiscoveryLayout(s.db)
+  )
+    return;
   return s.db
     .prepare(
       "SELECT stamp FROM handoff_grants WHERE " +
@@ -35,6 +40,8 @@ export function setPermission(s: Store, r: Recipient, enabled: boolean) {
   )
     throw Error();
   if (enabled === true) {
+    if (unresolvedDesktopSelection(r.agent, r.provider))
+      throw Error("Fixed provider required");
     initializeDiscovery(s.db);
     s.db
       .prepare("INSERT OR REPLACE INTO handoff_grants VALUES(?,?,?,?,?)")

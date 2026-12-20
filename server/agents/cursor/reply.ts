@@ -1,3 +1,4 @@
+import { unresolvedDesktopSelection } from "../../projects/recipient.ts";
 import { digest } from "../../projects/identity.ts";
 import type { Connection } from "../../sessions/connection.ts";
 
@@ -22,9 +23,8 @@ function matches(scope: Connection, proof: Invocation, phase: string) {
     ![proof.model, proof.generation, proof.call, proof.command].every(
       present,
     ) ||
-    [proof.model, scope.provider].some((v) =>
-      /^(auto|default|unknown)$/i.test(v.trim()),
-    ) ||
+    unresolvedDesktopSelection(scope.agent, proof.model) ||
+    unresolvedDesktopSelection(scope.agent, scope.provider) ||
     !present(e.conversation_id) ||
     digest(e.conversation_id) !== scope.native ||
     !Array.isArray(e.workspace_roots) ||
