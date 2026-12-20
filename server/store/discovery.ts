@@ -3,7 +3,7 @@ import { initializeSelection } from "./schema.ts";
 
 export function hasDiscoveryLayout(db: DatabaseSync) {
   const version = db.prepare("PRAGMA user_version").get()?.user_version;
-  return version === 4 || version === 5 || version === 6;
+  return version === 4 || version === 5 || version === 6 || version === 7;
 }
 
 // An explicit grant or the first locally approved new task can extend the format.

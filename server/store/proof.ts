@@ -1,7 +1,8 @@
 import type { DatabaseSync } from "node:sqlite";
 
 export function hasProofs(db: DatabaseSync) {
-  return db.prepare("PRAGMA user_version").get()?.user_version === 6;
+  const version = db.prepare("PRAGMA user_version").get()?.user_version;
+  return version === 6 || version === 7;
 }
 
 // Only an independent result for a retained candidate may upgrade v5.

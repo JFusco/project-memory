@@ -1,9 +1,6 @@
-import { identity } from "../projects/identity.ts";
-import { learningEpoch } from "../projects/learning.ts";
-import { authorize } from "../sessions/offer.ts";
+import { reader } from "./reader.ts";
 import type { Store } from "../store/access.ts";
 import { hasProofs } from "../store/proof.ts";
-import { selection } from "../store/selection.ts";
 import { guidance, signal } from "./validate.ts";
 import { ruleIdentity, type Rule } from "./rule.ts";
 import type { Source } from "./source.ts";
@@ -17,33 +14,8 @@ export function recall(
   rules: readonly Rule[],
 ) {
   const match = signal(raw);
-  const { owner, epoch, grant, task, version } = binding;
-  if (
-    !match ||
-    !task ||
-    !epoch ||
-    !hasProofs(s.db) ||
-    learningEpoch(s, owner.project) !== epoch
-  )
-    return guidance(null);
-  authorize(s, owner, grant, task);
-  const here = identity(owner.root);
-  const head = selection(s.db, { tree: owner.tree, task });
-  if (
-    owner.tree !== here.tree ||
-    owner.project !== here.project ||
-    owner.root !== here.root ||
-    head.version !== version ||
-    !head.checkpoint ||
-    !s.db
-      .prepare(
-        `SELECT 1 FROM records r JOIN sessions u ON u.id=r.session
-   WHERE r.id=? AND r.kind='checkpoint' AND r.status IN ('ready','interrupted')
-     AND u.tree=? AND u.root=? AND u.task=?`,
-      )
-      .get(head.checkpoint, owner.tree, owner.root, task)
-  )
-    return guidance(null);
+  const here = match && hasProofs(s.db) && reader(s, binding);
+  if (!match || !here) return guidance(null);
   const catalog = new Map<string, string>();
   for (const rule of rules) {
     if (rule.operation !== match.operation || rule.symptom !== match.symptom)
