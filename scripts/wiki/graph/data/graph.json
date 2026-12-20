@@ -358,8 +358,15 @@
       "label": "Bind one task and limit autosaves",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 713,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 70,
+          "url": "https://github.com/jfusco/project-memory/issues/70"
+        }
+      ],
+      "bytes": 836,
       "degree": 3,
       "x": -0.793353,
       "y": 0.608761,

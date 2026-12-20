@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-bind-each-chat-once-and-protect-automatic-updates-e717cfd8a3.md]
+issue: 'https://github.com/jfusco/project-memory/issues/70'
+issues: ['https://github.com/jfusco/project-memory/issues/70']
 ---
 
 # Bind one task and limit autosaves
