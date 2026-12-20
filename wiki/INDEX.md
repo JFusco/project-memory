@@ -4,6 +4,7 @@ This wiki is the durable project record for decisions, executed plans, and subst
 
 ## Start here
 
+- [Architecture and data flow](./topics/architecture.md) — trace a request from the client to storage, verification and recall.
 - [Wiki mechanics](./MECHANICS.md) — authoring, plan capture, validation, and automation.
 - [Plan ledger](./plans/INDEX.md) — executed-plan archives and historical audit results.
 - `wiki/topics/` — durable decision and domain pages.

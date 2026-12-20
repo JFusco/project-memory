@@ -4,6 +4,8 @@ Git identity selects a project database. A worktree and task select the allowed 
 
 ## Choosing and continuing work
 
+See the [architecture map](./architecture.md) to trace each path to its source.
+
 An approved primary chat starts unbound. On the first substantive request the [static AGENTS.md rule](./first-message.md) asks for [authorized titles](./task-discovery.md) only. One available task is insufficient by itself. Resume a clear match, offer a choice when uncertain, or start fresh for new work. Wait for the service to confirm before reading a handoff. Keep access off if the list is incomplete. The instruction itself grants no access.
 
 An opted-in chat can autosave meaningful changes to its bound task. Stop on conflict or lost access. On a topic change, close the binding and leave memory off for the rest of that chat. Reading a handoff leaves it unclaimed. In the manual workflow, claim only the exact record you reviewed.
@@ -81,3 +83,5 @@ The [dependency rules](../journal/2026-12-20-core-boundaries.md) keep project fa
 [Claim controls](../journal/2026-12-20-claim-controls.md) distinguish scope refusals from a failed test setup.
 
 The [guide migration](../journal/2026-12-20-wiki-guides.md) puts setup and operating instructions alongside the decisions they explain.
+
+The [architecture walkthrough](../journal/2026-12-20-architecture-map.md) links the data flow to source files and tests.

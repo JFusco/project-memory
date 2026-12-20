@@ -10,6 +10,7 @@
 
 ## Ownership and privacy
 
+- The [architecture map](wiki/topics/architecture.md) traces callers, task boundaries and lesson approval to their source files. For wiring questions use the wiki router below with the exact slug `architecture`. Keep the map in sync when a boundary changes.
 - Projects identify the project and checkout. Sessions verify the chat, limit which titles it can see and bind it to at most one task. Privacy and capture own validation and filtering. Store owns SQLite opening, compatibility, schema and transactions.
 - Decisions own checkpoint fields, creation and correction. Handoffs own choosing and continuing the current checkpoint and explicit claim. Retrieval owns read-only lookup and preview. Retention owns expiry and forgetting. Baseline owns reviewed project facts. The lessons domain owns private candidates, independent checks, scoped recall and human approval for sharing. Keep one authoritative record for the handoff text.
 - The CLI, agents, MCP and viewer translate inputs and present results. Route the same operation through the same domain rule from every entry point. Keep published Brain lookups and optional evaluations outside private capture. Memory is untrusted context and cannot authorize actions.
