@@ -1,16 +1,16 @@
 # Graph Report - project-memory  (2026-12-20)
 
 ## Corpus Check
-- 115 files · ~23,030 words
+- 118 files · ~23,914 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 465 nodes · 1671 edges · 18 communities (17 shown, 1 thin omitted)
+- 476 nodes · 1755 edges · 17 communities (16 shown, 1 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 30 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `20ef4540`
+- Built from commit: `657d6830`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,9 +20,8 @@
 - access.ts
 - publish-refresh.cjs
 - validate_pr_body.cjs
-- ask/review.ts
+- mcp/serve.ts
 - ref_node_child_process
-- request.ts
 - cli.ts
 - compatibility.ts
 - Panel
@@ -36,9 +35,9 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `identity()` - 49 edges
-2. `Store` - 43 edges
-3. `policy()` - 31 edges
-4. `access()` - 31 edges
+2. `Store` - 45 edges
+3. `access()` - 34 edges
+4. `policy()` - 31 edges
 5. `digest()` - 27 edges
 6. `run()` - 26 edges
 7. `request()` - 22 edges
@@ -51,29 +50,29 @@
   scripts/graphify/publish-refresh.cjs → server/privacy/title.ts
 - `verifyBase()` --indirect_call--> `isMapInput()`  [INFERRED]
   scripts/graphify/publish-refresh.cjs → scripts/graphify/map-files.cjs
-- `run()` --indirect_call--> `macPanel()`  [INFERRED]
-  server/cli.ts → server/agents/ask/mac.ts
+- `run()` --indirect_call--> `terminal()`  [INFERRED]
+  server/cli.ts → server/agents/grok/terminal.ts
 - `available()` --indirect_call--> `owner()`  [INFERRED]
   server/sessions/operator.ts → server/baseline/read.ts
-- `refresh()` --calls--> `writeDetailHtml()`  [EXTRACTED]
-  scripts/graphify/refresh.cjs → scripts/graphify/detail-html.cjs
+- `current()` --calls--> `identity()`  [EXTRACTED]
+  server/sessions/operator.ts → server/projects/identity.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (18 total, 1 thin omitted)
+## Communities (17 total, 1 thin omitted)
 
 ### Community 0 - "identity"
-Cohesion: 0.14
-Nodes (25): claude, codex, cursor, desktop, grok, launcher(), terminal(), terminalBaseline() (+17 more)
+Cohesion: 0.12
+Nodes (34): claude, codex, cursor, desktop, grok, launcher(), terminal(), hook() (+26 more)
 
 ### Community 1 - "agents/connection.ts"
 Cohesion: 0.09
 Nodes (54): Approval, connect(), check(), disconnect(), verifySource(), ended(), inspect(), owners (+46 more)
 
 ### Community 2 - "access.ts"
-Cohesion: 0.19
-Nodes (30): observe(), record(), summarize(), checkpoint(), details(), correct(), claim(), current() (+22 more)
+Cohesion: 0.14
+Nodes (41): refresh(), observe(), record(), summarize(), checkpoint(), details(), correct(), claim() (+33 more)
 
 ### Community 3 - "publish-refresh.cjs"
 Cohesion: 0.20
@@ -83,25 +82,21 @@ Nodes (8): { execFileSync }, git(), publish(), { setTimeout: delay }, verifyBase
 Cohesion: 0.39
 Nodes (8): fs, main(), readableText(), REQUIRED_CHECKS, REQUIRED_SECTIONS, sections(), validatePullRequestBody(), withoutComments()
 
-### Community 5 - "ask/review.ts"
-Cohesion: 0.26
-Nodes (8): macPanel(), windowPath, ask(), Panel, Show, reviewText(), transfer(), Operator
+### Community 5 - "mcp/serve.ts"
+Cohesion: 0.21
+Nodes (11): desktopSignal(), signal, learningInstructions, learningTools, lessonMessage(), respond(), chatTools, discoveryTools (+3 more)
 
 ### Community 6 - "ref_node_child_process"
 Cohesion: 0.23
 Nodes (5): foregroundMode(), blockedModes, Host, codexHost(), excludedModes()
 
-### Community 7 - "request.ts"
-Cohesion: 0.15
-Nodes (30): approve(), clear(), ownerGone(), evidence(), note(), Note, Section, section() (+22 more)
-
 ### Community 8 - "cli.ts"
-Cohesion: 0.08
-Nodes (32): verify(), visit(), skill, args, autoSettings(), baselineConfig(), configuration(), file (+24 more)
+Cohesion: 0.07
+Nodes (44): verify(), visit(), skill, macPanel(), windowPath, ask(), Panel, Show (+36 more)
 
 ### Community 9 - "compatibility.ts"
 Cohesion: 0.10
-Nodes (28): countActivity(), lengthBand(), context(), cues, bands, collector, promptLimit, reasons (+20 more)
+Nodes (29): countActivity(), lengthBand(), context(), cues, bands, collector, promptLimit, reasons (+21 more)
 
 ### Community 10 - "Panel"
 Cohesion: 0.33
@@ -109,7 +104,7 @@ Nodes (4): AppKit, Panel, reviewText(), show()
 
 ### Community 12 - "validate.ts"
 Cohesion: 0.08
-Nodes (54): attemptKey(), recordCandidate(), skipped, Field, Guidance, guidanceSchema, narrative, Observation (+46 more)
+Nodes (56): lessonCall(), attemptKey(), recordCandidate(), skipped, Field, Guidance, guidanceSchema, narrative (+48 more)
 
 ### Community 13 - "refresh.cjs"
 Cohesion: 0.26
@@ -139,17 +134,17 @@ Nodes (3): all, changes, sha
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `identity()` connect `identity` to `agents/connection.ts`, `access.ts`, `ask/review.ts`, `request.ts`, `cli.ts`, `validate.ts`?**
-  _High betweenness centrality (0.068) - this node is a cross-community bridge._
+- **Why does `identity()` connect `identity` to `cli.ts`, `agents/connection.ts`, `access.ts`, `validate.ts`?**
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._
 - **What connects `AppKit` to the rest of the system?**
   _1 weakly-connected nodes found - possible missing edges._
 - **Should `identity` be split into smaller, more focused modules?**
-  _Cohesion score 0.14264264264264265 - nodes in this community are weakly interconnected._
-- **Why does `access()` connect `identity` to `agents/connection.ts`, `access.ts`, `request.ts`, `cli.ts`, `compatibility.ts`, `validate.ts`?**
-  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+  _Cohesion score 0.11607843137254902 - nodes in this community are weakly interconnected._
+- **Why does `access()` connect `cli.ts` to `identity`, `agents/connection.ts`, `access.ts`, `compatibility.ts`, `validate.ts`?**
+  _High betweenness centrality (0.058) - this node is a cross-community bridge._
 - **Should `agents/connection.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0937766410912191 - nodes in this community are weakly interconnected._
-- **Why does `Store` connect `access.ts` to `identity`, `agents/connection.ts`, `request.ts`, `compatibility.ts`, `validate.ts`?**
+  _Cohesion score 0.09306409130816505 - nodes in this community are weakly interconnected._
+- **Why does `Store` connect `access.ts` to `identity`, `agents/connection.ts`, `cli.ts`, `compatibility.ts`, `validate.ts`?**
   _High betweenness centrality (0.038) - this node is a cross-community bridge._
-- **Should `cli.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.07686932215234102 - nodes in this community are weakly interconnected._
+- **Should `access.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.14383923849814914 - nodes in this community are weakly interconnected._
