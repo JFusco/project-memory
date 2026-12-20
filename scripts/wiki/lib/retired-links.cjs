@@ -35,19 +35,21 @@ function obsidianCommentBlock(state, startLine, endLine, silent) {
   if (lastLine === startLine || lastLine >= endLine) return false;
   if (silent) return true;
   state.line = lastLine + 1;
-  const remainder = state.src.slice(end + 2, state.eMarks[lastLine]);
-  if (remainder.trim()) {
-    const token = state.push("inline", "", 0);
-    token.content = remainder;
-    token.children = [];
-    token.map = [lastLine, lastLine + 1];
+  const remainder = state.skipSpaces(end + 2);
+  if (remainder < state.eMarks[lastLine]) {
+    // Resume normal block parsing on the closing line so links can span later lines.
+    state.bMarks[lastLine] = remainder;
+    state.tShift[lastLine] = 0;
+    state.sCount[lastLine] = state.blkIndent;
+    state.line = lastLine;
   }
   return true;
 }
 
 markdown.inline.ruler.before("text", "obsidian_comment", obsidianComment);
-markdown.inline.ruler.before("link", "obsidian_link", obsidianLink);
-markdown.block.ruler.before("fence", "obsidian_comment", obsidianCommentBlock, { alt: ["paragraph", "reference", "blockquote", "list"] });
+markdown.inline.ruler.after("link", "obsidian_link", obsidianLink);
+// Standalone comments begin at block boundaries. Inline parsing handles paragraphs.
+markdown.block.ruler.before("fence", "obsidian_comment", obsidianCommentBlock);
 
 function collectTokens(tokens, result) {
   for (const token of tokens) {
