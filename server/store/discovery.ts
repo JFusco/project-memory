@@ -2,7 +2,8 @@ import type { DatabaseSync } from "node:sqlite";
 import { initializeSelection } from "./schema.ts";
 
 export function hasDiscoveryLayout(db: DatabaseSync) {
-  return db.prepare("PRAGMA user_version").get()?.user_version === 4;
+  const version = db.prepare("PRAGMA user_version").get()?.user_version;
+  return version === 4 || version === 5;
 }
 
 // An explicit grant or the first locally approved new task can extend the format.

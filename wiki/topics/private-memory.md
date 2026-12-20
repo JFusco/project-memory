@@ -51,3 +51,5 @@ The [local task review](../journal/2026-12-20-local-task-review.md) uses the sam
 The [IDE handoff review](../journal/2026-12-20-ide-review.md) keeps task selection and update approval in local macOS dialogs. Sharing a preview takes an explicit copy and paste.
 
 The [lesson report contract](../journal/2026-12-20-lesson-contract.md) separates a reported outcome from independent verification.
+
+The [private lesson candidate](../journal/2026-12-20-lesson-candidates.md) ties a structured observation to a single authorized checkpoint without duplicating its prose.

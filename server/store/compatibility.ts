@@ -1,3 +1,4 @@
+import { initializeLearning } from "./learning.ts";
 import { initializeDiscovery } from "./discovery.ts";
 import { DatabaseSync } from "node:sqlite";
 import { initializeSelection, ensureSkipCounts, initialize } from "./schema.ts";
@@ -33,10 +34,13 @@ function supportedLayouts() {
     initializeSelection(reference);
     const extended = JSON.stringify(catalog(reference));
     initializeDiscovery(reference);
+    const discovery = JSON.stringify(catalog(reference));
+    initializeLearning(reference);
     return {
       original: layouts,
       extended,
-      discovery: JSON.stringify(catalog(reference)),
+      discovery,
+      learning: JSON.stringify(catalog(reference)),
     };
   } finally {
     reference.close();
@@ -64,11 +68,13 @@ export function checkCompatibility(
   layouts ??= supportedLayouts();
   const schema = JSON.stringify(catalog(db));
   if (
-    version === 4
-      ? schema !== layouts.discovery
-      : version === 3
-        ? schema !== layouts.extended
-        : version !== 1 || !layouts.original.has(schema)
+    version === 5
+      ? schema !== layouts.learning
+      : version === 4
+        ? schema !== layouts.discovery
+        : version === 3
+          ? schema !== layouts.extended
+          : version !== 1 || !layouts.original.has(schema)
   )
     throw Error("Incompatible store");
   const rows = db.prepare("SELECT id FROM project LIMIT 2").all();

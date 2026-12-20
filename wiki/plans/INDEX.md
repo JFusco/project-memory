@@ -29,4 +29,5 @@ Executed-plan bodies are archived beside this file. Every historical candidate r
 | 2026-12-20 | [Review one handoff locally](./2026-12-20-review-one-handoff-locally-2155d51ca5.md) | implemented | tests/unit/sessions/operator.test.ts | private-memory <!-- plan:2155d51ca528f65e8c9b20edbef316d3a71714ce47045b23d7cf0fdc0ef20b8b --> |
 | 2026-12-20 | [Review handoffs from a local IDE](./2026-12-20-review-handoffs-from-a-local-ide-ab864d61f5.md) | implemented | tests/unit/agents/ask/review.test.ts | private-memory <!-- plan:ab864d61f5525ae2827f7c65fb7cf2a4cb860f19a980621adbc3d1b3319a9426 --> |
 | 2026-12-20 | [Validate private lesson reports](./2026-12-20-validate-private-lesson-reports-19ca28dcdb.md) | implemented | tests/unit/lessons/contract.test.ts | private-memory <!-- plan:19ca28dcdb2c095d371560ddf2d15e6dec0782bf192f29fadd0c1287f654fdab --> |
+| 2026-12-20 | [Retain private lesson candidates](./2026-12-20-retain-private-lesson-candidates-d986c05003.md) | implemented | tests/unit/lessons/candidate.test.ts | private-memory <!-- plan:d986c05003d68f52bde02b66e5848b522f3728c677b556992ca180a7da6c3417 --> |
 <!-- wiki-plan-rows -->
