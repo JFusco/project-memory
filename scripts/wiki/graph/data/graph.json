@@ -396,8 +396,15 @@
       "label": "Document the first-message rule",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 660,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 76,
+          "url": "https://github.com/jfusco/project-memory/issues/76"
+        }
+      ],
+      "bytes": 783,
       "degree": 3,
       "x": -0.850217,
       "y": 0.526432,

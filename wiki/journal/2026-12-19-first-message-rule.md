@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-share-the-reviewed-first-message-rule-3e420f2835.md]
+issue: 'https://github.com/jfusco/project-memory/issues/76'
+issues: ['https://github.com/jfusco/project-memory/issues/76']
 ---
 
 # Document the first-message rule
