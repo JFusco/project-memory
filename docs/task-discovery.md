@@ -22,3 +22,11 @@ The working agent judges the first request. If it is unclear, ask one question w
 - On a topic switch call `close_memory` immediately. The launcher must process closure before dispatching queued work and stop using the channel even if confirmation fails. An already committed operation stands. No new automatic access is granted to a reused chat identifier, including a replacement transport after disconnection. Use a fresh chat for another task.
 
 The service checks live scope inside the transaction and once more before returning to the commit path. Dispatch is synchronous. The host must supply trustworthy, current evidence and signal revocation or a pending closure through that live check. A closure the host has yet to report cannot cancel a committed save. A host without those guarantees stays off. Automatic notes are excluded from general viewer browsing and manual task slugs. This offline interface supplies no installed client or end-user management surface for automatic notes.
+
+## Ask me at the local operator boundary
+
+A trusted local interface can use [one operator session](../server/sessions/operator.ts) in an enabled, isolated checkout. Opening requires local consent before the title list. The list expires after two minutes. A selection binds one existing task before reading it, or starts fresh without reading any earlier handoff. A missing or ambiguous choice stops the session.
+
+The operator may close after reading. For an update, show the selected title and the complete filtered replacement, including any failed attempt, decision, evidence, reported verification and next step. A replacement keeps only the fields shown. Obtain a separate confirmation. Recheck the checkout, revision, active session and current task version. A failed or uncertain save requires a fresh review. No dialog holds a store transaction open.
+
+A first confirmed new task can add the same version 4 tables used by automatic discovery. This is a local action. It creates no provider grant. Older writers must stay out of the isolated store. The local interface may show a note to its operator only. No shared endpoint, agent-provided approval, automatic client access or new installation follows from this operation.
