@@ -434,8 +434,15 @@
       "label": "Match desktop title replies",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 663,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 96,
+          "url": "https://github.com/jfusco/project-memory/issues/96"
+        }
+      ],
+      "bytes": 786,
       "degree": 3,
       "x": -0.688967,
       "y": 0.724793,
