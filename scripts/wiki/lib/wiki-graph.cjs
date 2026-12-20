@@ -56,9 +56,18 @@ function referencesRetiredConnections(root, wikiRoot, source, parsed, hasAuthore
   const { retiredLinkCandidates } = require("./retired-links.cjs");
   const retired = path.resolve(root, wikiRoot, "connections.md");
   const isRetired = (href) => {
-    const target = resolveWikiLink(root, wikiRoot, source, href, true);
-    if (target === retired) return true;
-    if (!target || target.toLowerCase() !== retired.toLowerCase()) return false;
+    const resolved = resolveWikiLink(root, wikiRoot, source, href, true);
+    if (resolved === retired) return true;
+    // The ordinary resolver uses lexical containment. Strict validation also
+    // checks case variants of the exact retired path on case-insensitive disks.
+    const clean = String(href || "").split("#")[0].split("?")[0];
+    if (!clean || /^(?:[a-z][a-z0-9+.-]*:|#)/i.test(href)) return false;
+    let target;
+    try {
+      target = clean.startsWith("/") ? path.join(root, decodeURIComponent(clean.slice(1))) : path.resolve(path.dirname(source), decodeURIComponent(clean));
+    } catch { return false; }
+    if (!path.extname(target)) target += ".md";
+    if (target.toLowerCase() !== retired.toLowerCase()) return false;
     // Case variants are equivalent only when they resolve to the same existing file.
     const retiredStat = fs.statSync(retired, { bigint: true, throwIfNoEntry: false });
     const targetStat = fs.statSync(target, { bigint: true, throwIfNoEntry: false });
