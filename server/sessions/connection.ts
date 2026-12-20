@@ -1,3 +1,4 @@
+import { automaticRecipient } from "../projects/recipient.ts";
 import { randomUUID } from "node:crypto";
 import { digest, type Identity } from "../projects/identity.ts";
 import { policy, type Store } from "../store/access.ts";
@@ -20,7 +21,7 @@ export function chat(
   provider: string,
 ): Chat {
   if (
-    !["claude", "codex", "cursor", "grok", "grok-build"].includes(agent) ||
+    !automaticRecipient(agent) ||
     ![native, provider].every(
       (value) =>
         typeof value === "string" && /^[a-z0-9._-]{1,128}$/i.test(value),
@@ -55,7 +56,11 @@ export function sameChat(a: Chat, b: Chat) {
 
 const incumbent =
   "id=? AND tree=? AND root=? AND agent=? AND native=? AND task IS ? AND active=1";
-const key = (c: Connection) => [c.id, c.tree, c.root, c.agent, c.native];
+// A Codex thread may move between clients. Share the reservation and
+// reuse guard only. The live proof and grant keep the exact recipient.
+const namespace = (c: Connection) =>
+  c.agent === "codex-desktop" ? "codex" : c.agent;
+const key = (c: Connection) => [c.id, c.tree, c.root, namespace(c), c.native];
 
 export function requireConnection(
   s: Store,
@@ -107,7 +112,7 @@ export function firstChat(s: Store, c: Connection) {
     .prepare(
       "SELECT 1 FROM sessions WHERE agent=? AND native=? AND id GLOB 'live-*' AND id<>?",
     )
-    .get(c.agent, c.native, c.id);
+    .get(namespace(c), c.native, c.id);
 }
 
 export function assign(s: Store, c: Connection, task: string) {

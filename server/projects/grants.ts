@@ -1,3 +1,4 @@
+import { automaticRecipient } from "./recipient.ts";
 import { randomUUID } from "node:crypto";
 import { policy, type Store } from "../store/access.ts";
 import { hasDiscoveryLayout, initializeDiscovery } from "../store/discovery.ts";
@@ -29,7 +30,7 @@ export function setPermission(s: Store, r: Recipient, enabled: boolean) {
     !s.db
       .prepare("SELECT 1 FROM project WHERE id=? AND enabled=1")
       .get(r.project) ||
-    !["claude", "codex", "cursor", "grok", "grok-build"].includes(r.agent) ||
+    !automaticRecipient(r.agent) ||
     !/^[a-z0-9._-]{1,128}$/i.test(r.provider)
   )
     throw Error();
