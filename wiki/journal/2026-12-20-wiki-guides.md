@@ -2,6 +2,8 @@
 date: 2026-12-20
 topics: [private-memory]
 plans: [2026-12-20-move-project-memory-guides-into-the-wiki-f20772b31f.md]
+issue: 'https://github.com/jfusco/project-memory/issues/163'
+issues: ['https://github.com/jfusco/project-memory/issues/163']
 ---
 # Move Project Memory guides into the wiki
 
