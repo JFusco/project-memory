@@ -1,6 +1,8 @@
 ---
 topics: [lessons, architecture]
 plans: [2026-12-20-measure-consultation-during-a-supervised-chat-03f3f6344b.md]
+issue: 'https://github.com/jfusco/project-memory/issues/194'
+issues: ['https://github.com/jfusco/project-memory/issues/194']
 ---
 
 # Measure a lookup during a supervised chat
