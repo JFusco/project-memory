@@ -55,3 +55,5 @@ The [lesson report contract](../journal/2026-12-20-lesson-contract.md) separates
 The [private lesson candidate](../journal/2026-12-20-lesson-candidates.md) ties a structured observation to a single authorized checkpoint without duplicating its prose.
 
 The [project guidance check](../journal/2026-12-20-verified-guidance.md) separates independent evidence from reports and limits recall to reviewed hints.
+
+A [human sharing decision](../journal/2026-12-20-lesson-approval.md) can authorize an exact hint for one recipient while its original evidence remains eligible.
