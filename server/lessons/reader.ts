@@ -15,16 +15,20 @@ export function reader(s: Store, binding: Source) {
     owner.project !== here.project ||
     owner.root !== here.root ||
     head.version !== version ||
-    !head.checkpoint ||
-    !s.db
-      .prepare(
-        `SELECT 1 FROM records r JOIN sessions u ON u.id=r.session
-   WHERE r.id=? AND r.kind='checkpoint' AND r.status IN ('ready','interrupted')
-     AND u.tree=? AND u.root=? AND u.task=?`,
-      )
-      .get(head.checkpoint, owner.tree, owner.root, task)
+    !head.checkpoint
   )
     return;
-
-  return here;
+  const saved = s.db
+    .prepare(
+      `SELECT r.revision FROM records r JOIN sessions u ON u.id=r.session
+   WHERE r.id=? AND r.kind='checkpoint' AND r.status IN ('ready','interrupted')
+     AND u.tree=? AND u.root=? AND u.task=?`,
+    )
+    .get(head.checkpoint, owner.tree, owner.root, task);
+  if (!saved) return;
+  return {
+    ...here,
+    checkpoint: head.checkpoint,
+    savedRevision: saved.revision,
+  };
 }

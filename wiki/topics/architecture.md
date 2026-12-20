@@ -93,12 +93,18 @@ sequenceDiagram
     Note over A,P: Later, with a current checkpoint on the authorized task
     A->>M: recall_lessons with operation and symptom
     M->>P: Check authorization, selection and evidence
+    opt Eligible older proof and a rule safe to repeat
+        P->>P: Confirm the same checkout and Git ancestry
+        P->>V: Compare both methods on the reader's commit
+        V-->>P: Fresh result for this request
+        P->>P: Recheck permissions, selection, commit, rule and proof
+    end
     P-->>M: Up to three reviewed hints or an empty list
     M-->>A: Untrusted hints for the agent to check
 ```
 
 - **Report.** The [optional tools](../../server/sessions/learning.ts) require an approved fresh chat, a compatible host and separate project opt-in. Supported clients on this internal path are Claude Code, Codex CLI, Codex Desktop and Grok CLI. The agent must [report](../../server/lessons/call.ts) a checked fix separately after saving. The [source check](../../server/lessons/source.ts) matches the writer, task, version, revision and saved fields. A candidate receipt says nothing about verification. A missing or unsuccessful [independent check](../../server/lessons/verify.ts) leaves the handoff intact. An unavailable measurement records no proof. After source revalidation a failed comparison [disputes every retained proof for that problem](../../server/lessons/record-proof.ts), withholding even earlier successful hints. Even a passing comparison does this if a retained proof has a different resolution or reported check, or is already disputed. The [problem key](../../server/lessons/rule.ts) combines the operation, symptom and normalized failed method within the project.
-- **Recall.** An [eligible reader](../../server/lessons/reader.ts) needs a current checkpoint at the bound task version in the same checkout. A new task must save first. A chat resuming an eligible task can recall before making another save. It can [request hints](../../server/lessons/recall.ts) for an operation and symptom. Local recall checks the revision, proof and trusted rule. The returned text comes from reviewed guidance. The original private note stays at its source.
+- **Recall.** An [eligible reader](../../server/lessons/reader.ts) needs a current checkpoint at the bound task version in the same checkout. A new task must save first. A chat resuming an eligible task can [request hints](../../server/lessons/recall.ts) for an operation and symptom. Current proofs take priority. [Reuse after a commit](lessons.md#reuse-after-a-commit) needs a checkpoint on that commit and a fresh, successful comparison against it. The returned text comes from reviewed guidance. The original private note stays at its source.
 - **Share.** A separate sanitized hint requires [human approval](../../server/lessons/sharing/review.ts) of its exact wording and destination. A [fresh check](../../server/lessons/sharing/read.ts) validates both projects on read. Lesson tools neither query Brain for hints nor publish lessons to it. The separate offline [trial](../../server/brain/trial.ts) evaluates supplied comparisons without opening the private store.
 - **Use.** [Agent instructions](./lesson-instructions.md) ask the agent to check relevance independently. A later checked fix needs its own save and report. The service cannot infer that a recalled hint caused it.
 

@@ -2,10 +2,8 @@ import { access, type Store } from "../store/access.ts";
 import type { LessonHost } from "../sessions/learning.ts";
 import { recordCandidate } from "./candidate.ts";
 import { verifyLesson } from "./verify.ts";
-import { readShare } from "./sharing/read.ts";
 import { recall } from "./recall.ts";
-import { reader } from "./reader.ts";
-import { guidance, observation, receipt, signal } from "./validate.ts";
+import { guidance, observation, receipt } from "./validate.ts";
 import { source, type Source } from "./source.ts";
 
 export function lessonCall(
@@ -56,27 +54,6 @@ export function lessonCall(
     active();
     return result;
   }
-  const query = signal(raw);
-  if (action !== "recall_lessons" || !query) return guidance(null);
-  const rules = host.rules();
-  const p = host.share?.();
-  const local = run((s) => recall(s, binding, query, rules));
-  if (local.hints.length === 3) return local;
-  if (
-    !p ||
-    p.to.project !== binding.owner.project ||
-    p.to.root !== binding.owner.root ||
-    p.to.home !== home
-  )
-    return local;
-  active();
-  const external = readShare(p, binding, query);
-  return run((s) => {
-    if (!reader(s, binding)) return guidance(null);
-    return guidance({
-      version: 1,
-      trust: "untrusted",
-      hints: [...new Set([...local.hints, ...external.hints])],
-    });
-  });
+  if (action !== "recall_lessons") return guidance(null);
+  return recall(run, binding, raw, host, home, active);
 }

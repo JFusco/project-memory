@@ -54,7 +54,15 @@ export function proofFixture(t: TestContext) {
     input: unknown = signal,
     rules: readonly Rule[] = [rule],
     binding: Source = bound,
-  ) => p.store((s) => recall(s, binding, input, rules));
+  ) =>
+    recall(
+      p.store,
+      binding,
+      input,
+      { version: 1, rules: () => rules },
+      p.home,
+      () => {},
+    );
   const verify = (probe: Rule = rule, input: unknown = example) =>
     verifyLesson(p.home, p.context, input, probe);
   function verifyAnother(probe: Rule, title: string) {

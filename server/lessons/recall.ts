@@ -1,43 +1,100 @@
-import { reader } from "./reader.ts";
+import { ancestor } from "../projects/ancestor.ts";
+import type { LessonHost } from "../sessions/learning.ts";
 import type { Store } from "../store/access.ts";
-import { hasProofs } from "../store/proof.ts";
-import { guidance, signal } from "./validate.ts";
-import { ruleIdentity, type Rule } from "./rule.ts";
+import { compare } from "./comparison.ts";
+import { matches } from "./matches.ts";
+import { readShare } from "./sharing/read.ts";
 import type { Source } from "./source.ts";
+import { guidance, signal } from "./validate.ts";
 
-// The trusted host supplies the same reviewed catalog on every read.
-// Only static hint text is projected, never stored task content.
+type Selection = NonNullable<ReturnType<typeof matches>>;
+
+function retained(first: Selection, now: Selection, remedy: string) {
+  const a = first.earlier.get(remedy),
+    b = now.earlier.get(remedy);
+  if (
+    a &&
+    b &&
+    a.source === b.source &&
+    a.checked === b.checked &&
+    a.revision === b.revision &&
+    a.measure === b.measure
+  )
+    return b;
+}
+
+function localHints(first: Selection, current: Selection, passed: Set<string>) {
+  const hints = new Set(current.direct);
+  for (const remedy of passed) {
+    const match = retained(first, current, remedy);
+    if (match) hints.add(match.rule.hint);
+  }
+  return hints;
+}
+
+// The caller owns the live connection checks around every transaction.
+// No replay or cross-project read runs while holding the local store lock.
 export function recall(
-  s: Store,
+  run: <T>(operation: (s: Store) => T) => T,
   binding: Source,
   raw: unknown,
-  rules: readonly Rule[],
+  host: LessonHost,
+  home: string,
+  active: () => void,
 ) {
-  const match = signal(raw);
-  const here = match && hasProofs(s.db) && reader(s, binding);
-  if (!match || !here) return guidance(null);
-  const catalog = new Map<string, string>();
-  for (const rule of rules) {
-    if (rule.operation !== match.operation || rule.symptom !== match.symptom)
-      continue;
-    const id = ruleIdentity(rule);
-    if (id) catalog.set(id.remedy, rule.hint);
+  const query = signal(raw);
+  if (!query) return guidance(null);
+  const read = (rules = host.rules()) =>
+    run((s) => matches(s, binding, query, rules));
+  const first = read();
+  if (!first) return guidance(null);
+  const { project, tree, root, revision, checkpoint } = first.here;
+  const refresh = (rules = host.rules()) => {
+    const next = read(rules);
+    if (next?.here.revision === revision && next.here.checkpoint === checkpoint)
+      return next;
+  };
+  let current = first;
+  const passed = new Set<string>();
+  for (const remedy of first.earlier.keys()) {
+    const prior = retained(first, current, remedy);
+    if (!prior) continue;
+    if (ancestor(first.here, prior.revision)) {
+      const target = Object.freeze({
+        project,
+        tree,
+        root,
+        revision,
+        checkpoint,
+        task: binding.task,
+      });
+      try {
+        if (compare(prior.rule, remedy, target)) passed.add(remedy);
+      } catch {
+        // An unavailable measurement withholds this hint without rewriting history.
+      }
+    }
+    const next = refresh();
+    if (!next) return guidance(null);
+    current = next;
   }
-  const rows = s.db
-    .prepare(
-      `SELECT DISTINCT p.remedy FROM lesson_proofs p
-   JOIN lesson_candidates c USING(source)
-   JOIN records r ON r.id=c.source
-   WHERE c.operation=? AND c.symptom=? AND p.disputed=0 AND p.checked BETWEEN c.created AND ?
-     AND r.revision=? AND r.corrected IS NULL AND r.status='ready'
-   ORDER BY p.remedy LIMIT 200`,
-    )
-    .all(match.operation, match.symptom, s.now, here.revision);
-  const hints = new Set<string>();
-  for (const row of rows) {
-    const hint = catalog.get(String(row.remedy));
-    if (hint) hints.add(hint);
-    if (hints.size === 3) break;
+  let hints = localHints(first, current, passed);
+  if (hints.size < 3 && host.share) {
+    const proposal = host.share();
+    const rules = host.rules();
+    let external: readonly string[] = [];
+    if (
+      proposal?.to.project === project &&
+      proposal.to.root === root &&
+      proposal.to.home === home
+    ) {
+      active();
+      external = readShare(proposal, binding, query).hints;
+    }
+    const next = refresh(rules);
+    if (!next) return guidance(null);
+    hints = localHints(first, next, passed);
+    for (const hint of external) if (hints.size < 3) hints.add(hint);
   }
   return guidance({ version: 1, trust: "untrusted", hints: [...hints] });
 }

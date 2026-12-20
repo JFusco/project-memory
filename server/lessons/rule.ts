@@ -21,6 +21,9 @@ export type Rule = Readonly<
   > & {
     revision: number;
     hint: string;
+    // Trusted host only. Opt in only for a bounded, read-only comparison
+    // against the pinned commit, independent of any particular writer.
+    recheckOnRecall?: true;
     measure: (
       target: Target,
     ) =>

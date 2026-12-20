@@ -3,6 +3,7 @@ import { attemptKey } from "./candidate.ts";
 import { source, type Source } from "./source.ts";
 import { observation } from "./validate.ts";
 import { ruleIdentity, type Rule } from "./rule.ts";
+import { compare } from "./comparison.ts";
 import { recordProof } from "./record-proof.ts";
 import type { Observation } from "./contract.ts";
 
@@ -58,15 +59,8 @@ export function verifyLesson(
     root,
     task: bound.task,
   });
-  const result = rule.measure(target);
-  if (
-    !result ||
-    result.target !== target ||
-    ruleIdentity(rule)?.remedy !== id.remedy
-  )
-    return;
-  const { expected, before, after } = result;
-  if (![expected, before, after].every(Number.isSafeInteger)) return;
+  const passed = compare(rule, id.remedy, target);
+  if (passed === undefined) return;
   return access(home, project, (s) => {
     live();
     const current = retained(s, bound, report);
@@ -76,12 +70,7 @@ export function verifyLesson(
       current.revision !== first.revision
     )
       return;
-    const status = recordProof(
-      s,
-      first.checkpoint,
-      id,
-      before !== expected && after === expected,
-    );
+    const status = recordProof(s, first.checkpoint, id, passed);
     live();
     return status;
   });
