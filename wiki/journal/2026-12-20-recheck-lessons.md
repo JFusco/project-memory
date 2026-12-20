@@ -1,6 +1,8 @@
 ---
 topics: [lessons, lesson-instructions, architecture]
 plans: [2026-12-20-recheck-local-lessons-on-a-later-commit-a287faaaa4.md]
+issue: 'https://github.com/jfusco/project-memory/issues/184'
+issues: ['https://github.com/jfusco/project-memory/issues/184']
 ---
 
 # Recheck earlier project lessons after a commit
