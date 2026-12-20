@@ -1,3 +1,4 @@
+import { desktopTitles, type Invocation } from "./cursor/reply.ts";
 import { permission } from "../projects/grants.ts";
 import { conversation } from "../sessions/conversation.ts";
 import { respond } from "../mcp/serve.ts";
@@ -26,6 +27,7 @@ type Approval = {
   provider: string;
   native: string;
   cwd: string;
+  desktop?: Invocation;
 };
 type Verify = (peer: Peer) => Approval | undefined;
 const owners = new WeakMap<
@@ -35,8 +37,7 @@ const owners = new WeakMap<
 const ended = (peer: Peer) =>
   peer.exitCode !== null || peer.signalCode !== null;
 
-function inspect(peer: Peer, verify: Verify) {
-  const proof = verify(peer);
+function inspect(peer: Peer, proof: Approval | undefined) {
   if (
     !proof ||
     proof.mode !== "interactive" ||
@@ -59,7 +60,7 @@ export function connect(
   abandoned?: Peer,
 ) {
   if (owners.has(peer)) throw Error("Transport already used");
-  const scope = connection(inspect(peer, verify));
+  const scope = connection(inspect(peer, verify(peer)));
   if (
     scope.project !== repo.project ||
     scope.root !== repo.root ||
@@ -72,20 +73,24 @@ export function connect(
     throw Error("Unconfirmed termination");
   let closed = false;
   function check() {
-    if (
-      closed ||
-      stdin !== peer.stdin ||
-      stdout !== peer.stdout ||
-      !sameChat(scope, inspect(peer, verify))
-    )
+    if (closed || stdin !== peer.stdin || stdout !== peer.stdout)
       throw Error("Connection unavailable");
+    const proof = verify(peer);
+    if (!sameChat(scope, inspect(peer, proof)))
+      throw Error("Connection unavailable");
+    return proof?.desktop;
   }
   const stamp = access(home, scope.project, (s) => {
     check();
     reserve(s, scope, old?.scope, old?.task());
     return firstChat(s, scope) ? permission(s, scope) : undefined;
   });
-  const memory = conversation(home, scope, stamp, () => verifySource(peer));
+  let desktopRead: ((proof: Invocation | undefined) => boolean) | undefined;
+  const memory = conversation(home, scope, stamp, () => {
+    const proof = verifySource(peer);
+    if (desktopRead && !desktopRead(proof))
+      throw Error("Desktop invocation unavailable");
+  });
   owners.set(peer, { home, scope, task: () => memory.task });
 
   function disconnect() {
@@ -106,13 +111,28 @@ export function connect(
   function verifySource(source: Peer) {
     if (source !== peer || closed) throw Error("Connection unavailable");
     try {
-      check();
+      return check();
     } catch (error) {
       disconnect();
       throw error;
     }
   }
+  const titles = desktopTitles(scope, (approved) => {
+    desktopRead = approved;
+    try {
+      return memory.call("list_tasks", {});
+    } finally {
+      desktopRead = undefined;
+    }
+  });
   return Object.freeze({
+    desktop(source: Peer, event: Record<string, unknown>) {
+      return titles(event, () => {
+        const proof = verifySource(source);
+        memory.available();
+        return proof;
+      });
+    },
     request(source: Peer, message: Record<string, unknown>) {
       verifySource(source);
       memory.available();

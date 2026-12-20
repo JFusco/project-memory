@@ -36,3 +36,13 @@ The internal launcher interface reserves one unbound connection for an approved 
 The reservation starts without a task and cannot serve as a manual session key. The launcher rechecks its approval and the active reservation on use. Pipe closure ends access and process exit retires the reservation. When cleanup fails, an approved replacement needs the original process handle with observed exit and an exact match to the abandoned reservation. Losing that evidence leaves the reservation unavailable. A replacement transport cannot restore automatic access under a reused identifier. Use a fresh approved chat.
 
 The existing explicit MCP configuration still requires manual isolation and revocation. These internal checks have only been exercised with synthetic approval and disposable child processes.
+
+## Desktop title replies
+
+Cursor and the Grok Build Agents Window can share a server across chats. A process ID, request ID or progress token cannot identify the recipient. Keep that server separate from the private connection. The internal `desktopSignal` responder offers only argument-free `list_tasks` and always returns an incomplete result. It has no store or session. Leave the chat unbound if this is the only response.
+
+A trusted launcher with a separate, exclusive connection per chat may deliver the authorized title offer through the [desktop result hook](https://docs.grok.com/build/agents-window/hooks#posttooluse). It must first verify the primary, client, checkout, actual provider and the exact invocation and private return channel independently. The optional desktop proof must reference the current authenticated event object. Never construct approval from hook fields. A model selection alone cannot verify the serving provider. Keep access off for Auto, shared return channels or uncertain worker ownership.
+
+Forward only this invocation's `beforeMCPExecution`, `afterMCPExecution` and `postToolUse` in order. The first two establish the server match. The last can return a replacement to that same invocation only. A mismatch, missing proof, duplicate or 30-second timeout ends the attempt. Treat an exception or missing replacement as unavailable. Discard any undelivered result and close the private connection.
+
+This route provides no selection, note body or save operation. Never send a choice, receipt or update through the shared server. No launcher, hooks, grants or client configuration are installed. To roll back, stop forwarding callbacks, withdraw any test grants and close the private connections. The manual workflow is unchanged.
