@@ -1,6 +1,8 @@
 ---
 topics: [lessons, architecture]
 plans: [2026-12-20-observe-lesson-consultation-and-checked-outcomes-e5e9a62643.md]
+issue: 'https://github.com/jfusco/project-memory/issues/189'
+issues: ['https://github.com/jfusco/project-memory/issues/189']
 ---
 
 # Observe what follows a lesson lookup
