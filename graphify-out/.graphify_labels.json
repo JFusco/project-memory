@@ -2,6 +2,5 @@
   "1": "agents/connection.ts",
   "3": "publish-refresh.cjs",
   "5": "identity",
-  "6": "terminal.ts",
-  "8": "agents/manual.ts"
+  "6": "terminal.ts"
 }
