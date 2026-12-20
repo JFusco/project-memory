@@ -105,6 +105,7 @@ export function connect(
 
   function disconnect() {
     closed = true;
+    memory.close();
   }
   peer.stdout.once("end", disconnect);
   peer.stdout.once("close", disconnect);
@@ -136,6 +137,10 @@ export function connect(
     }
   });
   return Object.freeze({
+    observe(source: Peer, ...args: Parameters<typeof memory.observe>) {
+      verifySource(source);
+      return memory.observe(...args);
+    },
     desktop(source: Peer, event: Record<string, unknown>) {
       return titles(event, () => {
         const proof = verifySource(source);

@@ -63,7 +63,8 @@ export function lab(t: TestContext, p = setup(t)) {
         decision: example.resolution,
         verification: example.reportedCheck,
       });
-    return { call, request, tools, fresh, save, proof };
+    const observe = link.observe.bind(link, peer);
+    return { call, request, tools, fresh, save, proof, observe };
   }
   return { p, opt, open };
 }

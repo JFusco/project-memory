@@ -1,3 +1,4 @@
+import { origin } from "./evaluation/origin.ts";
 import { hasProofs } from "../store/proof.ts";
 import type { Store } from "../store/access.ts";
 import type { Signal } from "./contract.ts";
@@ -21,12 +22,14 @@ export function matches(
   binding: Source,
   query: Signal,
   rules: readonly Rule[],
+  observing = false,
 ) {
   const here = reader(s, binding);
   if (!here) return;
   const direct = new Set<string>();
   const earlier = new Map<string, Earlier>();
-  if (!hasProofs(s.db)) return { here, direct, earlier };
+  const available = hasProofs(s.db);
+  if (!available && !observing) return { here, direct, earlier };
   const catalog = new Map<string, Rule>();
   const problems = new Set<string>(),
     ambiguous = new Set<string>();
@@ -39,25 +42,27 @@ export function matches(
     problems.add(id.problem);
     catalog.set(id.remedy, rule);
   }
-  const rows = s.db
-    .prepare(
-      `SELECT p.source,p.checked,p.problem,p.remedy,r.revision FROM lesson_proofs p
+  const rows = available
+    ? s.db
+        .prepare(
+          `SELECT p.source,p.checked,p.problem,p.remedy,r.revision,u.task,u.tree,u.root FROM lesson_proofs p
      JOIN lesson_candidates c USING(source)
      JOIN records r ON r.id=c.source JOIN sessions u ON u.id=r.session
      WHERE c.operation=? AND c.symptom=? AND p.disputed=0 AND p.checked BETWEEN c.created AND ?
        AND r.kind='checkpoint' AND r.corrected IS NULL AND r.status='ready'
        AND (r.revision=? OR (u.tree=? AND u.root=?))
      ORDER BY (r.revision=?) DESC,p.remedy,p.checked DESC,p.source LIMIT 200`,
-    )
-    .all(
-      query.operation,
-      query.symptom,
-      s.now,
-      here.revision,
-      here.tree,
-      here.root,
-      here.revision,
-    );
+        )
+        .all(
+          query.operation,
+          query.symptom,
+          s.now,
+          here.revision,
+          here.tree,
+          here.root,
+          here.revision,
+        )
+    : [];
   for (const row of rows) {
     const { source, checked, remedy, revision, problem } = row;
     if (typeof remedy !== "string") continue;
@@ -85,5 +90,12 @@ export function matches(
       });
     if (direct.size + earlier.size === 3) break;
   }
-  return { here, direct, earlier };
+  return {
+    here,
+    direct,
+    earlier,
+    origin: observing
+      ? origin(rows, binding, query, rules, catalog)
+      : undefined,
+  };
 }

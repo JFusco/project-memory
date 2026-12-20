@@ -67,7 +67,7 @@ This path is internal. A normal client installation cannot enable it.
 
 ## How a lesson gets back to an agent
 
-**Recall is a request.** Project Memory never pushes a hint when a task opens. The return arrow ends at the agent that called `recall_lessons`. The service has no feedback step that records whether the agent applied the hint or whether it worked.
+**Recall is a request.** Project Memory never pushes a hint when a task opens. The return arrow ends at the agent that called `recall_lessons`. A trusted host can separately [observe a test attempt](lessons.md#what-happened-after-a-lookup). It can count a method it witnessed and an answer it checked. Neither proves the hint caused success.
 
 ```mermaid
 sequenceDiagram
@@ -91,6 +91,9 @@ sequenceDiagram
     P-->>M: Report status
     M-->>A: candidate, duplicate or skipped
     Note over A,P: Later, with a current checkpoint on the authorized task
+    opt Trusted host starts a local evaluation before the first lookup
+        V->>P: Bind one rule and input to this saved task
+    end
     A->>M: recall_lessons with operation and symptom
     M->>P: Check authorization, selection and evidence
     opt Eligible older proof and a rule safe to repeat
@@ -101,6 +104,18 @@ sequenceDiagram
     end
     P-->>M: Up to three reviewed hints or an empty list
     M-->>A: Untrusted hints for the agent to check
+    opt Evaluation in a disposable project
+        Note over A,V: Other references remain available
+        A->>V: Work through the host's test tools
+        V->>P: Signal a witnessed method when complete
+        A->>V: Submit an answer
+        V->>P: Request grading on the same input
+        P->>V: Request the independent measurement
+        V-->>P: Expected and actual result
+        P->>P: Recheck task and proof, update temporary counters
+        P-->>V: Aggregate totals only
+        Note over M,P: No feedback tool or change to the original proof
+    end
 ```
 
 - **Report.** The [optional tools](../../server/sessions/learning.ts) require an approved fresh chat, a compatible host and separate project opt-in. Supported clients on this internal path are Claude Code, Codex CLI, Codex Desktop and Grok CLI. The agent must [report](../../server/lessons/call.ts) a checked fix separately after saving. The [source check](../../server/lessons/source.ts) matches the writer, task, version, revision and saved fields. A candidate receipt says nothing about verification. A missing or unsuccessful [independent check](../../server/lessons/verify.ts) leaves the handoff intact. An unavailable measurement records no proof. After source revalidation a failed comparison [disputes every retained proof for that problem](../../server/lessons/record-proof.ts), withholding even earlier successful hints. Even a passing comparison does this if a retained proof has a different resolution or reported check, or is already disputed. The [problem key](../../server/lessons/rule.ts) combines the operation, symptom and normalized failed method within the project.
