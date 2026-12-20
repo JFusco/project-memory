@@ -15,7 +15,7 @@ export function explorer({ db }: Store, offset: unknown = 0) {
  count(*) FILTER(WHERE kind='prompt') prompt,
  count(*) FILTER(WHERE kind='tool') tool,
  count(*) FILTER(WHERE kind='stop') stop,
- count(*) FILTER(WHERE kind='checkpoint') checkpoint FROM records`,
+ count(*) FILTER(WHERE kind='checkpoint') checkpoint FROM records WHERE session NOT GLOB 'live-*'`,
     )
     .get();
   const groups = db
@@ -23,7 +23,7 @@ export function explorer({ db }: Store, offset: unknown = 0) {
       `WITH links AS (
  SELECT s.tree,s.task,s.agent,s.root, count(*) records,max(r.created) latest,
  min(s.id LIKE 'auto-%') automatic
- FROM sessions s JOIN records r ON r.session=s.id
+ FROM sessions s JOIN records r ON r.session=s.id WHERE s.id NOT GLOB 'live-*'
  GROUP BY s.tree,s.task,s.agent
  ), ranked AS (
  SELECT *,max(latest) OVER(PARTITION BY tree,task) last,

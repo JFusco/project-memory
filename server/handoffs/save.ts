@@ -1,6 +1,6 @@
 import { checkpoint, details } from "../decisions/checkpoint.ts";
 import type { Identity } from "../projects/identity.ts";
-import { session } from "../sessions/bind.ts";
+import { session, type Session } from "../sessions/bind.ts";
 import type { Store } from "../store/access.ts";
 import { advance, selection } from "../store/selection.ts";
 import { current } from "./current.ts";
@@ -14,8 +14,17 @@ export function save(
   expected: number,
   input: unknown,
 ) {
+  return saveFor(s, repo, session(s, repo, key), expected, input);
+}
+
+export function saveFor(
+  s: Store,
+  repo: Identity,
+  user: Session,
+  expected: number,
+  input: unknown,
+) {
   if (!s.db.isTransaction) throw Error("Transaction required");
-  const user = session(s, repo, key);
   const head = selection(s.db, user);
   if (head.version !== expected) throw Error("Handoff conflict");
   const value = details(input);

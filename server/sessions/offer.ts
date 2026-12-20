@@ -4,8 +4,13 @@ import type { Store } from "../store/access.ts";
 import { catalog } from "./catalog.ts";
 import { requireConnection, type Connection } from "./connection.ts";
 
-export function authorize(s: Store, c: Connection, stamp: string | undefined) {
-  requireConnection(s, c);
+export function authorize(
+  s: Store,
+  c: Connection,
+  stamp: string | undefined,
+  task: string | null = null,
+) {
+  requireConnection(s, c, task);
   if (!stamp || permission(s, c) !== stamp)
     throw Error("Permission unavailable");
 }
@@ -42,7 +47,16 @@ export function offer(
         throw Error("Stale offer");
       if (choice === start) return null;
       const entry = rows[choices.findIndex((item) => item.choice === choice)];
-      if (!entry) throw Error("Unknown choice");
+      if (
+        !entry ||
+        rows.some(
+          (row) =>
+            row !== entry &&
+            row.title.normalize("NFKC").toLowerCase() ===
+              entry.title.normalize("NFKC").toLowerCase(),
+        )
+      )
+        throw Error("Indistinguishable choice");
       return entry;
     },
   };

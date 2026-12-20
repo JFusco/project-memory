@@ -1,5 +1,5 @@
 import type { Identity } from "../projects/identity.ts";
-import { session } from "../sessions/bind.ts";
+import { session, type Session } from "../sessions/bind.ts";
 import type { Store } from "../store/access.ts";
 import { selection } from "../store/selection.ts";
 import { current } from "./current.ts";
@@ -10,7 +10,15 @@ export function resume(
   key: unknown,
   worktree: "clean" | "dirty" | "unknown" = "unknown",
 ) {
-  const user = session(s, repo, key);
+  return resumeFor(s, repo, session(s, repo, key), worktree);
+}
+
+export function resumeFor(
+  s: Store,
+  repo: Identity,
+  user: Session,
+  worktree: "clean" | "dirty" | "unknown" = "unknown",
+) {
   const { version, checkpoint } = selection(s.db, user);
   const selected = current(s, user, repo.revision, checkpoint);
   if (!selected) return { version, handoff: null };

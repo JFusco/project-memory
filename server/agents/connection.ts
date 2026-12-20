@@ -1,12 +1,13 @@
 import { permission } from "../projects/grants.ts";
-import { authorize, offer } from "../sessions/offer.ts";
+import { conversation } from "../sessions/conversation.ts";
 import { respond } from "../mcp/serve.ts";
-import { discoveryTools } from "../mcp/tools.ts";
+import { chatTools } from "../mcp/tools.ts";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { identity, type Identity } from "../projects/identity.ts";
 import { access } from "../store/access.ts";
 import {
   chat,
+  firstChat,
   connection,
   requireConnection,
   reserve,
@@ -27,7 +28,10 @@ type Approval = {
   cwd: string;
 };
 type Verify = (peer: Peer) => Approval | undefined;
-const owners = new WeakMap<Peer, { home: string; scope: Connection }>();
+const owners = new WeakMap<
+  Peer,
+  { home: string; scope: Connection; task: () => string | null }
+>();
 const ended = (peer: Peer) =>
   peer.exitCode !== null || peer.signalCode !== null;
 
@@ -78,10 +82,11 @@ export function connect(
   }
   const stamp = access(home, scope.project, (s) => {
     check();
-    reserve(s, scope, old?.scope);
-    return permission(s, scope);
+    reserve(s, scope, old?.scope, old?.task());
+    return firstChat(s, scope) ? permission(s, scope) : undefined;
   });
-  owners.set(peer, { home, scope });
+  const memory = conversation(home, scope, stamp, () => verifySource(peer));
+  owners.set(peer, { home, scope, task: () => memory.task });
 
   function disconnect() {
     closed = true;
@@ -92,13 +97,12 @@ export function connect(
   peer.once("exit", () => {
     disconnect();
     try {
-      access(home, scope.project, (s) => retire(s, scope));
+      access(home, scope.project, (s) => retire(s, scope, memory.task));
     } catch {
       // Keep an uncertain reservation closed. Only an exact, independently
       // approved replacement with evidence of this exit may retire it.
     }
   });
-  let pending: ReturnType<typeof offer> | undefined;
   function verifySource(source: Peer) {
     if (source !== peer || closed) throw Error("Connection unavailable");
     try {
@@ -111,26 +115,15 @@ export function connect(
   return Object.freeze({
     request(source: Peer, message: Record<string, unknown>) {
       verifySource(source);
-      access(home, scope.project, (s) => authorize(s, scope, stamp));
-      return respond(
-        message,
-        (name) => {
-          if (name !== "list_tasks" || pending) throw Error();
-          pending = access(home, scope.project, (s) => {
-            verifySource(source);
-            return offer(s, scope, stamp);
-          });
-          return pending.view;
-        },
-        discoveryTools,
-      );
+      memory.available();
+      return respond(message, memory.call, chatTools);
     },
     verify(source: Peer) {
       if (source !== peer || closed) throw Error("Connection unavailable");
       try {
         access(home, scope.project, (s) => {
           check();
-          requireConnection(s, scope);
+          requireConnection(s, scope, memory.task);
         });
       } catch (error) {
         disconnect();
