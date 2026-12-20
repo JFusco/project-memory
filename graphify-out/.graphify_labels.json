@@ -1,1 +1,7 @@
-{"0": "Map refresh and publication", "1": "agents/connection.ts", "2": "Store", "3": "publish-refresh.cjs", "4": "ref_node_fs", "5": "identity", "6": "terminal.ts", "7": "access.ts", "8": "agents/manual.ts"}
+{
+  "1": "agents/connection.ts",
+  "3": "publish-refresh.cjs",
+  "5": "identity",
+  "6": "terminal.ts",
+  "8": "agents/manual.ts"
+}
