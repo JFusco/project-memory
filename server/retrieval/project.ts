@@ -13,7 +13,7 @@ export function projectRecords(
   if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0)
     throw Error();
   const args: string[] = [];
-  let where = "1";
+  let where = "s.id NOT GLOB 'live-*'";
   if (tree !== undefined) {
     if (typeof tree !== "string" || !/^[0-9a-f]{64}$/.test(tree)) throw Error();
     where += " AND s.tree=?";

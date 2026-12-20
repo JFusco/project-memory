@@ -27,3 +27,5 @@ The [project explorer](../journal/2026-12-13-project-explorer.md) gives the pair
 See [manual handoffs](../journal/2026-12-19-manual-handoffs.md) for the explicit operator channel and single-use observed version.
 
 [Private task discovery](../journal/2026-12-19-authorized-titles.md) requires a matching local grant on a verified primary connection. It offers temporary choices without note text.
+
+[Chat binding and scoped autosave](../journal/2026-12-19-chat-binding.md) limit each authorized automatic chat to one task. Automatic notes stay out of project browsing.
