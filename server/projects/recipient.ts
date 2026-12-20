@@ -9,12 +9,12 @@ export function automaticRecipient(agent: string) {
   ].includes(agent);
 }
 
-// Routing labels cannot identify a fixed recipient. Other values still
-// need independent launcher verification and an exact project grant.
+// Routing and execution labels cannot identify a fixed recipient.
+// Other values still need launcher verification and an exact project grant.
 export function unresolvedDesktopSelection(agent: string, value: string) {
   return (
     (agent === "cursor" || agent === "grok-build") &&
     (typeof value !== "string" ||
-      /^(auto|auto-smart|router|default|unknown)$/i.test(value.trim()))
+      /^(auto|auto-smart|router|default|headless|unknown)$/i.test(value.trim()))
   );
 }

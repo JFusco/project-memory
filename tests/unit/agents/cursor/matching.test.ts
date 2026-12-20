@@ -119,7 +119,7 @@ test("expired, unverified, or changed callbacks cannot supply titles", (t) => {
   }
 });
 
-test("desktop routing labels cannot reach title discovery in either field", (t) => {
+test("unresolved desktop labels cannot reach title discovery in either field", (t) => {
   const { repo } = setup(t);
   for (const agent of ["cursor", "grok-build"]) {
     for (const label of [
@@ -129,6 +129,8 @@ test("desktop routing labels cannot reach title discovery in either field", (t) 
       "default",
       "Auto",
       "unknown",
+      "headless",
+      "HeAdLeSs",
     ]) {
       for (const [provider, model] of [
         [label, "fixed"],
