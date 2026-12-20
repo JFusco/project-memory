@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-signal-availability-on-a-verified-chat-6af10a54c4.md]
+issue: 'https://github.com/jfusco/project-memory/issues/85'
+issues: ['https://github.com/jfusco/project-memory/issues/85']
 ---
 
 # Signal Project Memory availability at initialization
