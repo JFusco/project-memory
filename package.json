@@ -19,6 +19,9 @@
     "verify:ci": "pnpm run verify:code && pnpm test && node scripts/wiki/check.cjs",
     "verify:push": "pnpm run verify:ci"
   },
+  "dependencies": {
+    "ajv": "8.20.0"
+  },
   "devDependencies": {
     "@commitlint/cli": "20.5.3",
     "@commitlint/config-conventional": "20.5.3",
