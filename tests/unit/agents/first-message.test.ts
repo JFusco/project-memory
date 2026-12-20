@@ -22,7 +22,14 @@ test("startup is idle and a simulated read-only turn never saves or claims", (t)
   const send = (method: string, params: Record<string, unknown> = {}) =>
     respond({ method, id: 1, params }, dispatch, chatTools);
   const init = send("initialize", { protocolVersion: "2025-11-25" });
-  assert.ok(init && "result" in init && !("instructions" in init.result));
+  assert.ok(init && "result" in init);
+  assert.deepEqual(init.result, {
+    instructions:
+      "Project Memory is enabled for this chat. Follow the Project Memory rule from AGENTS.md. At the first substantive request call list_tasks before answering, including for new work. Do not call it at startup or for greetings.",
+    protocolVersion: "2025-11-25",
+    serverInfo: { name: "project-memory", version: "0.1.0" },
+    capabilities: { tools: {} },
+  });
   const tools = send("tools/list");
   assert.ok(tools && "result" in tools && "tools" in tools.result);
   assert.equal(dispatch.mock.calls.length, 0);
