@@ -63,3 +63,5 @@ The [lesson tools](../journal/2026-12-20-lesson-tools.md) add optional report an
 The [dependency rules](../journal/2026-12-20-core-boundaries.md) keep project facts and new core operations independent of client adapters.
 
 [Hook normalization](../journal/2026-12-20-hook-normalization.md) runs after workspace checks and before observation.
+
+[Selected task lookup](../journal/2026-12-20-viewer-task-lookup.md) checks the stored checkout identity before serving current records.

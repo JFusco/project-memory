@@ -6,14 +6,10 @@ import { activity } from "./activity.ts";
 import { tasks } from "./tasks.ts";
 import { readdirSync, existsSync } from "node:fs";
 import { access, policy } from "../store/access.ts";
-import { identity } from "../projects/identity.ts";
 import { storage } from "../privacy/storage.ts";
 import { fields, slug } from "../privacy/filter.ts";
 import { disable } from "../projects/configure.ts";
-import { history, preview } from "../retrieval/history.ts";
-import { claim } from "../handoffs/claim.ts";
-import { correct } from "../decisions/correct.ts";
-import { forget } from "../retention/forget.ts";
+import { selectedTask } from "./selected-task.ts";
 
 export function request(home: string, data: unknown): unknown {
   const input = fields(data, [
@@ -65,42 +61,6 @@ export function request(home: string, data: unknown): unknown {
     if (typeof tree !== "string") throw Error();
     const scope = { tree, task: slug(task) };
     if (action === "activity") return activity(s, scope, input.root);
-    const row = s.db
-      .prepare("SELECT root FROM sessions WHERE tree=? AND task=? LIMIT 1")
-      .get(tree, scope.task);
-    if (!row) throw Error();
-    if (action === "forget") return forget(s, scope, id);
-    if (action === "history" && !existsSync(String(row.root)))
-      return history(
-        s,
-        scope,
-        "",
-        input.query,
-        id,
-        input.kind,
-        Number(input.offset ?? 0),
-      );
-    const repo = identity(String(row.root));
-    if (repo.project !== project || repo.tree !== tree) throw Error();
-    switch (action) {
-      case "history":
-        return history(
-          s,
-          scope,
-          repo.revision,
-          input.query,
-          id,
-          input.kind,
-          Number(input.offset ?? 0),
-        );
-      case "preview":
-        return preview(s, scope, repo.revision, id);
-      case "claim":
-        return claim(s, scope, repo.revision, id, "viewer");
-      case "correct":
-        return correct(s, scope, repo.revision, id, input.details);
-      default:
-        throw Error();
-    }
+    return selectedTask(s, project, scope, input);
   });
 }
