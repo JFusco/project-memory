@@ -23,3 +23,5 @@ The [project explorer](../journal/2026-12-13-project-explorer.md) gives the pair
 [Current handoffs](../journal/2026-12-19-current-handoff.md) use one explicit versioned checkpoint selection per worktree and task. An empty or inaccessible selection never falls back to ordinary history.
 
 [Correcting, claiming or forgetting a selected checkpoint](../journal/2026-12-19-handoff-mutations.md) advances its version in the same transaction. A claim or deletion leaves the selection empty.
+
+See [manual handoffs](../journal/2026-12-19-manual-handoffs.md) for the explicit operator channel and single-use observed version.
