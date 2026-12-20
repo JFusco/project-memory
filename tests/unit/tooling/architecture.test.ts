@@ -33,3 +33,23 @@ test("entry point and adapters may share a store", () => {
     ),
   );
 });
+
+test("restrict the validator import to the lesson boundary", () => {
+  const check = (file: string, dep: string) =>
+    verify(new Map([[file, `import "${dep}"`]]));
+  assert.doesNotThrow(() =>
+    check("server/lessons/validate.ts", "ajv/dist/2020.js"),
+  );
+  assert.throws(
+    () => check("server/lessons/validate.ts", "ajv"),
+    /Unsupported/,
+  );
+  assert.throws(
+    () => check("server/lessons/contract.ts", "ajv/dist/2020.js"),
+    /Unsupported/,
+  );
+  assert.throws(
+    () => check("server/lessons/validate.ts", "../mcp/serve.ts"),
+    /adapters/,
+  );
+});

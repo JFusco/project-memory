@@ -19,11 +19,16 @@ export function verify(files) {
     for (const { fileName } of ts.preProcessFile(code, true, true)
       .importedFiles) {
       if (fileName.startsWith("node:")) continue;
+      if (
+        file === "server/lessons/validate.ts" &&
+        fileName === "ajv/dist/2020.js"
+      )
+        continue;
       const dep = join(dirname(file), fileName);
       if (!fileName.startsWith(".") || !dep.startsWith("server/"))
         throw Error("Unsupported import: " + fileName);
       if (
-        /^server\/(?:store|projects|privacy|retention|sessions|retrieval|decisions|handoffs|capture)\//.test(
+        /^server\/(?:store|projects|privacy|retention|sessions|retrieval|lessons|decisions|handoffs|capture)\//.test(
           file,
         ) &&
         /^server\/(?:agents|viewer|mcp|brain)\//.test(dep)
