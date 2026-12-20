@@ -1,6 +1,8 @@
 ---
 topics: [evidence]
 plans: [2026-12-20-phase-6a-pagination-experiment-design-abb0a4112f.md]
+issue: 'https://github.com/jfusco/project-memory/issues/175'
+issues: ['https://github.com/jfusco/project-memory/issues/175']
 ---
 
 # Separate lesson validation from answer correctness
