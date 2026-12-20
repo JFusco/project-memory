@@ -37,3 +37,7 @@ The [new-work choice](../journal/2026-12-19-new-work-choice.md) clarifies the au
 The [chat availability signal](../journal/2026-12-19-chat-availability.md) points verified automatic connections to the shared project rule. Startup leaves the chat unbound and returns no task data.
 
 [Separate Desktop and CLI approvals](../journal/2026-12-19-desktop-grants.md) preserve the shared Codex thread reservation while checking each client and provider independently.
+
+### Desktop discovery callbacks
+
+Keep the shared desktop endpoint free of private data. The [internal callback](../../docs/agents.md#desktop-title-replies) can replace one incomplete response with authorized titles only after independent verification. A missing callback, an unknown recipient or a shared private channel leaves discovery off. Selection and saving remain separate.
