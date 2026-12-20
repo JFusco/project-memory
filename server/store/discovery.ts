@@ -5,7 +5,7 @@ export function hasDiscoveryLayout(db: DatabaseSync) {
   return db.prepare("PRAGMA user_version").get()?.user_version === 4;
 }
 
-// Only an explicit grant may extend the local format. No change on startup.
+// An explicit grant or the first locally approved new task can extend the format.
 export function initializeDiscovery(db: DatabaseSync) {
   if (hasDiscoveryLayout(db)) return;
   if (db.prepare("PRAGMA user_version").get()?.user_version === 1)

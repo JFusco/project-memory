@@ -45,3 +45,5 @@ Keep the shared desktop endpoint free of private data. The [internal callback](.
 The [desktop routing rule](../journal/2026-12-19-desktop-routing-labels.md) refuses automatic model selectors as fixed recipients. A fixed label still requires independent proof of the actual provider. Revoke unresolved grants before rolling back the rule.
 
 The [execution mode check](../journal/2026-12-20-headless-desktop.md) keeps `headless` out of both desktop recipient fields.
+
+The [local task review](../journal/2026-12-20-local-task-review.md) uses the same versioned handoff as an independently authorized chat. The operator chooses one task and approves the exact proposed change. This creates no desktop grant and never returns a note to a shared tool.
