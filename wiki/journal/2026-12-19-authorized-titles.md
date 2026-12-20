@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-offer-only-a-complete-authorized-task-list-a0b12de9e7.md]
+issue: 'https://github.com/jfusco/project-memory/issues/65'
+issues: ['https://github.com/jfusco/project-memory/issues/65']
 ---
 
 # Offer authorized titles
