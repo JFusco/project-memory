@@ -1,6 +1,9 @@
 import { createInterface } from "node:readline";
-import { tools } from "./tools.ts";
+import { chatTools, tools } from "./tools.ts";
 import { fields } from "../privacy/filter.ts";
+const chatInstructions =
+  "Project Memory is enabled for this chat. Follow the Project Memory rule from AGENTS.md. At the first substantive request call list_tasks before answering, including for new work. Do not call it at startup or for greetings.";
+
 export function respond(
   message: Record<string, unknown>,
   call: (name: string, input: Record<string, unknown>) => unknown,
@@ -21,7 +24,8 @@ export function respond(
       const v = String(params.protocolVersion);
       let instructions: unknown;
       try {
-        if (available.some((t) => t.name === "baseline"))
+        if (available === chatTools) instructions = chatInstructions;
+        else if (available.some((t) => t.name === "baseline"))
           instructions = call("baseline", {});
       } catch {
         /* No valid active binding or available baseline. */
