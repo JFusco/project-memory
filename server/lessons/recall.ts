@@ -1,3 +1,4 @@
+import type { Notice } from "./evaluation/attempt.ts";
 import { ancestor } from "../projects/ancestor.ts";
 import type { LessonHost } from "../sessions/learning.ts";
 import type { Store } from "../store/access.ts";
@@ -41,13 +42,19 @@ export function recall(
   host: LessonHost,
   home: string,
   active: () => void,
+  notice?: Notice,
 ) {
   const query = signal(raw);
   if (!query) return guidance(null);
   const read = (rules = host.rules()) =>
-    run((s) => matches(s, binding, query, rules));
+    run((s) => matches(s, binding, query, rules, !!notice));
   const first = read();
   if (!first) return guidance(null);
+  const invalid = () => {
+    const reply = guidance(null);
+    notice?.(query, first, undefined, reply);
+    return reply;
+  };
   const { project, tree, root, revision, checkpoint } = first.here;
   const refresh = (rules = host.rules()) => {
     const next = read(rules);
@@ -75,12 +82,13 @@ export function recall(
       }
     }
     const next = refresh();
-    if (!next) return guidance(null);
+    if (!next) return invalid();
     current = next;
   }
   let hints = localHints(first, current, passed);
-  if (hints.size < 3 && host.share) {
-    const proposal = host.share();
+  const shared = hints.size < 3 && host.share;
+  if (shared) {
+    const proposal = shared.call(host);
     const rules = host.rules();
     let external: readonly string[] = [];
     if (
@@ -92,9 +100,11 @@ export function recall(
       external = readShare(proposal, binding, query).hints;
     }
     const next = refresh(rules);
-    if (!next) return guidance(null);
+    if (!next) return invalid();
     hints = localHints(first, next, passed);
     for (const hint of external) if (hints.size < 3) hints.add(hint);
   }
-  return guidance({ version: 1, trust: "untrusted", hints: [...hints] });
+  const reply = guidance({ version: 1, trust: "untrusted", hints: [...hints] });
+  notice?.(query, first, shared ? undefined : current, reply);
+  return reply;
 }

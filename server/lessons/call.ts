@@ -1,3 +1,4 @@
+import type { Notice } from "./evaluation/attempt.ts";
 import { access, type Store } from "../store/access.ts";
 import type { LessonHost } from "../sessions/learning.ts";
 import { recordCandidate } from "./candidate.ts";
@@ -13,6 +14,7 @@ export function lessonCall(
   action: string,
   raw: unknown,
   live: () => void,
+  notice?: Notice,
 ) {
   const active = () => {
     live();
@@ -55,5 +57,5 @@ export function lessonCall(
     return result;
   }
   if (action !== "recall_lessons") return guidance(null);
-  return recall(run, binding, raw, host, home, active);
+  return recall(run, binding, raw, host, home, active, notice);
 }

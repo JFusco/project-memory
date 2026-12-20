@@ -57,6 +57,29 @@ Only the trusted host can set `recheckOnRecall: true` on a reviewed rule. By def
 
 The comparison applies to one request. It never writes a new proof, clears a dispute, changes retention or extends a sharing approval. A failed replay withholds the hint on this request while leaving the earlier proof intact. The agent still needs to check the working changes and actual inputs. There is no record here of whether it used the advice.
 
+## What happened after a lookup?
+
+The optional [host evaluation](../../server/lessons/evaluation/attempt.ts) separates four questions. Did the agent ask about the problem? Did Project Memory return the matching local hint? Did the host observe the recommended method? Did the submitted answer pass an independent check? Other references remain available. An agent might already know the method or learn it elsewhere.
+
+For example, the [disposable import test](../../tests/unit/agents/outcomes.test.ts) has pages with six and five items. Checking both and submitting 12 demonstrates the method with a wrong answer. Checking the first page twice and submitting 11 gives a right answer without evidence of both checks. No claim about causality follows from either result.
+
+### Trusted host procedure
+
+1. Create [totals](../../server/lessons/evaluation/totals.ts) for one project and reviewed rule. Use a stable measurement function. After a verified task has a checkpoint on the current commit, call the [connection's](../../server/agents/connection.ts) internal `observe(peer, totals, probe)` before the first recall. Only the trusted launcher sees these controls. A shared catalog, duplicate rule, multiple possible sources or self-recall prevents attribution. A lookup with no local proof can still count as a consultation.
+2. Keep one fresh frozen identity for the immutable test input. The probe must return that same identity from `input()` while the data is current and change it if the data changes. Use a separate probe for each attempt. The host owns dataset integrity and must supply bounded, synchronous checks. Only an actual matching recall reply counts as a return. An older proof still needs the usual fresh comparison.
+3. When the method is complete, call `method()` once. Its trusted witness must independently check the recipient’s actions and return the exact sample it received on success. At the first official submission call `finish()` once. The grader returns its fresh sample and independent expected and actual safe integers. A missing or malformed grade is unknown. A thrown check, invalid binding or lost proof leaves the attempt unresolved. Never wrap a model's claim as evidence.
+4. Read the in-memory totals. Started minus completed counts unresolved attempts. Consultation and matching return count once per completed attempt, even on retries. Each completed result is correct, incorrect or unknown within one row below.
+
+| Row | Evidence |
+| --- | --- |
+| `afterReturn` | The host observed the method after the matching return. |
+| `beforeReturn` | It observed the method before the matching return. |
+| `withoutReturn` | It observed the method without a matching return. |
+| `returnOnly` | The hint was returned and the method was unobserved. |
+| `neither` | No matching return or method was observed. |
+
+One connection can start one attempt. Release the controls and probe with the task. Drop the totals when the evaluation ends. No task history, hint text or examples enter the counters. No reporting tool, durable feedback, ranking change, automatic correction or sharing approval follows. The [architecture diagram](architecture.md#how-a-lesson-gets-back-to-an-agent) shows the separate host path.
+
 ## What agents and the service each own
 
 The optional AGENTS.md rule can remind an agent to report a failed approach only after trying a different resolution and checking the result. It should skip speculation, greetings and routine successes. A model can miss a trigger. It cannot select a repository, verify its own report or authorize sharing. The service must derive identity and scope from an authorized connection and check opt-in before any use.
