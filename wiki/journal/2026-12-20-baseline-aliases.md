@@ -2,6 +2,8 @@
 date: 2026-12-20
 topics: [private-memory]
 plans: [2026-12-20-retire-unused-baseline-aliases-a0ec5050f2.md]
+issue: 'https://github.com/jfusco/project-memory/issues/154'
+issues: ['https://github.com/jfusco/project-memory/issues/154']
 ---
 # Retire unused baseline aliases
 
