@@ -2,6 +2,8 @@
 date: 2026-12-20
 topics: [private-memory]
 plans: [2026-12-20-check-claim-denials-precisely-9a9dc56327.md]
+issue: 'https://github.com/jfusco/project-memory/issues/158'
+issues: ['https://github.com/jfusco/project-memory/issues/158']
 ---
 # Check claim denials precisely
 
