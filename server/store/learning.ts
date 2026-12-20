@@ -2,7 +2,8 @@ import type { DatabaseSync } from "node:sqlite";
 import { initializeDiscovery } from "./discovery.ts";
 
 export function hasLearning(db: DatabaseSync) {
-  return db.prepare("PRAGMA user_version").get()?.user_version === 5;
+  const version = db.prepare("PRAGMA user_version").get()?.user_version;
+  return version === 5 || version === 6;
 }
 
 // Opt-in alone installs these tables. A candidate is a reference, never a

@@ -1,6 +1,10 @@
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { lessonText } from "../privacy/lesson.ts";
 import {
+  signalSchema,
+  guidanceSchema,
+  type Signal,
+  type Guidance,
   observationSchema,
   receiptSchema,
   type Observation,
@@ -61,5 +65,54 @@ export function receipt(value: unknown): Receipt {
     return output(data) ? data : skipped;
   } catch {
     return skipped;
+  }
+}
+
+const query = ajv.compile<Signal>(signalSchema);
+const answer = ajv.compile<Guidance>(guidanceSchema);
+const empty: Guidance = Object.freeze({
+  version: 1,
+  trust: "untrusted",
+  hints: Object.freeze([]),
+});
+
+export function signal(value: unknown): Signal | null {
+  try {
+    const data: unknown = snapshot(value, signalSchema.required.length);
+    return query(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function guidance(value: unknown): Guidance {
+  try {
+    const data = snapshot(value, guidanceSchema.required.length);
+    const hints: unknown = data?.hints;
+    if (
+      !Array.isArray(hints) ||
+      Object.getPrototypeOf(hints) !== Array.prototype ||
+      hints.length > 3 ||
+      Reflect.ownKeys(hints).length !== hints.length + 1
+    )
+      return empty;
+    const copy: string[] = [];
+    for (let i = 0; i < hints.length; i++) {
+      const field = Object.getOwnPropertyDescriptor(hints, i);
+      if (
+        !field?.enumerable ||
+        !("value" in field) ||
+        !lessonText(field.value, 160)
+      )
+        return empty;
+      copy.push(field.value);
+    }
+    const reply: unknown = Object.freeze({
+      ...data,
+      hints: Object.freeze(copy),
+    });
+    return answer(reply) ? reply : empty;
+  } catch {
+    return empty;
   }
 }

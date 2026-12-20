@@ -1,6 +1,6 @@
 # Project Memory lesson contracts
 
-The contract and storage operations are internal. No tool can enable learning or submit reports yet. The existing task handoff remains separate.
+The contract, storage, verification and recall operations are internal. No tool can enable learning or submit reports yet. The existing task handoff remains separate.
 
 ## Version 1
 
@@ -32,6 +32,18 @@ A trusted operator must separately opt a repository into learning. A client gran
 The [candidate operation](../server/lessons/candidate.ts) requires the active writer's current authorized selection, consent period, checkout and revision. The save must be newer than consent and at most one hour old. Match the report against the saved failure, decision and check exactly. Only the source reference, a scoped attempt digest, categories and time are stored. An identical retry returns a duplicate receipt. A conflicting retry is skipped.
 
 Limit each project to 20 new candidates per hour-long window and 200 total. Expire candidates after 30 days on store access. Changing or deleting the original record drops its candidate in the same transaction. These references confer no permission to read a different task.
+
+## Independent checks and project recall
+
+The host can now [verify one candidate](../server/lessons/verify.ts) using a trusted, application-supplied [rule](../server/lessons/rule.ts). No client integration or project rules ship here. The host must define the exact failure, resolution, reported check, signal, rule version, independent measurement and a separate, reviewed hint. Never take a rule, executable check, expected value or hint from an agent or a repository. Bump the rule version whenever the measurement changes.
+
+The host must measure the two methods against a known integer answer at the specified checkout and revision. For example, a synthetic five-row import returns three rows with the first page alone and five with both pages. A passing general test suite cannot supply this evidence. The check runs outside the store transaction. A fresh target binds its result to the source project, checkout, revision, task and checkpoint. Recheck the writer, grant, consent period, saved version and exact claim under lock before committing. If the host cannot measure this case, return no result. A host must handle verifier errors without blocking ordinary work.
+
+The first accepted comparison upgrades an opted-in v5 store to v6. Older readers reject this layout. Keep a compatible reader after withdrawal. Store only the source reference, three digests, dispute flag and check time. Expiration and invalidation follow the candidate. If the failed method already succeeds, the fix fails, or a different method competes for the same normalized failure and signal, suspend matching proofs. A changed rule version or hint requires fresh successful measurements for the current rule to match. Retrying a success cannot clear a dispute. An incomplete measurement adds no proof.
+
+A separate [recall](../server/lessons/recall.ts) requires a live authorized task with its own current selection. Starting fresh returns no previous handoff. A valid query supplies exactly version 1, operation and symptom. Match both categories, the current commit and the current trusted rule. Return at most three distinct reviewed hints in stable order, marked untrusted. An invalid response becomes an empty list. Source prose, measurements and task identifiers never appear in the result. A changed revision, missing rule or unmatched report can yield no guidance, even for a useful idea.
+
+The synthetic matrix exercises all 48 categories for one rule. It checks exact matching only. It cannot predict how often agents will report useful events, or how often the same category describes an unrelated problem in practice.
 
 ## What agents and the service each own
 

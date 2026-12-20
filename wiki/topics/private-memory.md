@@ -53,3 +53,5 @@ The [IDE handoff review](../journal/2026-12-20-ide-review.md) keeps task selecti
 The [lesson report contract](../journal/2026-12-20-lesson-contract.md) separates a reported outcome from independent verification.
 
 The [private lesson candidate](../journal/2026-12-20-lesson-candidates.md) ties a structured observation to a single authorized checkpoint without duplicating its prose.
+
+The [project guidance check](../journal/2026-12-20-verified-guidance.md) separates independent evidence from reports and limits recall to reviewed hints.
