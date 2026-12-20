@@ -9,9 +9,93 @@ import {
   learningEpoch,
 } from "../../../../server/projects/learning.ts";
 import { disable } from "../../../../server/projects/configure.ts";
+import { lessonCall } from "../../../../server/lessons/call.ts";
+import { recall } from "../../../../server/lessons/recall.ts";
 import { readShare } from "../../../../server/lessons/sharing/read.ts";
 import { signal, rule } from "../proof.ts";
 import { sharing, empty, grants } from "./fixture.ts";
+
+test("a connection closed during share selection never reads the source", (t) => {
+  const { b, p, approve } = sharing(t);
+  assert.ok(approve());
+  let closed = false;
+  let reads = 0;
+  assert.throws(
+    () =>
+      lessonCall(
+        b.home,
+        b.bound,
+        {
+          version: 1,
+          rules: () => [rule],
+          share() {
+            closed = true;
+            return {
+              ...p,
+              get rule() {
+                reads++;
+                return rule;
+              },
+            };
+          },
+        },
+        "recall_lessons",
+        signal,
+        () => {
+          if (closed) throw Error("Closed connection");
+        },
+      ),
+    /Closed connection/,
+  );
+  assert.equal(reads, 0);
+});
+
+test("revocation during catalog refresh withholds the shared hint", (t) => {
+  const { b, p, approve, revoke, expected } = sharing(t);
+  assert.ok(approve());
+  const lookup = (revokeOnRefresh: boolean) => {
+    let reads = 0;
+    const result = recall(
+      b.store,
+      b.bound,
+      signal,
+      {
+        version: 1,
+        rules() {
+          if (++reads === 2 && revokeOnRefresh) assert.ok(revoke());
+          return [rule];
+        },
+        share: () => p,
+      },
+      b.home,
+      () => {},
+    );
+    assert.equal(reads, 2);
+    return result;
+  };
+  assert.deepEqual(lookup(false), expected);
+  assert.deepEqual(lookup(true), empty);
+});
+
+test("successful local replay never extends a cross-project approval", (t) => {
+  const { a, approve, read, expected } = sharing(t);
+  const safe = { ...rule, recheckOnRecall: true } as const;
+  assert.ok(approve());
+  assert.deepEqual(read({ rule: safe }), expected);
+  a.git("-C", "demo", "commit", "--allow-empty", "-qm", "Next revision");
+  const reader = a.open("claude");
+  const choice = reader.choose(reader.list().start);
+  const saved = reader.save(choice.receipt, "Check again", "Next delivery");
+  const bound = {
+    ...a.bound,
+    owner: reader.c,
+    task: reader.session.task!,
+    version: saved.version,
+  };
+  assert.deepEqual(a.read(signal, [safe], bound).hints, [rule.hint]);
+  assert.deepEqual(read({ rule: safe }), empty);
+  assert.equal(a.store(grants), 1);
+});
 
 test("source invalidation deletes dependent approvals in the same transaction", (t) => {
   for (const action of [

@@ -41,9 +41,21 @@ The host must measure the two methods against a known integer answer at the spec
 
 The first accepted comparison upgrades an opted-in v5 store to v6. Older readers reject this layout. Keep a compatible reader after withdrawal. Store only the source reference, three digests, dispute flag and check time. Expiration and invalidation follow the candidate. If the failed method already succeeds, the fix fails, or a different method competes for the same normalized failure and signal, suspend matching proofs. A changed rule version or hint requires fresh successful measurements for the current rule to match. Retrying a success cannot clear a dispute. An incomplete measurement adds no proof.
 
-A separate [recall](../../server/lessons/recall.ts) requires a live authorized task with its own current selection. Starting fresh returns no previous handoff. A valid query supplies exactly version 1, operation and symptom. Match both categories, the current commit and the current trusted rule. Return at most three distinct reviewed hints in stable order, marked untrusted. An invalid response becomes an empty list. Source prose, measurements and task identifiers never appear in the result. A changed revision, missing rule or unmatched report can yield no guidance, even for a useful idea.
+A separate [recall](../../server/lessons/recall.ts) requires a live authorized task with its own current selection. Starting fresh returns no previous handoff. A valid query supplies exactly version 1, operation and symptom. Match both categories and the current trusted rule. Prefer proofs on the current commit. Return at most three distinct reviewed hints in stable order, marked untrusted. An invalid response becomes an empty list. Source prose, measurements and task identifiers never appear in the result.
 
 The synthetic matrix exercises all 48 categories for one rule. It checks exact matching only. It cannot predict how often agents will report useful events, or how often the same category describes an unrelated problem in practice.
+
+## Reuse after a commit
+
+For example, an import may need every page. A documentation change leaves that fix useful. If the source later starts repeating rows across page boundaries, reading every page can double-count products. [The regression test](../../tests/unit/agents/recheck.test.ts) checks both cases through the lesson tools.
+
+Only the trusted host can set `recheckOnRecall: true` on a reviewed rule. By default a rule still matches only its original commit. Enable replay only for a bounded, read-only measurement that works on the immutable Git revision in the target, independent of the writer's state. Keep the same measurement function during the request. Do not execute project scripts, use a moving branch name or assume the working files match the commit. Return no result when the comparison is unavailable. A rule change still requires a new rule version and independent proof.
+
+1. [Match retained proofs](../../server/lessons/matches.ts) in a live, opted-in project. For older proofs require the same checkout and a reader checkpoint saved on the current commit. Skip withdrawn, corrected, disputed, expired or ambiguous evidence. A reminder cannot unlock a lesson.
+2. Use remaining hint slots for at most three older comparisons, in stable remedy order. Try one source per remedy, most recently checked first. Require a [local Git ancestor](../../server/projects/ancestor.ts). A missing object, a sibling branch or a failed ancestry check cannot qualify. No path or file extension gets an automatic pass.
+3. Outside the store transaction, [measure both methods](../../server/lessons/comparison.ts) with a fresh target bound to the reader's current project, checkout, task, checkpoint and commit. Require the earlier failure to reproduce and the proposed fix to match the independently known result. Recheck live authorization, selection, revision, catalog and retained evidence before returning the reviewed hint.
+
+The comparison applies to one request. It never writes a new proof, clears a dispute, changes retention or extends a sharing approval. A failed replay withholds the hint on this request while leaving the earlier proof intact. The agent still needs to check the working changes and actual inputs. There is no record here of whether it used the advice.
 
 ## What agents and the service each own
 
