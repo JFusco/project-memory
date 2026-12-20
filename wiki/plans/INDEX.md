@@ -40,4 +40,5 @@ Executed-plan bodies are archived beside this file. Every historical candidate r
 | 2026-12-20 | [Check claim denials precisely](./2026-12-20-check-claim-denials-precisely-9a9dc56327.md) | implemented | tests/unit/handoffs/claim.test.ts | private-memory <!-- plan:9a9dc56327258d19956769487a003f867133094c9a72a823755c7aafb3b942a4 --> |
 | 2026-12-20 | [Move Project Memory guides into the wiki](./2026-12-20-move-project-memory-guides-into-the-wiki-f20772b31f.md) | implemented | wiki/INDEX.md | private-memory <!-- plan:f20772b31fe3006d4744ed6313f9a4194df7443a3a8e4ba51ea630b8d32c94e2 --> |
 | 2026-12-20 | [Trace Project Memory requests across domains](./2026-12-20-trace-project-memory-requests-across-domains-3749426069.md) | implemented | wiki/topics/architecture.md | private-memory <!-- plan:3749426069fadfaccc1a41ca4666b82fa9da8aff5ac5e8b9815c36cde0139e59 --> |
+| 2026-12-20 | [Phase 6A pagination experiment design](./2026-12-20-phase-6a-pagination-experiment-design-abb0a4112f.md) | implemented | tests/unit/experiments/pagination.test.ts | evidence <!-- plan:abb0a4112f7863e4d239928d8d281f783b002842d9985b6b59a6ee66b6b54622 --> |
 <!-- wiki-plan-rows -->
