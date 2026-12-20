@@ -6,7 +6,7 @@ import { signal } from "../lessons/proof.ts";
 import { example } from "../lessons/fixture.ts";
 
 test("supplemental instructions preserve task selection, verification and reporting boundaries", () => {
-  const text = readFileSync("docs/lesson-instructions.md", "utf8");
+  const text = readFileSync("wiki/topics/lesson-instructions.md", "utf8");
   const parts = text.split(/<!-- project-memory-lessons:(?:start|end) -->/);
   assert.equal(parts.length, 3);
   const block = parts[1];

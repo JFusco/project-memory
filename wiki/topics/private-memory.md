@@ -1,10 +1,20 @@
 # Private task memory
 
-Git identity selects a project database. A worktree and task select the allowed records. An interactive agent needs an explicit task binding for handoffs. [Automatic capture](../../docs/automatic.md) uses a separate observation timeline per conversation. It never grants operation access. Search, preview and claim are separate actions. Credentials, raw agent history and private context stay outside published guidance.
+Git identity selects a project database. A worktree and task select the allowed records. An interactive agent needs an explicit task binding for handoffs. [Automatic capture](./automatic.md) uses a separate observation timeline per conversation. It never grants operation access. Search, preview and claim are separate actions. Credentials, raw agent history and private context stay outside published guidance.
 
-See [the pilot journal](../journal/2026-12-13-private-memory.md) and [pilot evaluation](../../docs/evidence.md).
+## Choosing and continuing work
 
-The [capture guide](../../docs/automatic.md) explains lifetime counts, fixed reason codes and safe topic extraction. Rejected payloads never become search records. See [the decision record](../journal/2026-12-13-private-memory-skip-reasons.md).
+An approved primary chat starts unbound. On the first substantive request the [static AGENTS.md rule](./first-message.md) asks for [authorized titles](./task-discovery.md) only. One available task is insufficient by itself. Resume a clear match, offer a choice when uncertain, or start fresh for new work. Wait for the service to confirm before reading a handoff. Keep access off if the list is incomplete. The instruction itself grants no access.
+
+An opted-in chat can autosave meaningful changes to its bound task. Stop on conflict or lost access. On a topic change, close the binding and leave memory off for the rest of that chat. Reading a handoff leaves it unclaimed. In the manual workflow, claim only the exact record you reviewed.
+
+Check the [client limits](./client-setup.md) first. For a disposable project, use the [manual fallback](./manual-handoffs.md) or the [local review skill](./ask-me.md) in Cursor and Grok Build. A shared desktop connection cannot establish a private recipient. [Lesson reuse](./lessons.md) requires separate consent and independent checks.
+
+## Decisions and evidence
+
+See [the pilot journal](../journal/2026-12-13-private-memory.md) and [pilot evaluation](./evidence.md).
+
+The [capture guide](./automatic.md) explains lifetime counts, fixed reason codes and safe topic extraction. Rejected payloads never become search records. See [the decision record](../journal/2026-12-13-private-memory-skip-reasons.md).
 
 See [Retain safe topics from longer prompts](../journal/2026-12-13-long-prompt-capture.md) for the 30-day activity window and the limits of historical counts.
 
@@ -40,7 +50,7 @@ The [chat availability signal](../journal/2026-12-19-chat-availability.md) point
 
 ### Desktop discovery callbacks
 
-Keep the shared desktop endpoint free of private data. The [internal callback](../../docs/agents.md#desktop-title-replies) can replace one incomplete response with authorized titles only after independent verification. A missing callback, an unknown recipient or a shared private channel leaves discovery off. Selection and saving remain separate.
+Keep the shared desktop endpoint free of private data. The [internal callback](./client-setup.md#desktop-title-replies) can replace one incomplete response with authorized titles only after independent verification. A missing callback, an unknown recipient or a shared private channel leaves discovery off. Selection and saving remain separate.
 
 The [desktop routing rule](../journal/2026-12-19-desktop-routing-labels.md) refuses automatic model selectors as fixed recipients. A fixed label still requires independent proof of the actual provider. Revoke unresolved grants before rolling back the rule.
 
@@ -69,3 +79,5 @@ The [dependency rules](../journal/2026-12-20-core-boundaries.md) keep project fa
 [Baseline note consumers](../journal/2026-12-20-baseline-aliases.md) use the same validation and approved section list.
 
 [Claim controls](../journal/2026-12-20-claim-controls.md) distinguish scope refusals from a failed test setup.
+
+The [guide migration](../journal/2026-12-20-wiki-guides.md) puts setup and operating instructions alongside the decisions they explain.

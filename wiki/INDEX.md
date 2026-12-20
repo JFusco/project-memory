@@ -13,6 +13,17 @@ For a direct single-topic history or rationale question, use the topic links on 
 
 Open the Markdown wiki in Obsidian for personal browsing and visual exploration. Agent routes are computed directly from Markdown.
 
+## Guides
+
+| Goal | Start here |
+| --- | --- |
+| Connect one session or review what hooks collect | [Client setup and limits](./topics/client-setup.md) · [Filtered activity](./topics/automatic.md) |
+| Give new chats reviewed project facts | [Project baseline](./topics/baseline.md) |
+| Review and save a handoff in a disposable project | [Terminal and MCP](./topics/manual-handoffs.md) · [Cursor and Grok Build](./topics/ask-me.md) |
+| Understand how an approved chat chooses a task | [First-message rule](./topics/first-message.md) · [Private title discovery](./topics/task-discovery.md) |
+| Check why a lesson was saved, recalled or withheld | [Agent instructions](./topics/lesson-instructions.md) · [Lesson contracts and sharing](./topics/lessons.md) |
+| Evaluate a pilot | [Evidence and evaluation](./topics/evidence.md) |
+
 ## Additional topics
 
 - [Private task memory](./topics/private-memory.md)

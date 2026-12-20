@@ -38,4 +38,5 @@ Executed-plan bodies are archived beside this file. Every historical candidate r
 | 2026-12-20 | [Separate selected task lookup](./2026-12-20-separate-selected-task-lookup-a6122d4906.md) | implemented | tests/unit/viewer/selected-task.test.ts | private-memory <!-- plan:a6122d4906ff24d5b199c7c8bea34a46aa273429db80d21d5ba8a25d9cd127e8 --> |
 | 2026-12-20 | [Retire unused baseline aliases](./2026-12-20-retire-unused-baseline-aliases-a0ec5050f2.md) | implemented | server/baseline/note.ts | private-memory <!-- plan:a0ec5050f23013742a173b8962036dd26eff99ced9bb1b9a99c580ba882b4b93 --> |
 | 2026-12-20 | [Check claim denials precisely](./2026-12-20-check-claim-denials-precisely-9a9dc56327.md) | implemented | tests/unit/handoffs/claim.test.ts | private-memory <!-- plan:9a9dc56327258d19956769487a003f867133094c9a72a823755c7aafb3b942a4 --> |
+| 2026-12-20 | [Move Project Memory guides into the wiki](./2026-12-20-move-project-memory-guides-into-the-wiki-f20772b31f.md) | implemented | wiki/INDEX.md | private-memory <!-- plan:f20772b31fe3006d4744ed6313f9a4194df7443a3a8e4ba51ea630b8d32c94e2 --> |
 <!-- wiki-plan-rows -->

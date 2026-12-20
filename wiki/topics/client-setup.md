@@ -4,7 +4,7 @@ For filtered observation only, use [automatic capture](automatic.md). The follow
 
 Enable only projects whose rules allow the selected mode. Never register globally. Do not configure automated jobs, reviewers, subagents or an ambiguous project. Use the manual checkpoint path when the host cannot provide a stable ID or a configuration isolated to the intended session.
 
-From the worktree, use the shell function in the [README](../README.md). Replace NATIVE with the actual host's session ID or conversation ID. The returned SESSION belongs to one worktree, task and agent. Treat it as a private capability. Never commit the generated configuration.
+From the worktree, use the shell function in the [README](../../README.md). Replace NATIVE with the actual host's session ID or conversation ID. The returned SESSION belongs to one worktree, task and agent. Treat it as a private capability. Never commit the generated configuration.
 
 ```sh
 project_memory bind navigation claude NATIVE interactive
@@ -16,7 +16,8 @@ The configuration prints an MCP stdio command and arguments and a separate hook 
 | Client | Binding and host format | Verification boundary |
 | --- | --- | --- |
 | Claude Code | `claude` with [session hooks](https://code.claude.com/docs/en/hooks). Use the MCP server entry and nested settings hooks. | Live synthetic MCP handoff and automatic capture in the terminal. |
-| Codex | `codex` with [session hooks](https://developers.openai.com/codex/hooks/). Put the printed command and args under `mcp_servers.project_memory` in session-specific TOML. | Live synthetic MCP handoff and automatic capture in the CLI. Desktop hook approval can be checked separately. |
+| Codex CLI | `codex` with [session hooks](https://developers.openai.com/codex/hooks/). Put the printed command and args under `mcp_servers.project_memory` in session-specific TOML. | Live synthetic MCP handoff and automatic capture in the CLI. |
+| Codex Desktop | A trusted test host must verify the Desktop connection and provider separately. The CLI grant cannot authorize Desktop. | Supervised handoff and lesson trials in disposable projects. No Desktop enrollment through `bind`. |
 | Cursor | `cursor`, single workspace, conversation ID, JSON MCP and version 1 hooks. | Live editor capture. Use the Grok terminal adapter when the cursor-agent command reports unified Grok Build. |
 | Grok terminal | `grok`, session ID and [terminal hooks](https://docs.grok.com/build/features/hooks). Supply the stdio command and arguments to the selected local MCP configuration. | Live synthetic handoff and automatic terminal capture. |
 | Grok Build Agents Window | `grok-build` with [desktop events](https://docs.grok.com/build/agents-window/hooks). Use one workspace and the conversation ID. | Live capture in a local Agents Window. The shared editor hook selects this adapter for the local Agents Window layout. |
@@ -24,6 +25,12 @@ The configuration prints an MCP stdio command and arguments and a separate hook 
 | Grok Bot | Leave disconnected. | No connector, hook, or automatic transfer. |
 
 After explicitly registering a session, use the MCP tools `history`, `preview`, `checkpoint` and `claim`. Only request a claim for the exact ID you reviewed. No agent tool can enable projects, change policy, correct records or forget them. An interactive binding is a user assertion. Never reuse a shared configuration across other conversations.
+
+## Choose a handoff path
+
+For a supervised synthetic pilot in Cursor or Grok Build, use the [local review skill](ask-me.md). Run `/project-memory` to choose a task and review what to share. Use `/project-memory save` to review the proposed replacement. Automatic handoffs remain off on shared connections, even with a fixed model. The [manual terminal](manual-handoffs.md) is another option.
+
+The [first-message](first-message.md) and [lesson](lesson-instructions.md) instructions describe separately approved host capabilities. Supervised tests used synthetic data in Claude Code, Codex CLI, Codex Desktop and Grok CLI. Project opt-in and an independent verifier are required before a report can become reusable guidance. The ordinary binding above cannot offer these tools.
 
 ## Manual transfer
 
