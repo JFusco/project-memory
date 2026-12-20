@@ -2,12 +2,12 @@
   "version": 1,
   "wikiRoot": "wiki",
   "counts": {
-    "nodes": 43,
-    "edges": 69,
+    "nodes": 45,
+    "edges": 74,
     "byType": {
       "index": 3,
-      "journal": 26,
-      "plan": 13,
+      "journal": 27,
+      "plan": 14,
       "topic": 1
     }
   },
@@ -39,8 +39,8 @@
       ],
       "bytes": 1121,
       "degree": 3,
-      "x": 0.957601,
-      "y": 0.288099,
+      "x": 0.961262,
+      "y": 0.275637,
       "size": 8
     },
     {
@@ -58,8 +58,8 @@
       ],
       "bytes": 936,
       "degree": 3,
-      "x": 0.905448,
-      "y": 0.424457,
+      "x": 0.913545,
+      "y": 0.406737,
       "size": 8
     },
     {
@@ -77,8 +77,8 @@
       ],
       "bytes": 1044,
       "degree": 3,
-      "x": 0.833998,
-      "y": 0.551768,
+      "x": 0.848048,
+      "y": 0.529919,
       "size": 8
     },
     {
@@ -96,8 +96,8 @@
       ],
       "bytes": 755,
       "degree": 3,
-      "x": 0.744772,
-      "y": 0.667319,
+      "x": 0.766044,
+      "y": 0.642788,
       "size": 8
     },
     {
@@ -115,8 +115,8 @@
       ],
       "bytes": 486,
       "degree": 0,
-      "x": 0.639673,
-      "y": 0.768647,
+      "x": 0.669131,
+      "y": 0.743145,
       "size": 8
     },
     {
@@ -134,8 +134,8 @@
       ],
       "bytes": 486,
       "degree": 0,
-      "x": 0.52094,
-      "y": 0.853593,
+      "x": 0.559193,
+      "y": 0.829038,
       "size": 8
     },
     {
@@ -153,8 +153,8 @@
       ],
       "bytes": 486,
       "degree": 0,
-      "x": 0.391105,
-      "y": 0.920346,
+      "x": 0.438371,
+      "y": 0.898794,
       "size": 8
     },
     {
@@ -172,8 +172,8 @@
       ],
       "bytes": 486,
       "degree": 0,
-      "x": 0.252933,
-      "y": 0.967484,
+      "x": 0.309017,
+      "y": 0.951057,
       "size": 8
     },
     {
@@ -197,8 +197,8 @@
       ],
       "bytes": 497,
       "degree": 0,
-      "x": 0.109371,
-      "y": 0.994001,
+      "x": 0.173648,
+      "y": 0.984808,
       "size": 8
     },
     {
@@ -216,8 +216,8 @@
       ],
       "bytes": 415,
       "degree": 0,
-      "x": -0.036522,
-      "y": 0.999333,
+      "x": 0.034899,
+      "y": 0.999391,
       "size": 8
     },
     {
@@ -235,8 +235,8 @@
       ],
       "bytes": 523,
       "degree": 0,
-      "x": -0.181637,
-      "y": 0.983366,
+      "x": -0.104528,
+      "y": 0.994522,
       "size": 8
     },
     {
@@ -254,8 +254,8 @@
       ],
       "bytes": 1019,
       "degree": 4,
-      "x": -0.32288,
-      "y": 0.94644,
+      "x": -0.241922,
+      "y": 0.970296,
       "size": 8
     },
     {
@@ -273,8 +273,8 @@
       ],
       "bytes": 734,
       "degree": 3,
-      "x": -0.457242,
-      "y": 0.889342,
+      "x": -0.374607,
+      "y": 0.927184,
       "size": 8
     },
     {
@@ -292,8 +292,8 @@
       ],
       "bytes": 626,
       "degree": 3,
-      "x": -0.581859,
-      "y": 0.81329,
+      "x": -0.5,
+      "y": 0.866025,
       "size": 8
     },
     {
@@ -311,8 +311,8 @@
       ],
       "bytes": 862,
       "degree": 3,
-      "x": -0.694074,
-      "y": 0.719903,
+      "x": -0.615661,
+      "y": 0.788011,
       "size": 8
     },
     {
@@ -330,8 +330,20 @@
       ],
       "bytes": 525,
       "degree": 0,
-      "x": -0.791496,
-      "y": 0.611174,
+      "x": -0.71934,
+      "y": 0.694658,
+      "size": 8
+    },
+    {
+      "id": "wiki/journal/2026-12-19-authorized-titles.md",
+      "label": "Offer authorized titles",
+      "type": "journal",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 604,
+      "degree": 3,
+      "x": -0.809017,
+      "y": 0.587785,
       "size": 8
     },
     {
@@ -349,8 +361,8 @@
       ],
       "bytes": 1118,
       "degree": 3,
-      "x": -0.872049,
-      "y": 0.489418,
+      "x": -0.882948,
+      "y": 0.469472,
       "size": 8
     },
     {
@@ -368,8 +380,8 @@
       ],
       "bytes": 1017,
       "degree": 3,
-      "x": -0.934016,
-      "y": 0.357231,
+      "x": -0.939693,
+      "y": 0.34202,
       "size": 8
     },
     {
@@ -387,8 +399,8 @@
       ],
       "bytes": 940,
       "degree": 3,
-      "x": -0.976076,
-      "y": 0.21743,
+      "x": -0.978148,
+      "y": 0.207912,
       "size": 8
     },
     {
@@ -406,8 +418,8 @@
       ],
       "bytes": 718,
       "degree": 3,
-      "x": -0.997332,
-      "y": 0.072995,
+      "x": -0.997564,
+      "y": 0.069756,
       "size": 8
     },
     {
@@ -425,8 +437,8 @@
       ],
       "bytes": 486,
       "degree": 0,
-      "x": -0.997332,
-      "y": -0.072995,
+      "x": -0.997564,
+      "y": -0.069756,
       "size": 8
     },
     {
@@ -444,8 +456,8 @@
       ],
       "bytes": 486,
       "degree": 0,
-      "x": -0.976076,
-      "y": -0.21743,
+      "x": -0.978148,
+      "y": -0.207912,
       "size": 8
     },
     {
@@ -463,8 +475,8 @@
       ],
       "bytes": 486,
       "degree": 0,
-      "x": -0.934016,
-      "y": -0.357231,
+      "x": -0.939693,
+      "y": -0.34202,
       "size": 8
     },
     {
@@ -482,8 +494,8 @@
       ],
       "bytes": 525,
       "degree": 0,
-      "x": -0.872049,
-      "y": -0.489418,
+      "x": -0.882948,
+      "y": -0.469472,
       "size": 8
     },
     {
@@ -501,8 +513,8 @@
       ],
       "bytes": 1206,
       "degree": 3,
-      "x": -0.791496,
-      "y": -0.611174,
+      "x": -0.809017,
+      "y": -0.587785,
       "size": 8
     },
     {
@@ -520,8 +532,8 @@
       ],
       "bytes": 486,
       "degree": 0,
-      "x": -0.694074,
-      "y": -0.719903,
+      "x": -0.71934,
+      "y": -0.694658,
       "size": 8
     },
     {
@@ -532,8 +544,8 @@
       "githubRefs": [],
       "bytes": 3702,
       "degree": 2,
-      "x": 0.989343,
-      "y": 0.145601,
+      "x": 0.990268,
+      "y": 0.139173,
       "size": 12
     },
     {
@@ -544,8 +556,8 @@
       "githubRefs": [],
       "bytes": 794,
       "degree": 3,
-      "x": -0.581859,
-      "y": -0.81329,
+      "x": -0.615661,
+      "y": -0.788011,
       "size": 8
     },
     {
@@ -556,8 +568,8 @@
       "githubRefs": [],
       "bytes": 559,
       "degree": 3,
-      "x": -0.457242,
-      "y": -0.889342,
+      "x": -0.5,
+      "y": -0.866025,
       "size": 8
     },
     {
@@ -568,8 +580,8 @@
       "githubRefs": [],
       "bytes": 773,
       "degree": 2,
-      "x": -0.32288,
-      "y": -0.94644,
+      "x": -0.374607,
+      "y": -0.927184,
       "size": 8
     },
     {
@@ -580,8 +592,8 @@
       "githubRefs": [],
       "bytes": 796,
       "degree": 3,
-      "x": -0.181637,
-      "y": -0.983366,
+      "x": -0.241922,
+      "y": -0.970296,
       "size": 8
     },
     {
@@ -599,8 +611,8 @@
       ],
       "bytes": 696,
       "degree": 3,
-      "x": -0.036522,
-      "y": -0.999333,
+      "x": -0.104528,
+      "y": -0.994522,
       "size": 8
     },
     {
@@ -611,8 +623,8 @@
       "githubRefs": [],
       "bytes": 645,
       "degree": 3,
-      "x": 0.109371,
-      "y": -0.994001,
+      "x": 0.034899,
+      "y": -0.999391,
       "size": 8
     },
     {
@@ -623,8 +635,8 @@
       "githubRefs": [],
       "bytes": 541,
       "degree": 3,
-      "x": 0.252933,
-      "y": -0.967484,
+      "x": 0.173648,
+      "y": -0.984808,
       "size": 8
     },
     {
@@ -635,8 +647,8 @@
       "githubRefs": [],
       "bytes": 489,
       "degree": 3,
-      "x": 0.391105,
-      "y": -0.920346,
+      "x": 0.309017,
+      "y": -0.951057,
       "size": 8
     },
     {
@@ -647,8 +659,8 @@
       "githubRefs": [],
       "bytes": 738,
       "degree": 3,
-      "x": 0.52094,
-      "y": -0.853593,
+      "x": 0.438371,
+      "y": -0.898794,
       "size": 8
     },
     {
@@ -659,8 +671,20 @@
       "githubRefs": [],
       "bytes": 716,
       "degree": 3,
-      "x": 0.639673,
-      "y": -0.768647,
+      "x": 0.559193,
+      "y": -0.829038,
+      "size": 8
+    },
+    {
+      "id": "wiki/plans/2026-12-19-offer-only-a-complete-authorized-task-list-a0b12de9e7.md",
+      "label": "Offer only a complete authorized task list",
+      "type": "plan",
+      "aliases": [],
+      "githubRefs": [],
+      "bytes": 738,
+      "degree": 3,
+      "x": 0.669131,
+      "y": -0.743145,
       "size": 8
     },
     {
@@ -671,8 +695,8 @@
       "githubRefs": [],
       "bytes": 990,
       "degree": 3,
-      "x": 0.744772,
-      "y": -0.667319,
+      "x": 0.766044,
+      "y": -0.642788,
       "size": 8
     },
     {
@@ -683,8 +707,8 @@
       "githubRefs": [],
       "bytes": 816,
       "degree": 3,
-      "x": 0.833998,
-      "y": -0.551768,
+      "x": 0.848048,
+      "y": -0.529919,
       "size": 8
     },
     {
@@ -695,8 +719,8 @@
       "githubRefs": [],
       "bytes": 879,
       "degree": 3,
-      "x": 0.905448,
-      "y": -0.424457,
+      "x": 0.913545,
+      "y": -0.406737,
       "size": 8
     },
     {
@@ -705,10 +729,10 @@
       "type": "index",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 4230,
-      "degree": 15,
-      "x": 0.957601,
-      "y": -0.288099,
+      "bytes": 4579,
+      "degree": 16,
+      "x": 0.961262,
+      "y": -0.275637,
       "size": 12
     },
     {
@@ -717,10 +741,10 @@
       "type": "topic",
       "aliases": [],
       "githubRefs": [],
-      "bytes": 2575,
-      "degree": 41,
-      "x": 0.989343,
-      "y": -0.145601,
+      "bytes": 2758,
+      "degree": 44,
+      "x": 0.990268,
+      "y": -0.139173,
       "size": 8
     }
   ],
@@ -866,6 +890,13 @@
       "relation": "topic"
     },
     {
+      "id": "5865b7e2e9671a1e",
+      "source": "wiki/plans/2026-12-19-offer-only-a-complete-authorized-task-list-a0b12de9e7.md",
+      "target": "wiki/topics/private-memory.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
       "id": "591bc546cd7f4529",
       "source": "wiki/plans/2026-12-19-protect-existing-stores-before-handoff-changes-c0081d7648.md",
       "target": "wiki/topics/private-memory.md",
@@ -934,6 +965,13 @@
       "target": "wiki/topics/private-memory.md",
       "type": "topic",
       "relation": "topic"
+    },
+    {
+      "id": "7219d7a924db7166",
+      "source": "wiki/journal/2026-12-19-authorized-titles.md",
+      "target": "wiki/plans/2026-12-19-offer-only-a-complete-authorized-task-list-a0b12de9e7.md",
+      "type": "plan",
+      "relation": "plan"
     },
     {
       "id": "7578a762308c1ba6",
@@ -1055,6 +1093,13 @@
       "relation": "topic"
     },
     {
+      "id": "accaeb3edc73c030",
+      "source": "wiki/journal/2026-12-19-authorized-titles.md",
+      "target": "wiki/topics/private-memory.md",
+      "type": "topic",
+      "relation": "topic"
+    },
+    {
       "id": "ad2c27e609c642d2",
       "source": "wiki/topics/private-memory.md",
       "target": "wiki/journal/2026-12-13-project-explorer.md",
@@ -1088,6 +1133,13 @@
       "target": "wiki/topics/private-memory.md",
       "type": "topic",
       "relation": "topic"
+    },
+    {
+      "id": "b74630c1e83ce473",
+      "source": "wiki/topics/private-memory.md",
+      "target": "wiki/journal/2026-12-19-authorized-titles.md",
+      "type": "link",
+      "relation": "link"
     },
     {
       "id": "b836dbea1b4738a9",
@@ -1144,6 +1196,13 @@
       "target": "wiki/topics/private-memory.md",
       "type": "topic",
       "relation": "topic"
+    },
+    {
+      "id": "e1a00146f3531365",
+      "source": "wiki/plans/INDEX.md",
+      "target": "wiki/plans/2026-12-19-offer-only-a-complete-authorized-task-list-a0b12de9e7.md",
+      "type": "link",
+      "relation": "link"
     },
     {
       "id": "e56d58329e2a8982",

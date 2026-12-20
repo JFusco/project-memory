@@ -31,8 +31,8 @@ export function ensureSkipCounts(db: DatabaseSync) {
   );
 }
 
-// Version two was used by an incompatible experimental format. Only a
-// deliberate current-handoff save may introduce this layout.
+// Version two was used by an incompatible experimental format. Only an explicit
+// handoff save or opt-in may introduce this layout.
 export function initializeSelection(db: DatabaseSync) {
   db.exec(`CREATE TABLE handoff_selection(
     tree TEXT NOT NULL, task TEXT NOT NULL, checkpoint TEXT,
