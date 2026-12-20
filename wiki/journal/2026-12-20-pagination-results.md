@@ -1,6 +1,8 @@
 ---
 topics: [evidence]
 plans: [2026-12-20-report-phase-6a-matched-results-b000d37f3f.md]
+issue: 'https://github.com/jfusco/project-memory/issues/178'
+issues: ['https://github.com/jfusco/project-memory/issues/178']
 ---
 
 # Compare supplied guidance on synthetic imports
