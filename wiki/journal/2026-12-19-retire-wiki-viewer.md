@@ -1,7 +1,8 @@
 ---
 topics: [wiki-navigation]
-pr: pending
-issue: https://github.com/JFusco/project-memory/issues/106
+pr: 'https://github.com/jfusco/project-memory/pull/111'
+issue: 'https://github.com/jfusco/project-memory/issues/106'
+issues: ['https://github.com/jfusco/project-memory/issues/106']
 ---
 # Retire the wiki viewer
 
