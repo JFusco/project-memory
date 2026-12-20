@@ -2,6 +2,8 @@ import { once } from "node:events";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { TestContext } from "node:test";
+import { consultation } from "../../../server/agents/consultation.ts";
+import type { Totals } from "../../../server/lessons/evaluation/totals.ts";
 import { connect } from "../../../server/agents/connection.ts";
 import { setLearning } from "../../../server/projects/learning.ts";
 import type { LessonHost } from "../../../server/sessions/learning.ts";
@@ -14,7 +16,7 @@ export const host: LessonHost = { version: 1, rules: () => [rule] };
 export function lab(t: TestContext, p = setup(t)) {
   const opt = (enabled = true) =>
     p.store((s) => setLearning(s, p.repo.project, enabled));
-  function open(agent = "codex", support?: LessonHost) {
+  function open(agent = "codex", support?: LessonHost, counts?: Totals) {
     const peer = spawn(process.execPath, ["-e", "process.stdin.resume()"], {
       env: {},
       cwd: p.repo.root,
@@ -35,8 +37,10 @@ export function lab(t: TestContext, p = setup(t)) {
       mode: "interactive",
     };
     const link = connect(p.home, p.repo, peer, () => proof, undefined, support);
+    const pilot = counts && consultation(link, peer, counts);
+    const send = pilot?.request ?? link.request.bind(link, peer);
     const request = (method: string, params: Record<string, unknown> = {}) => {
-      const response = link.request(peer, { method, id: 1, params });
+      const response = send({ method, id: 1, params });
       if (!response || !("result" in response)) throw Error("Rejected");
       return response.result;
     };
@@ -64,7 +68,16 @@ export function lab(t: TestContext, p = setup(t)) {
         verification: example.reportedCheck,
       });
     const observe = link.observe.bind(link, peer);
-    return { call, request, tools, fresh, save, proof, observe };
+    return {
+      call,
+      request,
+      tools,
+      fresh,
+      save,
+      proof,
+      observe,
+      finish: pilot?.finish,
+    };
   }
   return { p, opt, open };
 }

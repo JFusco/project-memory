@@ -16,7 +16,8 @@ function hasCredentialAssignment(value: string) {
   return false;
 }
 
-export function clean(value: unknown, max = 500) {
+export const textLimit = 500;
+export function clean(value: unknown, max = textLimit) {
   if (typeof value !== "string" || !value.trim() || value.length > max)
     throw Error("Rejected input");
   const normalized = value.normalize("NFKC");

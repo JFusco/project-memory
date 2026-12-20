@@ -1,6 +1,6 @@
-# First-message instruction for disposable projects
+# First-message instruction for verified chats
 
-This is the shared instruction for a future approved connection. It carries no permissions. Keep real clients and projects disconnected until the host can prove the [private connection requirements](task-discovery.md) and live testing is authorized. The existing manual setup and activity capture cannot establish automatic access.
+The [project instructions](../../AGENTS.md) use the shared block below for verified chats that offer task tools. A meaningful design decision qualifies for a save even without file edits. The block carries no permissions. Keep real clients and projects disconnected until the host can prove the [private connection requirements](task-discovery.md) and live testing is authorized. The existing manual setup and activity capture cannot establish automatic access.
 
 ## Reusable block
 
