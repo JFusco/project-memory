@@ -67,3 +67,5 @@ The [dependency rules](../journal/2026-12-20-core-boundaries.md) keep project fa
 [Selected task lookup](../journal/2026-12-20-viewer-task-lookup.md) checks the stored checkout identity before serving current records.
 
 [Baseline note consumers](../journal/2026-12-20-baseline-aliases.md) use the same validation and approved section list.
+
+[Claim controls](../journal/2026-12-20-claim-controls.md) distinguish scope refusals from a failed test setup.
