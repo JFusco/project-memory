@@ -8,3 +8,13 @@ export function automaticRecipient(agent: string) {
     "grok-build",
   ].includes(agent);
 }
+
+// Routing labels cannot identify a fixed recipient. Other values still
+// need independent launcher verification and an exact project grant.
+export function unresolvedDesktopSelection(agent: string, value: string) {
+  return (
+    (agent === "cursor" || agent === "grok-build") &&
+    (typeof value !== "string" ||
+      /^(auto|auto-smart|router|default|unknown)$/i.test(value.trim()))
+  );
+}

@@ -41,3 +41,5 @@ The [chat availability signal](../journal/2026-12-19-chat-availability.md) point
 ### Desktop discovery callbacks
 
 Keep the shared desktop endpoint free of private data. The [internal callback](../../docs/agents.md#desktop-title-replies) can replace one incomplete response with authorized titles only after independent verification. A missing callback, an unknown recipient or a shared private channel leaves discovery off. Selection and saving remain separate.
+
+The [desktop routing rule](../journal/2026-12-19-desktop-routing-labels.md) refuses automatic model selectors as fixed recipients. A fixed label still requires independent proof of the actual provider. Revoke unresolved grants before rolling back the rule.

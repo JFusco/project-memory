@@ -118,3 +118,35 @@ test("expired, unverified, or changed callbacks cannot supply titles", (t) => {
     assert.equal(reads, failure === "revoked" ? 1 : 0, failure);
   }
 });
+
+test("desktop routing labels cannot reach title discovery in either field", (t) => {
+  const { repo } = setup(t);
+  for (const agent of ["cursor", "grok-build"]) {
+    for (const label of [
+      "auto-smart",
+      "Auto-Smart",
+      "ROUTER",
+      "default",
+      "Auto",
+      "unknown",
+    ]) {
+      for (const [provider, model] of [
+        [label, "fixed"],
+        ["fixture", " " + label + " "],
+        ["fixture", label],
+      ]) {
+        const scope = connection(chat(repo, agent, "selected", provider));
+        const reply = desktopTitles(scope, () =>
+          assert.fail("unresolved recipient reached discovery"),
+        );
+        for (const p of sequence(repo.root)) {
+          const event = { ...p.event, model_id: model };
+          assert.equal(
+            reply(event, () => ({ ...p, event, model })),
+            undefined,
+          );
+        }
+      }
+    }
+  }
+});
