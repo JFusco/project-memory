@@ -8,7 +8,6 @@ export const sections = [
   "boundaries",
   "state",
 ] as const;
-export type Section = (typeof sections)[number];
 export function section(value: unknown) {
   const key = sections.find((s) => s === value);
   if (!key) throw Error("Unknown baseline section");
@@ -33,4 +32,3 @@ export function note(input: unknown) {
     throw Error("Expected a short factual note");
   return { section: section(row.section), source, text };
 }
-export type Note = ReturnType<typeof note>;
