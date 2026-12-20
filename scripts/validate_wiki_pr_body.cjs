@@ -2,6 +2,7 @@
 
 const { execFileSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
+const { wikiFiles } = require("./wiki/merge-wiki-sync.cjs");
 
 const counts = "Processed (\\d+) merged PRs: (\\d+) changed, (\\d+) unchanged, 0 errors\\.";
 const maintenanceBodies = new Map([
@@ -36,8 +37,7 @@ function hasCanonicalWikiBody(event, changedPaths) {
   const head = pull.head.sha;
   if (!/^[0-9a-f]{40}$/.test(base) || !/^[0-9a-f]{40}$/.test(head)) return false;
   const files = changedPaths(base, head);
-  return files.length > 0 && files.every(file => file === "scripts/wiki/graph/data/graph.json"
-    || /^wiki\/.+\.md$/.test(file));
+  return wikiFiles(files.map(filename => ({ filename })));
 }
 
 function listChangedPaths(base, head) {
