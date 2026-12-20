@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-separate-codex-desktop-and-cli-approvals-f393abb42f.md]
+issue: 'https://github.com/jfusco/project-memory/issues/91'
+issues: ['https://github.com/jfusco/project-memory/issues/91']
 ---
 
 # Separate Codex Desktop and CLI approvals
