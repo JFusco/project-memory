@@ -1,7 +1,9 @@
+import { resume } from "../handoffs/resume.ts";
+import { save } from "../handoffs/save.ts";
 import { baselineContext } from "../baseline/context.ts";
 import type { Identity } from "../projects/identity.ts";
 import type { Store } from "../store/access.ts";
-import { session } from "./bind.ts";
+import { session, type Session } from "./bind.ts";
 import { history, preview } from "../retrieval/history.ts";
 import { claim } from "../handoffs/claim.ts";
 import { checkpoint } from "../decisions/checkpoint.ts";
@@ -48,4 +50,26 @@ export function operate(
     default:
       throw Error("Unknown operation");
   }
+}
+
+// A separate entry point keeps these actions out of legacy key-based calls.
+export function operateManual(
+  s: Store,
+  repo: Identity,
+  owner: Session,
+  action: string,
+  input: Record<string, unknown>,
+  observed?: number,
+) {
+  const user = session(s, repo, owner.id);
+  if (
+    user.agent !== "manual" ||
+    user.native !== owner.native ||
+    user.task !== owner.task
+  )
+    throw Error();
+  if (action === "resume") return resume(s, repo, owner.id);
+  if (action === "save" && observed !== undefined)
+    return save(s, repo, owner.id, observed, input);
+  throw Error();
 }

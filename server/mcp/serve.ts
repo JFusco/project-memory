@@ -4,11 +4,13 @@ import { fields } from "../privacy/filter.ts";
 export function respond(
   message: Record<string, unknown>,
   call: (name: string, input: Record<string, unknown>) => unknown,
-  restricted = false,
+  restricted: boolean | typeof tools = false,
 ) {
-  const available = restricted
-    ? tools.filter((t) => t.name === "baseline")
-    : tools;
+  const available = Array.isArray(restricted)
+    ? restricted
+    : restricted
+      ? tools.filter((t) => t.name === "baseline")
+      : tools;
   const { id, method } = message;
   if (id === undefined) return;
   const base = { jsonrpc: "2.0", id };
@@ -19,7 +21,8 @@ export function respond(
       const v = String(params.protocolVersion);
       let instructions: unknown;
       try {
-        instructions = call("baseline", {});
+        if (available.some((t) => t.name === "baseline"))
+          instructions = call("baseline", {});
       } catch {
         /* No valid active binding or available baseline. */
       }
@@ -62,7 +65,7 @@ export function respond(
 }
 export async function serve(
   call: Parameters<typeof respond>[1],
-  restricted = false,
+  restricted: boolean | typeof tools = false,
 ) {
   for await (const line of createInterface({ input: process.stdin })) {
     try {

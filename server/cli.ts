@@ -1,3 +1,4 @@
+import { manual } from "./agents/manual.ts";
 import { approve, clear } from "./baseline/approve.ts";
 import { readBaseline } from "./baseline/read.ts";
 import { terminal, terminalBaseline } from "./agents/grok/terminal.ts";
@@ -31,6 +32,15 @@ async function read() {
   return JSON.parse(text || "{}");
 }
 async function run() {
+  if (action === "handoff" || action === "handoff-mcp") {
+    if (
+      key !== "--isolated" ||
+      process.argv.length !== 4 ||
+      !process.env.PROJECT_MEMORY_HOME
+    )
+      throw Error();
+    return manual(home, cwd, action === "handoff-mcp");
+  }
   if (action === "trial") return trial(await read());
   if (action === "viewer") {
     await serveViewer(home);
