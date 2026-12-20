@@ -2,6 +2,8 @@
 date: 2026-12-20
 topics: [private-memory]
 plans: [2026-12-20-protect-the-core-dependency-boundary-d7e64c94ec.md]
+issue: 'https://github.com/jfusco/project-memory/issues/141'
+issues: ['https://github.com/jfusco/project-memory/issues/141']
 ---
 # Protect the core dependency boundary
 
