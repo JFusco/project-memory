@@ -1,3 +1,7 @@
+import { permission } from "../projects/grants.ts";
+import { authorize, offer } from "../sessions/offer.ts";
+import { respond } from "../mcp/serve.ts";
+import { discoveryTools } from "../mcp/tools.ts";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { identity, type Identity } from "../projects/identity.ts";
 import { access } from "../store/access.ts";
@@ -72,9 +76,10 @@ export function connect(
     )
       throw Error("Connection unavailable");
   }
-  access(home, scope.project, (s) => {
+  const stamp = access(home, scope.project, (s) => {
     check();
     reserve(s, scope, old?.scope);
+    return permission(s, scope);
   });
   owners.set(peer, { home, scope });
 
@@ -93,7 +98,33 @@ export function connect(
       // approved replacement with evidence of this exit may retire it.
     }
   });
+  let pending: ReturnType<typeof offer> | undefined;
+  function verifySource(source: Peer) {
+    if (source !== peer || closed) throw Error("Connection unavailable");
+    try {
+      check();
+    } catch (error) {
+      disconnect();
+      throw error;
+    }
+  }
   return Object.freeze({
+    request(source: Peer, message: Record<string, unknown>) {
+      verifySource(source);
+      access(home, scope.project, (s) => authorize(s, scope, stamp));
+      return respond(
+        message,
+        (name) => {
+          if (name !== "list_tasks" || pending) throw Error();
+          pending = access(home, scope.project, (s) => {
+            verifySource(source);
+            return offer(s, scope, stamp);
+          });
+          return pending.view;
+        },
+        discoveryTools,
+      );
+    },
     verify(source: Peer) {
       if (source !== peer || closed) throw Error("Connection unavailable");
       try {

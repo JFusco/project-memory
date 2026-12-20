@@ -1,0 +1,21 @@
+import type { DatabaseSync } from "node:sqlite";
+import { initializeSelection } from "./schema.ts";
+
+export function hasDiscoveryLayout(db: DatabaseSync) {
+  return db.prepare("PRAGMA user_version").get()?.user_version === 4;
+}
+
+// Only an explicit grant may extend the local format. No change on startup.
+export function initializeDiscovery(db: DatabaseSync) {
+  if (hasDiscoveryLayout(db)) return;
+  if (db.prepare("PRAGMA user_version").get()?.user_version === 1)
+    initializeSelection(db);
+  db.exec(`CREATE TABLE handoff_grants(
+    tree TEXT NOT NULL, root TEXT NOT NULL, agent TEXT NOT NULL,
+    provider TEXT NOT NULL, stamp TEXT NOT NULL,
+    PRIMARY KEY(tree,root,agent,provider)) STRICT;
+    CREATE TABLE handoff_titles(
+    tree TEXT NOT NULL, task TEXT NOT NULL, title TEXT NOT NULL,
+    PRIMARY KEY(tree,task)) STRICT;
+    PRAGMA user_version=4;`);
+}

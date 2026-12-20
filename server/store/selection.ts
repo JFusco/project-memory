@@ -5,7 +5,8 @@ import type { Scope } from "../sessions/bind.ts";
 export type Selection = { checkpoint: string | null; version: number };
 
 function extended(db: DatabaseSync) {
-  return db.prepare("PRAGMA user_version").get()?.user_version === 3;
+  const version = db.prepare("PRAGMA user_version").get()?.user_version;
+  return version === 3 || version === 4;
 }
 
 export function selection(db: DatabaseSync, scope: Scope): Selection {

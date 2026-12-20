@@ -1,3 +1,4 @@
+import { clearGrants } from "./grants.ts";
 import { access, policy, type Store } from "../store/access.ts";
 import type { Identity } from "./identity.ts";
 import { clean } from "../privacy/filter.ts";
@@ -19,6 +20,7 @@ export function configure(home: string, repo: Identity, events = false) {
   );
 }
 export function disable(s: Store) {
+  clearGrants(s);
   s.db.exec(
     "UPDATE project SET enabled=0,events=0; UPDATE sessions SET active=0",
   );
