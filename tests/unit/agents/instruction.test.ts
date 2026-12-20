@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fixture } from "../../fixture.ts";
 
-const text = readFileSync("docs/first-message.md", "utf8");
+const text = readFileSync("wiki/topics/first-message.md", "utf8");
 const start = "<!-- project-memory:start -->";
 const end = "<!-- project-memory:end -->";
 const block = text.slice(

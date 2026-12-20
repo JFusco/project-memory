@@ -25,7 +25,7 @@ The service checks live scope inside the transaction and once more before return
 
 ## Ask me at the local operator boundary
 
-A trusted local interface can use [one operator session](../server/sessions/operator.ts) in an enabled, isolated checkout. Opening requires local consent before the title list. The list expires after two minutes. A selection binds one existing task before reading it, or starts fresh without reading any earlier handoff. A missing or ambiguous choice stops the session.
+A trusted local interface can use [one operator session](../../server/sessions/operator.ts) in an enabled, isolated checkout. Opening requires local consent before the title list. The list expires after two minutes. A selection binds one existing task before reading it, or starts fresh without reading any earlier handoff. A missing or ambiguous choice stops the session.
 
 The operator may close after reading. For an update, show the selected title and the complete filtered replacement, including any failed attempt, decision, evidence, reported verification and next step. A replacement keeps only the fields shown. Obtain a separate confirmation. Recheck the checkout, revision, active session and current task version. A failed or uncertain save requires a fresh review. No dialog holds a store transaction open.
 

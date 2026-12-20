@@ -4,7 +4,7 @@ On a Mac with local project hooks installed, start a normal interactive chat. Th
 
 Prompt summaries contain recognized topic words. Tool records retain the tool name only. A stop event marks the end of a turn. Some prompts and tools yield no summary. The viewer groups these records by worktree and conversation under `auto-<agent>-<short hash>`. The suffix comes from the worktree, host and conversation identity. Events expire after 30 days on the next successful access.
 
-Use [an explicit task binding](agents.md#connect-a-single-interactive-session) to save decisions, share a named task or resume a checkpoint through MCP. Automatic capture grants no MCP access, never claims work, and yields to an explicit binding. An explicit binding, even after closure, keeps that native conversation out of automatic capture. Use a fresh conversation to return to automatic capture.
+Use [an explicit task binding](client-setup.md#connect-a-single-interactive-session) to save decisions, share a named task or resume a checkpoint through MCP. Automatic capture grants no MCP access, never claims work, and yields to an explicit binding. An explicit binding, even after closure, keeps that native conversation out of automatic capture. Use a fresh conversation to return to automatic capture.
 
 ## Why events were skipped
 

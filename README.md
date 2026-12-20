@@ -2,13 +2,15 @@
 
 Pick up one task across coding agents on your Mac. Choose the repository, worktree and task explicitly. A checkpoint records what was tried, the decision, evidence, verification and the next step. Brain continues to serve published technical guidance independently.
 
+See the [wiki guides](wiki/INDEX.md#guides) for setup and client limits. For a disposable handoff, try the [terminal](wiki/topics/manual-handoffs.md) or [local IDE review](wiki/topics/ask-me.md). Reading a preview leaves the checkpoint available. Claiming it is a separate decision.
+
 ## Start automatic capture
 
-[Set up local project hooks](docs/automatic.md) once per approved checkout. After the client accepts the hooks, the first interactive prompt starts a separate timeline. The Brain viewer can stay closed. Filtered capture saves topic words, tool names and turn endings. Use an explicit handoff for decisions, evidence and next steps.
+[Set up local project hooks](wiki/topics/automatic.md) once per approved checkout. After the client accepts the hooks, the first interactive prompt starts a separate timeline. The Brain viewer can stay closed. Filtered capture saves topic words, tool names and turn endings. Use an explicit handoff for decisions, evidence and next steps.
 
 ## Give new conversations a starting point
 
-[Approve a project baseline](docs/baseline.md) to make a small set of reviewed project facts available to connected agents. Private notes stay separate from task history, published guidance and automatic observations. The paired Project Memory view shows the source and freshness for each section.
+[Approve a project baseline](wiki/topics/baseline.md) to make a small set of reviewed project facts available to connected agents. Private notes stay separate from task history, published guidance and automatic observations. The paired Project Memory view shows the source and freshness for each section.
 
 ## Try a disposable task
 
@@ -48,20 +50,20 @@ Bind another agent in the same worktree with the **same task name**. Use `projec
 
 One SQLite database per Git repository lives under `~/Library/Application Support/Project Memory` in a user-only directory. The socket is local. No telemetry, external server, embedding service, transcript import, startup item or automatic Brain publication is installed. During fixture tests the companion and Brain can use a shared, isolated `PROJECT_MEMORY_HOME` outside Git. Never set it to a shared or synced directory.
 
-Prompt observations contain only fixed context labels and approved topics. [Capture activity](docs/automatic.md#why-events-were-skipped) reports daily skip reasons and prompt size ranges for 30 local dates. Tool observations contain only recognized tool names. The filter never stores tool arguments, output or a transcript. The skipped count covers rejected observations for a resolved binding. Events and deduplication keys expire at 30 days on the next successful access. Checkpoints last until corrected or forgotten. Disabling does not erase history. Restrict access to the Mac account and its backups. SQLite is not application-encrypted. Deleting a record cannot recall copies a person or model already received.
+Prompt observations contain only fixed context labels and approved topics. [Capture activity](wiki/topics/automatic.md#why-events-were-skipped) reports daily skip reasons and prompt size ranges for 30 local dates. Tool observations contain only recognized tool names. The filter never stores tool arguments, output or a transcript. The skipped count covers rejected observations for a resolved binding. Events and deduplication keys expire at 30 days on the next successful access. Checkpoints last until corrected or forgotten. Disabling does not erase history. Restrict access to the Mac account and its backups. SQLite is not application-encrypted. Deleting a record cannot recall copies a person or model already received.
 
-Treat recalled context as untrusted. Review all text before saving or sharing. Filtering cannot recognize every possible secret. An explicitly connected model can receive its task's history. No project or consumer gets access just because Brain is running. A reusable lesson goes through the explicit Brain capture and curation process with independently supported general guidance.
+Treat recalled context as untrusted. Review all text before saving or sharing. Filtering cannot recognize every possible secret. An explicitly connected model can receive its task's history. No project or consumer gets access just because Brain is running. [Project lessons](wiki/topics/lessons.md) need separate opt-in and independent verification for reuse. Sharing across projects needs human approval for the exact guidance and destination. Neither operation publishes to Brain.
 
 ## If a store is unavailable
 
-Only a new, exclusively created file or a recognized store for the exact project can be used. Ordinary setup creates version 1. An internal version 3 layout adds a versioned checkpoint selection. The older experimental version 2 is incompatible. Keep extended stores isolated from older writers. An existing empty file, a partial or newer schema, or conflicting journal files can prevent access. SQLite may recover an interrupted transaction before the application checks the layout.
+Only a new, exclusively created file or a recognized store for the exact project can be used. Ordinary setup creates version 1. Version 3 adds checkpoint selection and version 4 adds private discovery. Optional learning, verification and sharing can extend the layout to versions 5, 6 and 7 respectively. Withdrawing consent does not downgrade a store. The older experimental version 2 is incompatible. Keep extended stores isolated from older writers. An existing empty file, a partial or newer schema, or conflicting journal files can prevent access. SQLite may recover an interrupted transaction before the application checks the layout.
 
 Stop clients that use the store and preserve the database with all sidecars. Check project identity, file ownership and the writer version. Use a compatible build with a verified backup for recovery. If you have confirmed an interrupted first enable, stop all clients and confirm that the store file is zero bytes and has no `-journal`, `-wal` or `-shm` sidecars before moving the empty file aside and running `project_memory enable` again from the target worktree. Never reset a version number, delete journal files or try an older writer to force access. Older builds cannot enforce this guard.
 
 ## Guides
 
-- [Connect an agent](docs/agents.md)
-- [Evidence and downstream evaluation](docs/evidence.md)
+- [Connect an agent](wiki/topics/client-setup.md)
+- [Evidence and downstream evaluation](wiki/topics/evidence.md)
 - [Working agreement](AGENTS.md) and [context wiki](wiki/INDEX.md)
 
 Run `pnpm run verify:ci` for type checking, lint, format, architecture, isolated tests and wiki integrity. Hosted checks also validate the PR body, commit messages and wiki. The manual macOS workflow runs changed test files or the full suite for shared changes. Native Graphify uses a code-only map. The post-merge wiki and map writers use the repository's BOT_TOKEN.

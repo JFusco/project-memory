@@ -6,7 +6,7 @@ plans: [2026-12-13-verify-the-grok-terminal-launcher-9c805e977d.md]
 ---
 # Verify the Grok terminal launcher
 
-The native chat starts its [baseline tool](../../docs/baseline.md) through a local runtime and a shell. Direct tool discovery succeeded while an interactive read failed. Only the observed chain and existing direct launch can reach the terminal eligibility checks.
+The native chat starts its [baseline tool](../topics/baseline.md) through a local runtime and a shell. Direct tool discovery succeeded while an interactive read failed. Only the observed chain and existing direct launch can reach the terminal eligibility checks.
 
 [Launcher tests](../../tests/unit/agents/launcher.test.ts) check the terminal identity and reject unknown wrappers or headless callers. A tool invocation may need a client approval.
 

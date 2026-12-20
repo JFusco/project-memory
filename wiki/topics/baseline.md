@@ -4,7 +4,7 @@ A baseline is optional. The selected checkout of an enabled repository owns at m
 
 ## Approve or refresh a section
 
-Use the [CLI](../README.md#try-a-disposable-task) from the exact checkout. Inspect a committed document at a specific revision first. Consider durable choices, alternatives the project rejected and why, boundaries with adjacent systems, and current capabilities. Check recent merged changes against the document. Omit unsupported claims. Use plain text up to 300 characters. The six section keys are `architecture`, `decisions`, `avoided`, `conventions`, `boundaries` and `state`.
+Use the [CLI](../../README.md#try-a-disposable-task) from the exact checkout. Inspect a committed document at a specific revision first. Consider durable choices, alternatives the project rejected and why, boundaries with adjacent systems, and current capabilities. Check recent merged changes against the document. Omit unsupported claims. Use plain text up to 300 characters. The six section keys are `architecture`, `decisions`, `avoided`, `conventions`, `boundaries` and `state`.
 
 ```sh
 reviewed="$(git rev-parse HEAD)"

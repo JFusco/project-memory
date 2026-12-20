@@ -10,4 +10,4 @@ issues: ['https://github.com/jfusco/project-memory/issues/4']
 
 The [capture tests](../../tests/unit/agents/automatic.test.ts) cover filtering, isolation, host signals and opt-out. Disposable interactive sessions produced prompt, file-read and turn-end records in Codex CLI, Claude Code, Grok terminal, the Cursor editor and Grok Build Agents Window. The desktop windows send different host signals through the same hook file. The second window required recognizing the local Agents Window layout.
 
-See [private task memory](../topics/private-memory.md) and [setup and limits](../../docs/automatic.md).
+See [private task memory](../topics/private-memory.md) and [setup and limits](../topics/automatic.md).
