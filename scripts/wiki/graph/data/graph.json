@@ -358,8 +358,15 @@
       "label": "Signal Project Memory availability at initialization",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 609,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 85,
+          "url": "https://github.com/jfusco/project-memory/issues/85"
+        }
+      ],
+      "bytes": 732,
       "degree": 3,
       "x": -0.532032,
       "y": 0.846724,
