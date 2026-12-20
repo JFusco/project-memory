@@ -472,8 +472,15 @@
       "label": "Explain the new-work choice to the agent",
       "type": "journal",
       "aliases": [],
-      "githubRefs": [],
-      "bytes": 564,
+      "githubRefs": [
+        {
+          "repository": "jfusco/project-memory",
+          "kind": "issue",
+          "number": 80,
+          "url": "https://github.com/jfusco/project-memory/issues/80"
+        }
+      ],
+      "bytes": 687,
       "degree": 3,
       "x": -0.984231,
       "y": 0.17689,

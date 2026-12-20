@@ -1,6 +1,8 @@
 ---
 topics: [private-memory]
 plans: [2026-12-19-clarify-how-to-start-separate-work-6bc1cb2d82.md]
+issue: 'https://github.com/jfusco/project-memory/issues/80'
+issues: ['https://github.com/jfusco/project-memory/issues/80']
 ---
 
 # Explain the new-work choice to the agent
