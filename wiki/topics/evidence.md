@@ -20,6 +20,8 @@ At least 20 matched cases per workflow, three owner-confirmed gains and at least
 
 ## Measuring a recalled lesson
 
+The [Phase 6A.1 follow-up](lesson-experiments.md) separates voluntary consultation from supplied guidance. Count a relevant return followed by a verified answer even if the agent also checks another source. Preserve which sources were available and whether the agent had an explicit reminder.
+
 The [pagination protocol](../plans/2026-12-20-phase-6a-pagination-experiment-design-abb0a4112f.md) compares a recalled lesson with silence, neutral text and a standing instruction. The [fixture](../../tests/experiments/pagination/trial.ts) records which source checks actually passed before submission. The [grader](../../tests/experiments/pagination/grade.ts) compares the answer with an independent manifest. Correctness and observed validation are separate. An agent may already know the method.
 
 Run `node --test tests/unit/experiments/pagination.test.ts` for the offline controls. For an authorized disposable comparison, call `recall(t)` once in a synthetic test context and use `schedule(61220)`. For each assignment, pass the output of `offer` to a fresh client and expose only the [three instruments](../../tests/experiments/pagination/instruments.ts) over local stdio. Bind the fixture by case ID without sending the condition to the grader. Keep only aggregates. No live launcher runs in the test suite.
