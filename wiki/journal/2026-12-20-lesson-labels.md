@@ -1,6 +1,8 @@
 ---
 topics: [lessons]
 plans: [2026-12-21-use-consistent-lesson-labels-4774330239.md]
+issue: 'https://github.com/jfusco/project-memory/issues/208'
+issues: ['https://github.com/jfusco/project-memory/issues/208']
 ---
 
 # Choose consistent labels when saving and looking up a lesson
