@@ -7,6 +7,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   private let contents: URL
   private let choose: (String) -> URL?
   private var selection = Selection()
+  private var timeline = Activity()
   private var generation = 0
   private var jobs = [String: Reader]()
 
@@ -16,6 +17,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   }
 
   func invalidate() {
+    timeline = Activity()
     generation += 1
     for job in jobs.values { job.cancel() }
     jobs.removeAll()
@@ -83,10 +85,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       request["entries"] = entries
       request["index"] = i
       request["stamp"] = stamp
-    default: throw Refusal.invalid
+    default: request = try timeline.request(action, input, stamp: selection.stamps[key])
     }
 
     guard let checkout = selection.checkout, checkout.current else { return changed() }
+    if selection.nonlocalSource(key) { return ["state": "local-only"] }
     guard let source = selection.source(key) else { return ["state": "unavailable"] }
     request["checkout"] = checkout.path
     request["source"] = source
@@ -99,13 +102,21 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     guard token == generation, jobs[action] === reader else { throw Refusal.invalid }
     jobs[action] = nil
     guard checkout.current else { return changed() }
-    guard selection.source(key) == source, let reply = try? Reply(raw, action: action)
+    guard !selection.nonlocalSource(key), selection.source(key) == source,
+      let reply = try? Reply(raw, action: action)
     else { return ["state": "unavailable"] }
     guard let data = reply.data else {
       if reply.state == "checkout-changed" { return changed() }
       return ["state": reply.state ?? "unavailable"]
     }
     guard selection.bind(data, key: key) else { return changed() }
+    if action == "records", let page = data["value"] as? Object {
+      timeline.remember(page, request: request)
+    }
+    if action == "record" {
+      guard let row = data["value"] as? Object, row["id"] as? String == request["id"] as? String
+      else { throw Refusal.invalid }
+    }
     if action == "catalog" {
       guard (data["available"] as? Object)?["catalog"] as? Bool == true,
         let entries = data["value"] as? [Object]

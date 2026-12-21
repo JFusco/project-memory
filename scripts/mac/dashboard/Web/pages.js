@@ -26,6 +26,7 @@ const when = (value) =>
     }),
   );
 const reasons = {
+  "local-only": "Choose a folder on a local disk, outside cloud storage.",
   missing: "Choose a folder in Setup.",
   unsupported: "Not recorded by this store version",
   "needs-recovery":
@@ -142,7 +143,7 @@ function overview({ catalog, permissions, clientActivity }) {
     '<div class="split">' +
     panel(
       "Last activity",
-      link("Connections", "2"),
+      link("Activity", "5"),
       recent ||
         (observed
           ? row(
@@ -176,7 +177,7 @@ function setup() {
   return (
     heading(
       "Setup",
-      "Select existing folders. You can use either source on its own.",
+      "Choose private folders on a local disk. Avoid synced or shared folders.",
     ) +
     panel(
       "Project",

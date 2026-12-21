@@ -2,7 +2,7 @@
 
 Pick up one task across coding agents on your Mac. Choose the repository, worktree and task explicitly. A checkpoint records what was tried, the decision, evidence, verification and the next step. Brain continues to serve published technical guidance independently.
 
-The [Mac app](wiki/topics/architecture.md#read-data-for-the-mac-app) lets you inspect saved tasks, access and activity in a local window. See the [wiki guides](wiki/INDEX.md#guides) for setup and client limits. For a disposable handoff, try the [terminal](wiki/topics/manual-handoffs.md) or [local IDE review](wiki/topics/ask-me.md). Reading a preview leaves the checkpoint available. Claiming it is a separate decision.
+[Install Project Memory](wiki/topics/architecture.md#install-project-memory) to open saved tasks, client access and activity from Applications. The Mac app starts with no project selected. Opening it leaves recording settings unchanged. See the [wiki guides](wiki/INDEX.md#guides) for setup and client limits. For a disposable handoff, try the [terminal](wiki/topics/manual-handoffs.md) or [local IDE review](wiki/topics/ask-me.md). Reading a preview leaves the checkpoint available. Claiming it is a separate decision.
 
 ## Start automatic capture
 
@@ -48,7 +48,7 @@ Bind another agent in the same worktree with the **same task name**. Use `projec
 
 ## Data boundaries
 
-One SQLite database per Git repository lives under `~/Library/Application Support/Project Memory` in a user-only directory. The socket is local. No telemetry, external server, embedding service, transcript import, startup item or automatic Brain publication is installed. During fixture tests the companion and Brain can use a shared, isolated `PROJECT_MEMORY_HOME` outside Git. Never set it to a shared or synced directory.
+By default, each Git repository has a SQLite database under `~/Library/Application Support/Project Memory` in a user-only directory. Reviewed Desktop saves use a separate, explicitly chosen private folder outside Git. The socket is local. No telemetry, external server, embedding service, transcript import, startup item or automatic Brain publication is installed. During fixture tests the companion and Brain can use a shared, isolated `PROJECT_MEMORY_HOME` outside Git. Never set it to a shared or synced directory.
 
 Prompt observations contain only fixed context labels and approved topics. [Capture activity](wiki/topics/automatic.md#why-events-were-skipped) reports daily skip reasons and prompt size ranges for 30 local dates. Tool observations contain only recognized tool names. The filter never stores tool arguments, output or a transcript. The skipped count covers rejected observations for a resolved binding. Events and deduplication keys expire at 30 days on the next successful access. Checkpoints last until corrected or forgotten. Disabling does not erase history. Restrict access to the Mac account and its backups. SQLite is not application-encrypted. Deleting a record cannot recall copies a person or model already received.
 

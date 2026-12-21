@@ -1,3 +1,5 @@
+import { identity } from "../../server/projects/identity.ts";
+import { approve } from "../../server/baseline/approve.ts";
 import { fixture } from "../fixture.ts";
 import { configure } from "../../server/projects/configure.ts";
 import { setPermission } from "../../server/projects/grants.ts";
@@ -23,7 +25,14 @@ const f = fixture(
   false,
 );
 try {
-  const repo = f.init("Calendar"),
+  const project = f.init("Calendar");
+  writeFileSync(
+    join(project.root, "README.md"),
+    "Calendar dates use the local time zone.",
+  );
+  f.git("-C", project.root, "add", "README.md");
+  f.git("-C", project.root, "commit", "-qm", "docs");
+  const repo = identity(project.root),
     saved = join(f.root, "Saved"),
     activity = join(f.root, "Activity");
   configure(saved, repo, false);
@@ -90,6 +99,66 @@ try {
         }),
       );
   }
+  access(activity, repo.project, (s) =>
+    approve(s, repo, repo.revision, [
+      {
+        section: "conventions",
+        source: "README.md",
+        text: "Use the local time zone for calendar dates.",
+      },
+      {
+        section: "state",
+        source: "README.md",
+        text: "The first calendar release is in review.",
+      },
+    ]),
+  );
+  f.git(
+    "-C",
+    repo.root,
+    "worktree",
+    "add",
+    "--detach",
+    join(f.root, "Reminders"),
+  );
+  const sibling = identity(join(f.root, "Reminders"));
+  for (const [task, agent, count, topic] of [
+    ["layout", "claude", 4, "Check mobile layout"],
+    ["theme", "cursor", 3, "Review color contrast"],
+    ["navigation", "codex", 4, "Fix menu navigation"],
+    ["focus", "claude", 3, "Check keyboard focus"],
+    ["focus", "codex", 2, "Check keyboard focus"],
+  ]) {
+    const native = agent + "-" + task;
+    access(activity, repo.project, (s) => {
+      const session = bind(
+        s,
+        sibling,
+        task,
+        agent,
+        native,
+        "interactive",
+      ).session;
+      const send = (kind, eventId, values = {}) =>
+        operate(s, sibling, session, "observe", {
+          mode: "interactive",
+          agent,
+          native,
+          kind,
+          eventId,
+          ...values,
+        });
+      for (let i = 0; i < count; i++)
+        send("prompt", "prompt-" + i, { prompt: topic });
+      send("prompt", "empty", { prompt: "" });
+      send("tool", "tool", { tool: "Read" });
+      send("stop", "stop");
+      operate(s, sibling, session, "checkpoint", {
+        decision: "Keep the existing behavior.",
+        next: topic + " again.",
+      });
+    });
+  }
   writeFileSync(join(f.root, "purpose"), "Project Memory Mac window tests");
   const probe = join(f.root, "probe");
   execFileSync(
@@ -100,6 +169,7 @@ try {
       "-target",
       "arm64-apple-macosx15.0",
       ...[
+        "Activity",
         "Bridge",
         "Dashboard",
         "LocalAssets",
@@ -112,11 +182,11 @@ try {
       "-o",
       probe,
     ],
-    { timeout: 120000 },
+    { timeout: 360000 },
   );
   execFileSync(probe, [realpathSync(join(bundle, "Contents")), f.root, shots], {
     stdio: "inherit",
-    timeout: 120000,
+    timeout: 360000,
   });
   console.log("Synthetic window captures", shots);
 } finally {

@@ -75,6 +75,24 @@ The [window check](../../tests/mac/window.mjs) opens a test window and captures 
 
 Choose a project folder in **Setup**. For **Saved tasks**, choose the separate folder used for reviewed saves. For **Activity**, choose a folder, explicitly reuse the saved tasks folder or choose the default activity location. A count of recipients is saved permission for that client. The last recorded event can remain after access ends. Refresh after a save and choose the title again. If the project was replaced, choose it again. Opening the app never enrolls a project.
 
+### Install Project Memory
+
+Quit any running copy. From the same clean commit, use the build folder and manifest you just tested.
+
+```sh
+scripts/mac/install-dashboard.sh "$out/build"
+```
+
+In Finder, open **Applications → Project Memory**. In Alfred, search for **Project Memory** and check the path. If it is missing, check [Alfred’s search scope and indexing](https://www.alfredapp.com/help/troubleshooting/indexing/). Each launch starts with no project. The app contains its own launcher in `Contents/MacOS`, Node in `Contents/Helpers` and the engine and web files in `Contents/Resources`. Install only a build you trust. The ad hoc signature checks integrity locally. The app runs without App Sandbox.
+
+The [installer](../../scripts/mac/install-dashboard.sh) checks the manifest and signature. An update requires the previous signed copy to match the owner’s record in `~/Library/Application Support/local.projectmemory.dashboard/installation.json`. It stages the new copy inside Applications, then [exchanges the two copies](../../scripts/mac/DashboardExchange.swift) and verifies both before updating the record. If installation stops, keep the record and the printed staging folder. Check the paths, owner and signatures against the original manifests. If anything is unfamiliar, leave it in place. Resolve a running app or permission issue before retrying. To uninstall, quit and move only the verified installed app and matching record to the Trash. Keep all project data.
+
+### Inspect activity
+
+**Connections** shows access from Saved tasks and the last event from Activity. Check both folder labels. **Activity** counts events across the project. Choose a worktree, task or client to see its timeline. The map shows five tasks per page and the timeline shows up to 25 records. Filter by event type or search within the selection. Writes can change page boundaries. Refresh to start again. Daily counts include days with only skipped events. **Project facts** shows which approved facts are current for this checkout.
+
+The default activity location is `~/Library/Application Support/Project Memory/`. Use the existing private folder outside Git for reviewed saves. Keep both on a local disk outside sync folders. The [folder check](../../scripts/mac/dashboard/Native/Selection.swift) rejects remote volumes and items identified as iCloud content. It cannot identify all sync services. [SQLite relies on reliable file locking](https://www.sqlite.org/useovernet.html). Use a [consistent backup](https://www.sqlite.org/backup.html) and protect it like the original. Owner-only permissions on folders and databases do not encrypt the contents. [Application Support](https://developer.apple.com/documentation/foundation/using-the-file-system-effectively) contains persistent data. Never treat it as a cache.
+
 ## Review one saved handoff in Codex Desktop
 
 For one voluntary transfer, invoke [`$project-memory-resume`](../../skills/project-memory-resume/SKILL.md) in a fresh project chat. Compare the six digits with the Mac window. Cancel if they differ, the number is missing or you did not start the review. Verify the checkout, click **Show tasks**, select one title and click **Preview**. Read the full text, including warnings. **Saved** shows the local date, time and time zone. **Send once** shares that text and a comparison code with the requesting chat and its model. The code checks a later proposed save against the reviewed version and chat. It grants no access. Cancel keeps it local. The entire review expires two minutes after preparation.
