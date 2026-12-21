@@ -2,6 +2,7 @@
 topics: [client-setup, architecture]
 plans: [2026-12-21-test-a-grok-cli-connection-400129b1b5.md]
 issue: 'https://github.com/jfusco/project-memory/issues/281'
+issues: ['https://github.com/jfusco/project-memory/issues/281']
 ---
 
 # Test a Grok CLI connection
