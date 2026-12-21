@@ -2,6 +2,8 @@
 date: 2026-12-21
 topics: [wiki-navigation]
 plans: [2026-12-21-verify-a-graphify-merge-after-a-failed-response-b1d9be2095.md]
+issue: 'https://github.com/jfusco/project-memory/issues/263'
+issues: ['https://github.com/jfusco/project-memory/issues/263']
 ---
 # Verify a Graphify merge after a failed response
 
