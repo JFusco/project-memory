@@ -1,6 +1,8 @@
 ---
 topics: [lessons]
 plans: [2026-12-21-test-a-direct-synthetic-handoff-in-codex-desktop-835769b29e.md]
+issue: 'https://github.com/jfusco/project-memory/issues/224'
+issues: ['https://github.com/jfusco/project-memory/issues/224']
 ---
 
 # Send one selected example to the requesting chat
