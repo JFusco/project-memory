@@ -95,9 +95,19 @@ The [synthetic tests](../../tests/unit/agents/consultation.test.ts) exercise thi
 
 Use the same private home, independent check and cleanup procedure as the [CLI pilot](#supervised-cli-pilot), with a separate `codex-desktop` grant. The supervisor must own an exclusive transport and independently verify the live peer, fresh app-created primary chat, checkout, model and completion. An app process can serve many chats. Never take the expected chat ID from the first tool call.
 
-[desktopPilot](../../server/agents/codex/pilot.ts) checks the chat, session, launch trigger, model and single workspace on each MCP tool call. The first matching call pins the turn. An inconsistent call closes this route. These fields describe the tested host and can change across client versions. Withhold the connection if the supervisor cannot verify the launch.
+[desktopPilot](../../server/agents/codex/pilot.ts) checks the chat, session, launch trigger, model and single workspace on each MCP tool call. With an app-created chat, the first matching call pins the turn. An inconsistent call closes this route. These fields can change across client versions. Withhold the connection if the supervisor cannot verify the launch.
 
 The [working agreement](../../AGENTS.md) asks Desktop to discover deferred tools and select a clearly named continuation even for a read-only check. Distinguish discovery, a title list, a confirmed selection and a matching lesson returned. Only the last shows delivery. The [offline checks](../../tests/unit/agents/codex/pilot.test.ts) include an unrelated lone title and changes in authority. A supervised first turn cannot establish what happens in an existing chat or later turns.
+
+### Ordinary Desktop turns
+
+An ordinary pilot needs independent evidence of a fresh user-created primary chat and a current user submission. The supervisor must know the native chat ID, checkout, provider and model before giving access. It must recognize the client’s ordinary source and trigger independently of the tool call being authorized. Withhold access for automation, ambiguous attribution or an unsupported client version.
+
+Open the ordinary adapter only after the supervisor can supply `userTurn` in its launch verification result. The supported source is `user` and the trigger is `composer`. Obtain the current turn `id` independently from the app's active turn status. Never take approval from the incoming MCP request or read chat history. Each tool call must match the current ID. Discovery has no chat metadata and can refresh against the host's current approval. The adapter rejects a return to a previously observed turn after advancing. A missing approval during discovery or a tool call closes access.
+
+A new turn keeps the task selected in this chat. A later problem can call `recall_lessons` against that saved checkpoint without a new save. A topic switch still closes memory. The optional counters cover a single eligible observation across the chat. To check a later request, introduce the measured problem only on that turn. Call `finish` while the host still attests the last turn and the peer is live. If task selection opened an eligible observation, an approved final turn with no tool calls can complete it with no consultation. Without an eligible task there is no observation to finish. A lost approval can leave the observation unresolved. Record refusals separately from skipped lookups. Terminate the peer on refusal or exit to retire its reservation.
+
+The [offline tests](../../tests/unit/agents/codex/pilot.test.ts) use synthetic submissions. To verify the client, use an ordinary project chat, ask about a concrete problem without mentioning memory, and check the lookup separately from the answer. A tool-created chat or a connectivity check alone cannot establish ordinary recall.
 
 ## What agents and the service each own
 
