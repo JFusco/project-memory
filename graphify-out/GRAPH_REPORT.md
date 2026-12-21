@@ -1,38 +1,44 @@
 # Graph Report - project-memory  (2026-12-21)
 
 ## Corpus Check
-- 173 files · ~43,485 words
+- 176 files · ~45,272 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 1 file(s) not represented in the graph (top: .plist 1)
+- Unclassified: 2 file(s) not represented in the graph (top: .plist 1, .command 1)
 
 ## Summary
-- 905 nodes · 2765 edges · 33 communities (21 shown, 12 thin omitted)
+- 923 nodes · 2793 edges · 41 communities (28 shown, 13 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 84 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `154f25ad`
+- Built from commit: `ec3740cb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - validate.ts
-- cli.ts
-- access
+- ref_node_fs
+- identity
 - access.ts
 - Selection
 - publish-refresh.cjs
-- identity.ts
+- desktop-resume.ts
+- save-request.ts
+- ref_node_child_process
 - Panel
 - validate_pr_body.cjs
 - build-review.sh
 - Bridge
-- agents/connection.ts
+- cli.ts
+- validate_wiki_pr_body.cjs
+- add-client.js
 - hook.ts
 - dashboard.ts
 - Dashboard
+- check-claude.mjs
 - pages.js
 - navigation.js
+- terminal.ts
 - transitions.js
 - AppKit
 - LocalWebView
@@ -41,8 +47,10 @@
 - render
 - clients.js
 - build-dashboard.sh
+- architecture.mjs
 - activity.js
-- components.js
+- changed.mjs
+- client-details.js
 - install-dashboard.sh
 
 ## God Nodes (most connected - your core abstractions)
@@ -64,43 +72,51 @@
   scripts/mac/dashboard/Native/Bridge.swift → scripts/mac/dashboard/Native/Selection.swift
 - `run()` --indirect_call--> `macPanel()`  [INFERRED]
   server/cli.ts → server/agents/ask/mac.ts
-- `desktopReview()` --indirect_call--> `reviewPanel()`  [INFERRED]
-  server/agents/codex/desktop-resume.ts → server/agents/ask/mac.ts
 - `request()` --indirect_call--> `source()`  [INFERRED]
   server/agents/codex/pilot.ts → server/lessons/source.ts
+- `run()` --indirect_call--> `terminal()`  [INFERRED]
+  server/cli.ts → server/agents/grok/terminal.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (33 total, 12 thin omitted)
+## Communities (41 total, 13 thin omitted)
 
 ### Community 0 - "validate.ts"
-Cohesion: 0.07
-Nodes (69): lessonCall(), attemptKey(), recordCandidate(), skipped, compare(), Field, Guidance, guidanceSchema (+61 more)
+Cohesion: 0.05
+Nodes (83): lessonCall(), run(), attemptKey(), recordCandidate(), skipped, compare(), Field, Guidance (+75 more)
 
-### Community 1 - "cli.ts"
-Cohesion: 0.06
-Nodes (42): verify(), visit(), skill, cli, cwd, env, home, render (+34 more)
+### Community 1 - "ref_node_fs"
+Cohesion: 0.21
+Nodes (13): skill, isolatedHome(), defaultHome(), owned(), storage(), checkSidecars(), stat(), storeFile() (+5 more)
 
-### Community 2 - "access"
-Cohesion: 0.12
-Nodes (42): owner(), resumeFor(), run(), attempt(), close(), finish(), method(), forProject() (+34 more)
+### Community 2 - "identity"
+Cohesion: 0.05
+Nodes (101): ask(), Panel, Show, replacement(), reviewText(), savedTime(), transfer(), resumeSaved() (+93 more)
 
 ### Community 3 - "access.ts"
-Cohesion: 0.11
-Nodes (48): countActivity(), lengthBand(), context(), cues, observe(), bands, collector, promptLimit (+40 more)
+Cohesion: 0.12
+Nodes (43): countActivity(), lengthBand(), context(), cues, observe(), bands, collector, promptLimit (+35 more)
 
 ### Community 4 - "Selection"
 Cohesion: 0.06
 Nodes (17): Darwin, Foundation, Folder, .current, Refusal, invalid, Selection, .labels (+9 more)
 
 ### Community 5 - "publish-refresh.cjs"
-Cohesion: 0.06
-Nodes (33): all, changes, sha, detailHtml(), { readFileSync, writeFileSync }, replaceOnce(), writeDetailHtml(), createDetailIndex() (+25 more)
+Cohesion: 0.07
+Nodes (34): detailHtml(), { readFileSync, writeFileSync }, replaceOnce(), writeDetailHtml(), createDetailIndex(), changedPaths(), { execFileSync }, files (+26 more)
 
-### Community 7 - "identity.ts"
+### Community 6 - "desktop-resume.ts"
+Cohesion: 0.13
+Nodes (15): demo, choice(), macPanel(), reviewPanel(), windowPath, desktopHost(), desktopReview(), examples (+7 more)
+
+### Community 7 - "save-request.ts"
 Cohesion: 0.05
-Nodes (62): demo, choice(), macPanel(), reviewPanel(), windowPath, ask(), Panel, Show (+54 more)
+Nodes (61): automated(), correlate(), Correlation, delegated(), missingEvidence, report(), sameChat(), sameCheckout() (+53 more)
+
+### Community 8 - "ref_node_child_process"
+Cohesion: 0.11
+Nodes (12): cli, cwd, env, home, render, root, skill, foregroundMode() (+4 more)
 
 ### Community 9 - "Panel"
 Cohesion: 0.39
@@ -114,17 +130,29 @@ Nodes (8): fs, main(), readableText(), REQUIRED_CHECKS, REQUIRED_SECTIONS, secti
 Cohesion: 0.07
 Nodes (7): Activity, Bridge, Reader, .stopped, flag(), integer(), Reply
 
-### Community 13 - "agents/connection.ts"
-Cohesion: 0.06
-Nodes (52): desktopPilot(), advance(), finish(), hostTurn(), request(), Launch, Peer, Verify (+44 more)
+### Community 13 - "cli.ts"
+Cohesion: 0.16
+Nodes (17): args, autoSettings(), baselineConfig(), configuration(), file, settings(), clients, manual() (+9 more)
+
+### Community 14 - "validate_wiki_pr_body.cjs"
+Cohesion: 0.25
+Nodes (5): { execFileSync }, hasCanonicalWikiBody(), maintenanceBodies, matchesMaintenanceBody(), { readFileSync }
+
+### Community 15 - "add-client.js"
+Cohesion: 0.39
+Nodes (8): appNames, clientAction(), clientList(), clientOptions, filterClients(), matchesApp(), showApps(), showClient()
 
 ### Community 16 - "hook.ts"
-Cohesion: 0.08
-Nodes (31): automated(), claude, correlate(), Correlation, delegated(), missingEvidence, report(), sameChat() (+23 more)
+Cohesion: 0.19
+Nodes (10): claude, codex, cursor, desktop, grok, hook(), normalize(), validWorkspace() (+2 more)
 
 ### Community 17 - "dashboard.ts"
-Cohesion: 0.08
-Nodes (63): approve(), clear(), ownerGone(), evidence(), note(), section(), sections, readBaseline() (+55 more)
+Cohesion: 0.09
+Nodes (47): readBaseline(), viewBaseline(), refresh(), reasons, fields(), slug(), disable(), permissionSummary() (+39 more)
+
+### Community 19 - "check-claude.mjs"
+Cohesion: 0.47
+Nodes (3): restrictedServer(), sample(), supported()
 
 ### Community 20 - "pages.js"
 Cohesion: 0.33
@@ -133,6 +161,10 @@ Nodes (13): escapeText(), heading(), issue(), link(), missing(), overview(), pan
 ### Community 21 - "navigation.js"
 Cohesion: 0.29
 Nodes (11): failed(), labels, menu(), picker(), post(), query(), render(), screenRoot (+3 more)
+
+### Community 22 - "terminal.ts"
+Cohesion: 0.53
+Nodes (5): launcher(), terminal(), terminalBaseline(), interactive(), baselineContext()
 
 ### Community 23 - "transitions.js"
 Cohesion: 0.29
@@ -154,29 +186,33 @@ Nodes (3): clientName(), clients, connections()
 Cohesion: 0.21
 Nodes (11): activity, client(), dashboard(), displayTask(), eventNames, explore(), omitLabels, pageControls() (+3 more)
 
-### Community 36 - "components.js"
-Cohesion: 0.21
-Nodes (9): group(), ico(), icon(), metric(), paths, pill(), row(), screens (+1 more)
+### Community 36 - "changed.mjs"
+Cohesion: 0.50
+Nodes (3): all, changes, sha
+
+### Community 37 - "client-details.js"
+Cohesion: 0.67
+Nodes (3): availability, claudeCheck(), clientDetails()
 
 ## Knowledge Gaps
 - **9 isolated node(s):** `Security`, `refused`, `recoveryRequired`, `LC_ALL`, `.contents` (+4 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 215 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 218 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `identity()` connect `validate.ts` to `cli.ts`, `access`, `access.ts`, `identity.ts`, `agents/connection.ts`, `hook.ts`, `dashboard.ts`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+- **Why does `identity()` connect `identity` to `validate.ts`, `access.ts`, `desktop-resume.ts`, `save-request.ts`, `cli.ts`, `hook.ts`, `dashboard.ts`, `terminal.ts`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **What connects `Security`, `refused`, `recoveryRequired` to the rest of the system?**
   _9 weakly-connected nodes found - possible missing edges._
 - **Should `validate.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06688963210702341 - nodes in this community are weakly interconnected._
-- **Why does `access()` connect `access` to `validate.ts`, `cli.ts`, `access.ts`, `agents/connection.ts`, `hook.ts`, `dashboard.ts`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
-- **Should `cli.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06394230769230769 - nodes in this community are weakly interconnected._
-- **Why does `publish()` connect `publish-refresh.cjs` to `components.js`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
-- **Should `access` be split into smaller, more focused modules?**
-  _Cohesion score 0.1191919191919192 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05419639823309548 - nodes in this community are weakly interconnected._
+- **Why does `access()` connect `validate.ts` to `ref_node_fs`, `identity`, `access.ts`, `cli.ts`, `hook.ts`, `dashboard.ts`, `terminal.ts`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Should `identity` be split into smaller, more focused modules?**
+  _Cohesion score 0.054684095860566447 - nodes in this community are weakly interconnected._
+- **Should `access.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.12400793650793651 - nodes in this community are weakly interconnected._
+- **Should `Selection` be split into smaller, more focused modules?**
+  _Cohesion score 0.05989110707803993 - nodes in this community are weakly interconnected._
