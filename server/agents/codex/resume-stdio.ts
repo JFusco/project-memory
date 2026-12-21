@@ -2,7 +2,7 @@ import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import type { resumeDemo } from "./resume-demo.ts";
 
-export function serveDemo(
+export function serveResume(
   input: Readable,
   output: Writable,
   demo: ReturnType<typeof resumeDemo>,

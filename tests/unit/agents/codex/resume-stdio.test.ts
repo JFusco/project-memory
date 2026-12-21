@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { PassThrough, Writable } from "node:stream";
 import { setImmediate } from "node:timers/promises";
 import { test } from "node:test";
-import { serveDemo } from "../../../../server/agents/codex/demo-stdio.ts";
+import { serveResume } from "../../../../server/agents/codex/resume-stdio.ts";
 import { resumeDemo } from "../../../../server/agents/codex/resume-demo.ts";
 import { call, root } from "./demo-call.ts";
 
@@ -19,7 +19,7 @@ test("selection requires a completed preparation write", async () => {
         else done();
       },
     });
-    serveDemo(
+    serveResume(
       input,
       output,
       resumeDemo(root, async () => {
@@ -59,7 +59,7 @@ for (const order of ["discovery first", "selection first"]) {
         .setEncoding("utf8")
         .on("data", (line: string) => replies.push(line));
       const demo = resumeDemo(root, async () => 0);
-      serveDemo(input, output, demo);
+      serveResume(input, output, demo);
       input.write(JSON.stringify(call("prepare_resume")) + "\n");
       await setImmediate();
       assert.match(replies.shift()!, /number/);
@@ -111,7 +111,7 @@ test("a selection waiting behind discovery must still be valid at write time", a
         else done();
       },
     });
-    serveDemo(
+    serveResume(
       input,
       output,
       resumeDemo(

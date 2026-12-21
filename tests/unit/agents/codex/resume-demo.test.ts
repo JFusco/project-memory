@@ -8,9 +8,9 @@ import { syncBuiltinESMExports } from "node:module";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
-import { serveDemo } from "../../../../server/agents/codex/demo-stdio.ts";
+import { serveResume } from "../../../../server/agents/codex/resume-stdio.ts";
 import { resumeDemo } from "../../../../server/agents/codex/resume-demo.ts";
-import { pickExample } from "../../../../server/agents/ask/mac.ts";
+import { reviewPanel } from "../../../../server/agents/ask/mac.ts";
 import type { Panel } from "../../../../server/agents/ask/review.ts";
 import { call, root } from "./demo-call.ts";
 
@@ -64,18 +64,18 @@ test("the example picker ignores diagnostics and bounds output, exit and cancell
     ["process.stdout.write('invalid');", null],
   ] as const) {
     script = `process.stdin.resume(); process.stdin.on('end', () => { ${output} });`;
-    assert.equal(await pickExample(panel, signal), expected, output);
+    assert.equal(await reviewPanel(panel, signal), expected, output);
   }
   script =
     "process.stdin.resume(); setTimeout(() => process.stdout.write('1'), 1000);";
   const controller = new AbortController();
-  const pending = pickExample(panel, controller.signal);
+  const pending = reviewPanel(panel, controller.signal);
   controller.abort();
   assert.equal(await pending, null);
   assert.equal(child!.signalCode, "SIGKILL");
 
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const expired = pickExample(panel, signal);
+  const expired = reviewPanel(panel, signal);
   t.mock.timers.tick(120_000);
   assert.equal(await expired, null);
   assert.equal(child!.signalCode, "SIGKILL");
@@ -153,7 +153,7 @@ test("two chats can select in reverse order on separate pipes with identical req
     output
       .setEncoding("utf8")
       .on("data", (line: string) => replies.push(JSON.parse(line)));
-    serveDemo(input, output, picker.demo);
+    serveResume(input, output, picker.demo);
     return {
       ...picker,
       replies,

@@ -30,7 +30,7 @@ function choice(response: string) {
 }
 
 // A pending MCP call must remain cancellable while the window is open.
-export function pickExample(panel: Panel, signal: AbortSignal) {
+export function reviewPanel(panel: Panel, signal: AbortSignal) {
   if (process.platform !== "darwin" || signal.aborted || panel.copy)
     throw Error();
   return new Promise<number | null>((resolve) => {
