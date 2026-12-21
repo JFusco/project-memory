@@ -1,0 +1,124 @@
+import AppKit
+import WebKit
+
+@MainActor
+final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
+  weak var owner: WKWebView?
+  private let contents: URL
+  private let choose: (String) -> URL?
+  private var selection = Selection()
+  private var generation = 0
+  private var jobs = [String: Reader]()
+
+  init(contents: URL, choose: @escaping (String) -> URL?) {
+    self.contents = contents
+    self.choose = choose
+  }
+
+  func invalidate() {
+    generation += 1
+    for job in jobs.values { job.cancel() }
+    jobs.removeAll()
+  }
+
+  func close() {
+    invalidate()
+    selection = Selection()
+    owner = nil
+  }
+
+  func userContentController(
+    _ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+    replyHandler: @escaping @MainActor (Any?, String?) -> Void
+  ) {
+    guard let web = owner, message.webView === web, message.frameInfo.isMainFrame,
+      message.frameInfo.request.url == LocalAssets.entry, web.url == LocalAssets.entry,
+      message.name == "dashboard", let input = message.body as? Object
+    else {
+      replyHandler(nil, "Unavailable")
+      return
+    }
+    Task {
+      guard self.owner === web else {
+        replyHandler(nil, "Unavailable")
+        return
+      }
+      do { replyHandler(try await handle(input), nil) } catch { replyHandler(nil, "Unavailable") }
+    }
+  }
+
+  func handle(_ input: Object) async throws -> Object {
+    guard owner != nil, let action = input["action"] as? String else { throw Refusal.invalid }
+    if ["view", "refresh", "project", "saved", "activity", "default", "same", "close"].contains(
+      action)
+    {
+      guard input.count == 1 else { throw Refusal.invalid }
+      invalidate()
+      let token = generation
+      if ["project", "saved", "activity"].contains(action) {
+        if let url = choose(action) {
+          guard generation == token else { throw Refusal.invalid }
+          try selection.select(action, folder: Folder(url))
+        }
+      } else if action != "view" {
+        try selection.select(action)
+      }
+      selection.resetDetails()
+      return ["generation": generation, "labels": selection.labels]
+    }
+
+    guard let token = integer(input["generation"]), token == generation,
+      jobs[action] == nil
+    else { throw Refusal.invalid }
+    let key = ["permissions", "catalog", "handoff"].contains(action) ? "saved" : "activity"
+    var request: Object = ["action": action]
+    switch action {
+    case "catalog", "permissions", "clientActivity":
+      guard input.count == 2 else { throw Refusal.invalid }
+    case "handoff":
+      guard input.count == 3, let i = integer(input["index"]),
+        let entries = selection.entries, entries.indices.contains(i),
+        let stamp = selection.stamps[key]
+      else { throw Refusal.invalid }
+      request["entries"] = entries
+      request["index"] = i
+      request["stamp"] = stamp
+    default: throw Refusal.invalid
+    }
+
+    guard let checkout = selection.checkout, checkout.current else { return changed() }
+    guard let source = selection.source(key) else { return ["state": "unavailable"] }
+    request["checkout"] = checkout.path
+    request["source"] = source
+    request["checkoutId"] = selection.checkoutID
+    request["revisionId"] = selection.revisionID
+    let bytes = try JSONSerialization.data(withJSONObject: request)
+    let reader = Reader(contents: contents)
+    jobs[action] = reader
+    let raw = await reader.read(bytes)
+    guard token == generation, jobs[action] === reader else { throw Refusal.invalid }
+    jobs[action] = nil
+    guard checkout.current else { return changed() }
+    guard selection.source(key) == source, let reply = try? Reply(raw, action: action)
+    else { return ["state": "unavailable"] }
+    guard let data = reply.data else {
+      if reply.state == "checkout-changed" { return changed() }
+      return ["state": reply.state ?? "unavailable"]
+    }
+    guard selection.bind(data, key: key) else { return changed() }
+    if action == "catalog" {
+      guard (data["available"] as? Object)?["catalog"] as? Bool == true,
+        let entries = data["value"] as? [Object]
+      else { return ["state": "unsupported"] }
+      selection.entries = entries
+      return ["value": entries.compactMap { $0["title"] as? String }]
+    }
+    return ["value": data["value"]!, "available": data["available"]!]
+  }
+
+  private func changed() -> Object {
+    invalidate()
+    selection.resetDetails()
+    return ["state": "checkout-changed"]
+  }
+}

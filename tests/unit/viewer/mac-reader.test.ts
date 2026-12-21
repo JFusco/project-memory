@@ -1,0 +1,96 @@
+import { test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test(
+  "the Mac reader limits both pipes and rejects stale selections",
+  { skip: process.platform !== "darwin" },
+  (t) => {
+    const root = mkdtempSync(join(tmpdir(), "dashboard-reader-"));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    mkdirSync(join(root, "Helpers"));
+    writeFileSync(
+      join(root, "Helpers", "node"),
+      `#!/bin/sh
+read -r input || :
+case "$input" in
+  limit) head -c 1048576 /dev/zero ;;
+  overflow) head -c 1048577 /dev/zero ;;
+  errors) head -c 65536 /dev/zero >&2; printf ok ;;
+  noisy) head -c 65537 /dev/zero >&2; printf ok ;;
+  stall) exec sleep 15 ;;
+  *) exit 1 ;;
+esac
+`,
+      { mode: 0o700 },
+    );
+    const main = join(root, "Probe.swift");
+    writeFileSync(
+      main,
+      `import Foundation
+@main struct Probe {
+ static func main() async throws {
+  let root=URL(fileURLWithPath:CommandLine.arguments[1])
+  func run(_ input:String, timeout:Double=5) async -> Data? {
+   await Reader(contents:root,deadline:timeout).read(Data(input.utf8))
+  }
+  let limit=await run("limit")
+  let overflow=await run("overflow")
+  let errors=await run("errors")
+  let noisy=await run("noisy")
+  precondition(limit?.count==1048576 && overflow==nil)
+  precondition(errors==Data("ok".utf8) && noisy==nil)
+  let stall=await run("stall",timeout:0.15)
+  precondition(stall==nil)
+  let early=Reader(contents:root)
+  early.cancel()
+  let before=await early.read(Data("errors".utf8))
+  precondition(before==nil)
+  let cancel=Reader(contents:root)
+  async let pending=cancel.read(Data("stall".utf8))
+  try await Task.sleep(for:.milliseconds(150))
+  cancel.cancel()
+  let result=await pending
+  precondition(result==nil)
+  let malformed=try? Reply(Data("{}".utf8),action:"catalog")
+  precondition(malformed==nil && integer(true)==nil && integer(-1)==nil)
+  var s=Selection()
+  try s.select("project",folder:Folder(root))
+  try s.select("saved",folder:Folder(root))
+  try s.select("same")
+  precondition(s.source("activity")==s.source("saved"))
+  try s.select("default")
+  precondition(s.source("activity")=="default" && s.source("saved") != "default")
+  let initial=["checkoutId":"A","revisionId":"1","stamp":"first"]
+  let changed=["checkoutId":"A","revisionId":"2","stamp":"second"]
+  precondition(s.bind(initial,key:"saved"))
+  precondition(!s.bind(changed,key:"activity"))
+  try s.select("refresh")
+  precondition(s.bind(changed,key:"activity"))
+  precondition(!s.bind(["checkoutId":"B","revisionId":"2","stamp":"second"],key:"activity"))
+  try s.select("close")
+  precondition(s.source("saved")==nil && s.source("activity")==nil)
+ }
+}`,
+    );
+    const exe = join(root, "probe");
+    const dir = "scripts/mac/dashboard/Native";
+    execFileSync(
+      "xcrun",
+      [
+        "swiftc",
+        "-parse-as-library",
+        ...["Reader", "Selection", "Reply"].map((name) =>
+          join(dir, name + ".swift"),
+        ),
+        main,
+        "-o",
+        exe,
+      ],
+      { timeout: 90000 },
+    );
+    execFileSync(exe, [root], { timeout: 12000 });
+  },
+);

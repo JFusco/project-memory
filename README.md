@@ -2,7 +2,7 @@
 
 Pick up one task across coding agents on your Mac. Choose the repository, worktree and task explicitly. A checkpoint records what was tried, the decision, evidence, verification and the next step. Brain continues to serve published technical guidance independently.
 
-See the [wiki guides](wiki/INDEX.md#guides) for setup and client limits. For a disposable handoff, try the [terminal](wiki/topics/manual-handoffs.md) or [local IDE review](wiki/topics/ask-me.md). Reading a preview leaves the checkpoint available. Claiming it is a separate decision.
+The [Mac app](wiki/topics/architecture.md#read-data-for-the-mac-app) lets you inspect saved tasks, access and activity in a local window. See the [wiki guides](wiki/INDEX.md#guides) for setup and client limits. For a disposable handoff, try the [terminal](wiki/topics/manual-handoffs.md) or [local IDE review](wiki/topics/ask-me.md). Reading a preview leaves the checkpoint available. Claiming it is a separate decision.
 
 ## Start automatic capture
 

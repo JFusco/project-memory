@@ -1,0 +1,80 @@
+const $ = (id) => document.getElementById(id);
+const paths = {
+  mark: "M12 3 3 8v9l9 5 9-5V8L12 3ZM3 8l9 5 9-5M12 13v9M7 5.8l9 5.2",
+  folder: "M2 6a2 2 0 012-2h5l2 3h9a2 2 0 012 2v10H2ZM2 10h20",
+  down: "m7 10 5 5 5-5",
+  home: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  out: "M5 6h14M5 12h8M5 18h5m5-1 2 2 5-6",
+  link: "m10 14 4-4m-6 2L5 15a4 4 0 005 6l4-4m2-5 3-3a4 4 0 00-5-6l-4 4",
+  pause: "M8 5v14M16 5v14",
+  play: "M7 4v16l12-8z",
+  clock: "M21 12a9 9 0 11-18 0 9 9 0 1118 0M12 7v5l3 2",
+  git: "M3 12h5m8 0h5M16 12a4 4 0 11-8 0 4 4 0 118 0",
+  edit: "M5 4h9m-9 6h6m-6 6h3m4 3 1-4 7-7 3 3-7 7z",
+  shield: "M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6",
+  arrow: "M5 12h14m-6-6 6 6-6 6",
+  warn: "M12 4 2 21h20ZM12 10v4m0 3v.1",
+  target: "M12 3a9 9 0 110 18 9 9 0 010-18M12 8a4 4 0 110 8 4 4 0 010-8",
+};
+const ico = (k) =>
+  '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+  paths[k] +
+  '"/></svg>';
+const pill = (s, c = "") =>
+  '<span class="pill ' + c + '"><i class="dot"></i>' + s + "</span>";
+const icon = (k, c = "") =>
+  '<span class="icon ' + c + '">' + ico(k) + "</span>";
+const btn = (label, k, style = "btn") =>
+  '<button class="' +
+  style +
+  '" data-action="' +
+  k +
+  '">' +
+  label +
+  "</button>";
+
+const screens = [
+  ["Overview", "home"],
+  ["Saved tasks", "out"],
+  ["Connections", "link"],
+  ["Setup", "shield"],
+  ["Client health", "target"],
+];
+const row = (title, text, tag = "", style = "") =>
+  '<div class="line row"><div><h3>' +
+  title +
+  "</h3><p>" +
+  text +
+  "</p></div>" +
+  (tag ? pill(tag, style) : "") +
+  "</div>";
+const title = (where, name, sub, extra = "") =>
+  '<div class="row"><div><div class="eyebrow">' +
+  where +
+  '</div><h1 tabindex="-1">' +
+  name +
+  "</h1><p>" +
+  sub +
+  "</p></div>" +
+  extra +
+  "</div>";
+const group = (name, text, ic = "folder", style = "blue") =>
+  '<div class="group">' +
+  icon(ic, style) +
+  "<div><h2>" +
+  name +
+  "</h2><p>" +
+  text +
+  "</p></div></div>";
+const metric = (ic, style, n, label) =>
+  '<div class="metric">' +
+  icon(ic, style) +
+  "<div><strong>" +
+  n +
+  "</strong><small>" +
+  label +
+  "</small></div></div>";
+const note = (text, warning = false) =>
+  '<div class="note' + (warning ? " amber" : "") + '">' + text + "</div>";
+const kv = (name, v) =>
+  '<div class="kv"><span>' + name + "</span><span>" + v + "</span></div>";

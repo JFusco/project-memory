@@ -59,6 +59,22 @@ Saved task titles and [client permissions](../../server/projects/grants.ts) requ
 
 The [project timeline](../../server/retrieval/project.ts) includes retained activity across worktrees. The dashboard filters expired events without deleting them and keeps older checkpoints. [Daily counts](../../server/viewer/activity.ts) cover saved prompts and skipped events for 30 local days. Total skips are cumulative. Older stores may lack individual sections. Use ordinary Project Memory operations for maintenance or recovery.
 
+The [Mac window](../../scripts/mac/dashboard/Native/Dashboard.swift) starts with no project. Its [bridge](../../scripts/mac/dashboard/Native/Bridge.swift) keeps folder paths in native memory and accepts commands only from the bundled main page. The [reader](../../scripts/mac/dashboard/Native/Reader.swift) starts a short-lived copy of the packaged engine. Changing projects or sources cancels old reads. Close project to discard the selection. The separate approval window still owns consent.
+
+### Build the Mac window
+
+Use Apple silicon, macOS 15 or later and the Xcode command line tools. Start from a clean commit with Node 24.14 or later and pnpm 12.26.0. Run `pnpm install --frozen-lockfile` first so the production packages are cached. Download the [official Darwin arm64 archive](https://nodejs.org/dist/v24.14.0/node-v24.14.0-darwin-arm64.tar.gz). The build checks the pinned SHA-256, stages only the production packages and signs the helper before signing the app.
+
+```sh
+out="$(mktemp -d)"
+scripts/mac/build-dashboard.sh "$HOME/Downloads/node-v24.14.0-darwin-arm64.tar.gz" "$out/build"
+node tests/mac/window.mjs "$out/build/Project Memory.app" "$out/screens"
+```
+
+The [window check](../../tests/mac/window.mjs) opens a test window and captures only that window. It needs screen capture permission. The build folder contains the app and a separate manifest. Signing is local and ad hoc. There is no Apple notarization or distribution certificate. Daily use requires no development checkout, external Node installation, Terminal window, Brain service or pairing key.
+
+Choose a project folder in **Setup**. For **Saved tasks**, choose the separate folder used for reviewed saves. For **Activity**, choose a folder, explicitly reuse the saved tasks folder or choose the default activity location. A count of recipients is saved permission for that client. The last recorded event can remain after access ends. Refresh after a save and choose the title again. If the project was replaced, choose it again. Opening the app never enrolls a project.
+
 ## Review one saved handoff in Codex Desktop
 
 For one voluntary transfer, invoke [`$project-memory-resume`](../../skills/project-memory-resume/SKILL.md) in a fresh project chat. Compare the six digits with the Mac window. Cancel if they differ, the number is missing or you did not start the review. Verify the checkout, click **Show tasks**, select one title and click **Preview**. Read the full text, including warnings. **Saved** shows the local date, time and time zone. **Send once** shares that text and a comparison code with the requesting chat and its model. The code checks a later proposed save against the reviewed version and chat. It grants no access. Cancel keeps it local. The entire review expires two minutes after preparation.
