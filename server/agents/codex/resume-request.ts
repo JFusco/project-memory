@@ -17,17 +17,18 @@ type Selection = {
     number: string,
     signal: AbortSignal,
     fresh: () => boolean,
+    chat: string,
   ) => Promise<(() => unknown) | undefined>;
 };
 
 // These caller-supplied labels detect mix-ups. They cannot authorize private data.
-function address(frame: Frame, root: string) {
+export function address(frame: Frame, root: string) {
   const meta = record(record(frame.params)?._meta);
   const chat = meta?.threadId,
     model = record(meta?.["x-codex-turn-metadata"])?.model;
   if (!validTurn(chat) || !validTurn(model)) return;
   const turn = turnId(frame, root, chat, model, "user", "composer");
-  if (turn) return JSON.stringify([chat, model, turn]);
+  if (turn) return { chat, turn, key: JSON.stringify([chat, model, turn]) };
 }
 
 // One instance per stdio connection. Never route a reply by the active window.
@@ -89,7 +90,7 @@ export function resumeRequest(
       return refuse();
     if (!offer && args.name === "prepare_resume") {
       const number = String(randomInt(100000, 1000000));
-      offer = { address: target, id, number, at: clock() };
+      offer = { address: target.key, id, number, at: clock() };
       timer = setTimeout(close, 120000).unref();
       return () =>
         fresh() ? respond(frame, () => ({ number }), catalog) : withheld();
@@ -97,7 +98,7 @@ export function resumeRequest(
     if (
       !offer ||
       args.name !== selection.name ||
-      target !== offer.address ||
+      target.key !== offer.address ||
       id === offer.id ||
       !fresh()
     )
@@ -108,6 +109,7 @@ export function resumeRequest(
         offer.number,
         controller.signal,
         fresh,
+        target.chat,
       );
       if (!send || !fresh()) return refuse();
       // Recheck after any preceding writes. The connection is single-use

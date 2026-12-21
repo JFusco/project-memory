@@ -1,14 +1,23 @@
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
-import type { resumeRequest } from "./resume-request.ts";
+type ReviewConnection = {
+  request: (
+    frame: Record<string, unknown>,
+    overlapping?: boolean,
+  ) => Promise<(() => unknown) | undefined>;
+  close: () => void;
+  abort?: (frame?: Record<string, unknown>) => void;
+  complete?: (id: string | number) => void;
+};
 
 export function serveResume(
   input: Readable,
   output: Writable,
-  connection: ReturnType<typeof resumeRequest>,
+  connection: ReviewConnection,
 ) {
+  const abort = connection.abort ?? connection.close;
   let connected = true;
-  let toolPending = false;
+  let pendingTools = 0;
   const outstanding = new Set<string | number>();
   function disconnect() {
     connected = false;
@@ -53,7 +62,13 @@ export function serveResume(
     try {
       if (Buffer.byteLength(line) > 32768) throw Error();
       const message = JSON.parse(line);
-      if (!message || typeof message !== "object" || Array.isArray(message))
+      if (
+        !message ||
+        typeof message !== "object" ||
+        Array.isArray(message) ||
+        typeof message.method !== "string" ||
+        !message.method.trim()
+      )
         throw Error();
       // Several frames can arrive in one read. Reserve even a discovery ID
       // until its reply has been written, before dispatching the next frame.
@@ -61,7 +76,7 @@ export function serveResume(
       if (id !== undefined) {
         if (typeof id !== "string" && typeof id !== "number") throw Error();
         if (outstanding.has(id)) {
-          connection.close();
+          abort(message);
           return;
         }
         outstanding.add(id);
@@ -69,25 +84,26 @@ export function serveResume(
       // Discovery and cancellation may overlap. The picker must wait until
       // the preceding tool's number has actually been written to this pipe.
       const tool = message.method === "tools/call";
-      if (tool) {
-        if (toolPending) connection.close();
-        toolPending = true;
-      }
+      const overlapping = tool && pendingTools > 0;
+      if (overlapping) abort();
+      if (tool) pendingTools++;
       function release() {
-        if (tool) toolPending = false;
-        if (typeof id === "string" || typeof id === "number")
+        if (tool) pendingTools--;
+        if (typeof id === "string" || typeof id === "number") {
           outstanding.delete(id);
+          if (tool) connection.complete?.(id);
+        }
       }
       // Continue reading cancellation frames while the user decides.
       connection
-        .request(message)
+        .request(message, overlapping)
         .then((reply) => {
           if (connected && reply) send(reply, release);
           else release();
         })
         .catch(disconnect);
     } catch {
-      connection.close();
+      abort();
       send(() => ({
         jsonrpc: "2.0",
         id: null,

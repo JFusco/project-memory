@@ -1,0 +1,6 @@
+interface:
+  display_name: "Save a handoff"
+  short_description: "Review a proposed handoff on your Mac and save it once"
+  default_prompt: "Use $project-memory-save to propose a locally reviewed handoff."
+policy:
+  allow_implicit_invocation: false

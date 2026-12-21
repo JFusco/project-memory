@@ -39,11 +39,60 @@ export function transfer(
     .filter(Boolean)
     .join("\n");
 }
-export function reviewText(prior: string, label: string, update: Update) {
+export function reviewText(
+  prior: string,
+  label: string,
+  update: Update,
+  status: string[] = [],
+) {
   return [
     prior,
     "",
     "Proposed replacement · " + label,
+    ...status,
     ...Object.entries(update).map(([key, value]) => key + " · " + value),
   ].join("\n");
+}
+
+export function replacement(
+  label: string | null,
+  handoff: Parameters<Operator["propose"]>[1],
+  update: { label: string; note: Update },
+) {
+  const status: string[] = [];
+  let action = handoff ? "Save" : "Create";
+  let message =
+    "Check the complete proposal and reported checks. Other authorized chats can use this handoff.";
+  if (handoff) {
+    const previous = {
+      ...handoff.done,
+      ...handoff.blocked,
+      verification: handoff.checked.reported,
+    };
+    const removed = Object.entries(previous)
+      .filter(([key, value]) => value && !Object.hasOwn(update.note, key))
+      .map(([key]) => key);
+    status.push(
+      "Previous status · " +
+        (handoff.warnings.includes("interrupted") ? "interrupted" : "ready"),
+    );
+    if (removed.length) {
+      const fields = removed.join(", ");
+      status.push("Removed · " + fields);
+      message =
+        "The next chat will lose these details from the current handoff: " +
+        fields +
+        ". Cancel to keep the current version.";
+      action = "Save and remove";
+    }
+  }
+  status.push(
+    "Proposed status · " + (update.note.interrupted ? "interrupted" : "ready"),
+  );
+  const prior = transfer(label, handoff);
+  return {
+    action,
+    message,
+    text: reviewText(prior, update.label, update.note, status),
+  };
 }

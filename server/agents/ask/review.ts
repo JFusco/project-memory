@@ -31,7 +31,7 @@ export function ask(home: string, repo: Identity, show: Show, input?: unknown) {
       ])
     : { review: undefined };
   if (save && (typeof review !== "string" || !/^PM-[a-f0-9]{24}$/.test(review)))
-    throw Error();
+    throw Error("Review changed");
   let prior: string;
   const operator: Operator = {
     open(root) {
