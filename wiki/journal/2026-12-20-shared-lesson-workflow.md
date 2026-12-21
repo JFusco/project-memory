@@ -1,6 +1,8 @@
 ---
 topics: [lessons]
 plans: [2026-12-21-use-one-lesson-workflow-across-verified-clients-db36deba4b.md]
+issue: 'https://github.com/jfusco/project-memory/issues/214'
+issues: ['https://github.com/jfusco/project-memory/issues/214']
 ---
 
 # Share task and lesson guidance across four clients
