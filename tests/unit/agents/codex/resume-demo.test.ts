@@ -5,38 +5,15 @@ import childProcess, {
 } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
+import { PassThrough } from "node:stream";
 import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
+import { serveDemo } from "../../../../server/agents/codex/demo-stdio.ts";
 import { resumeDemo } from "../../../../server/agents/codex/resume-demo.ts";
 import { pickExample } from "../../../../server/agents/ask/mac.ts";
 import type { Panel } from "../../../../server/agents/ask/review.ts";
+import { call, root } from "./demo-call.ts";
 
-const root = "/disposable";
-function call(name: string, id = 1, chat = "chat-a", patch = {}, args = {}) {
-  return {
-    id,
-    method: "tools/call",
-    params: {
-      name,
-      arguments: args,
-      _meta: {
-        threadId: chat,
-        sessionId: chat,
-        "x-codex-turn-metadata": {
-          thread_id: chat,
-          session_id: chat,
-          turn_id: "turn-1",
-          thread_source: "user",
-          turn_trigger: "composer",
-          model: "example",
-          client_type: "desktop_app",
-          workspace_kind: "project",
-          workspaces: { [root]: {} },
-          ...patch,
-        },
-      },
-    },
-  };
-}
 const start = call("prepare_resume");
 const pick = call("resume_example", 2);
 function result(reply: unknown) {
@@ -168,14 +145,38 @@ function window() {
   };
 }
 test("two chats can select in reverse order on separate pipes with identical request IDs", async () => {
-  const left = window(),
-    right = window();
-  const a = await left.demo.request(start);
-  const b = await right.demo.request(call("prepare_resume", 1, "chat-b"));
+  function connect() {
+    const picker = window();
+    const input = new PassThrough(),
+      output = new PassThrough();
+    const replies: { id: number }[] = [];
+    output
+      .setEncoding("utf8")
+      .on("data", (line: string) => replies.push(JSON.parse(line)));
+    serveDemo(input, output, picker.demo);
+    return {
+      ...picker,
+      replies,
+      send: (frame: unknown) => input.write(JSON.stringify(frame) + "\n"),
+      end() {
+        input.end();
+        output.end();
+      },
+    };
+  }
+  const left = connect(),
+    right = connect();
+  left.send(start);
+  right.send(call("prepare_resume", 1, "chat-b"));
+  await setImmediate();
+  const [a] = left.replies,
+    [b] = right.replies;
+  assert.equal(a.id, 1);
+  assert.equal(b.id, 1);
   withheld(a);
   withheld(b);
-  const first = left.demo.request(pick),
-    second = right.demo.request(call("resume_example", 2, "chat-b"));
+  left.send(pick);
+  right.send(call("resume_example", 2, "chat-b"));
   assert.match(result(a).number, /^[0-9]{6}$/);
   assert.ok(left.panel()?.title.includes(result(a).number));
   assert.ok(right.panel()?.title.includes(result(b).number));
@@ -186,16 +187,29 @@ test("two chats can select in reverse order on separate pipes with identical req
   assert.equal(left.panel()?.action, "Resume in this chat");
   assert.equal(left.panel()?.copy, undefined);
   right.select(1);
-  const r = await second;
-  assert.equal(r?.id, 2);
+  await setImmediate();
+  assert.deepEqual(left.replies, [a]);
+  const r = right.replies[1];
+  assert.equal(r.id, 2);
   assert.equal(result(r).handoff.task, "Release checklist");
   assert.doesNotMatch(JSON.stringify(r), /nested suites|Inventory totals/);
   left.select(0);
-  const l = await first;
+  await setImmediate();
+  const l = left.replies[1];
+  assert.equal(l.id, 2);
   assert.equal(result(l).handoff.task, "Inventory totals");
   assert.doesNotMatch(JSON.stringify(l), /rollback steps|Release checklist/);
-  withheld(await left.demo.request(pick));
-  withheld(await left.demo.request(start));
+  left.send(pick);
+  await setImmediate();
+  left.send(start);
+  await setImmediate();
+  left.end();
+  right.end();
+  assert.deepEqual(right.replies, [b, r]);
+  assert.equal(left.replies.length, 4);
+  withheld(left.replies.slice(2));
+  assert.equal(result(left.replies[2]).status, "closed");
+  assert.equal(result(left.replies[3]).status, "closed");
 });
 test("discovery and invalid, automated or redirected calls cannot select a task", async () => {
   const w = window();

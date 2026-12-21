@@ -56,30 +56,41 @@ export function resumeDemo(
   clock = () => performance.now(),
 ) {
   const controller = new AbortController();
-  let pendingId: unknown;
+  let selectionId: unknown;
   let offer:
     { address: string; id: unknown; number: string; at: number } | undefined;
   const close = () => controller.abort();
+  const empty = () => ({ status: "closed" });
+  function fresh() {
+    if (!offer || controller.signal.aborted) return false;
+    const elapsed = clock() - offer.at;
+    return elapsed >= 0 && elapsed < 120000;
+  }
+  // A completed choice can still expire or be cancelled before its write.
+  function deliver(frame: Frame, reply: ReturnType<typeof respond>) {
+    if (frame.method === "tools/call" && !fresh())
+      return respond(frame, empty, catalog);
+    return reply;
+  }
   async function request(frame: Frame) {
     const { method, id } = frame;
     if (method === "notifications/cancelled") {
       close();
       return;
     }
-    const empty = () => ({ status: "closed" });
     const refuse = () => {
       close();
       return respond(frame, empty, catalog);
     };
     if (method !== "tools/call") {
-      if (pendingId !== undefined && id === pendingId) return refuse();
+      if (selectionId !== undefined && id === selectionId) return refuse();
       return respond(frame, empty, catalog);
     }
     const args = record(frame.params);
     const target = address(frame, root);
     if (
       controller.signal.aborted ||
-      pendingId !== undefined ||
+      selectionId !== undefined ||
       !target ||
       !(validTurn(id) || Number.isSafeInteger(id)) ||
       !args ||
@@ -100,13 +111,9 @@ export function resumeDemo(
       id === active.id
     )
       return refuse();
-    const fresh = () => {
-      const elapsed = clock() - active.at;
-      return !controller.signal.aborted && elapsed >= 0 && elapsed < 120000;
-    };
     if (!fresh()) return refuse();
     // Consume before yielding so another call cannot reuse a pending selection.
-    pendingId = id;
+    selectionId = id;
     const timer = setTimeout(close, 120000 - (clock() - active.at));
     try {
       const index = await pick(
@@ -135,9 +142,8 @@ export function resumeDemo(
       return refuse();
     } finally {
       clearTimeout(timer);
-      pendingId = undefined;
-      close();
+      // Keep the selection ID consumed for the rest of this connection.
     }
   }
-  return { request, close };
+  return { request, close, deliver };
 }
