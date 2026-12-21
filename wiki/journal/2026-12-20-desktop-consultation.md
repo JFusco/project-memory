@@ -1,6 +1,8 @@
 ---
 topics: [lessons, architecture]
 plans: [2026-12-20-check-lesson-recall-in-one-supervised-desktop-turn-6b8ae961cf.md]
+issue: 'https://github.com/jfusco/project-memory/issues/199'
+issues: ['https://github.com/jfusco/project-memory/issues/199']
 ---
 
 # Scope recall checks to one supervised Desktop turn
