@@ -9,7 +9,12 @@ import { example } from "../../lessons/fixture.ts";
 import { rule, signal } from "../../lessons/proof.ts";
 import { lab, host } from "../learning-peer.ts";
 
-function launch(t: TestContext, p: ReturnType<typeof lab>["p"]) {
+type UserTurn = { source: string; trigger: string; id: string };
+function launch(
+  t: TestContext,
+  p: ReturnType<typeof lab>["p"],
+  userTurn?: UserTurn,
+) {
   const peer = spawn(process.execPath, ["-e", "process.stdin.resume()"], {
     env: {},
     cwd: p.repo.root,
@@ -30,16 +35,17 @@ function launch(t: TestContext, p: ReturnType<typeof lab>["p"]) {
     model: "pilot-model",
     mode: "interactive",
     role: "primary",
+    userTurn,
   };
   const turn = {
     thread_id: native,
     session_id: native,
     client_type: "desktop_app",
-    thread_source: "agent_created_thread",
-    turn_trigger: "app_tool_create_thread",
+    thread_source: userTurn?.source ?? "agent_created_thread",
+    turn_trigger: userTurn?.trigger ?? "app_tool_create_thread",
     workspace_kind: "project",
     model: approval.model,
-    turn_id: randomUUID(),
+    turn_id: userTurn?.id ?? randomUUID(),
     workspaces: { [p.repo.root]: {} },
   };
   const meta = {
@@ -94,6 +100,7 @@ test("a supervised Desktop reader starts fresh beside a lone task and recalls on
   assert.equal(list.choices.length, 1);
   const fresh = reader.call("choose_task", { choice: list.start });
   assert.equal(fresh.handoff, null);
+  assert.deepEqual(reader.call("recall_lessons", signal).hints, []);
   assert.equal(counts().started, 0);
   assert.ok(
     reader.call("autosave", {
@@ -135,10 +142,15 @@ test("Desktop refuses mismatched chat, worker, trigger, model or checkout, then 
     { client_type: "cli" },
     { thread_source: "subagent" },
     { turn_trigger: "scheduled" },
+    { workspace_kind: "other" },
     { parent_thread_id: "p" },
     { agent_id: "worker" },
     { subagent_id: "s" },
     { turn_id: "" },
+    { turn_id: " padded " },
+    { turn_id: 123 },
+    { turn_id: "x".repeat(129) },
+    { workspaces: { [p.repo.root]: false } },
     { model: "other" },
     { workspaces: { "/elsewhere": {} } },
     { workspaces: { [p.repo.root]: {}, "/second": {} } },
@@ -178,9 +190,141 @@ test("a trusted launcher and a separate Desktop grant remain necessary at every 
     if (change === "turn") pilot.turn.turn_id = randomUUID();
     assert.throws(
       () => client.call("choose_task", { choice: offered.choice }),
-      /unavailable|required/,
+      change === "turn"
+        ? /Desktop call unavailable/
+        : change === "grant"
+          ? /Permission unavailable/
+          : /Interactive connection required/,
     );
     client.finish();
     assert.equal(pilot.counts().started, 0);
+  }
+});
+
+// Authorization is supplied separately from the incoming metadata.
+const submission = () => ({
+  source: "user",
+  trigger: "composer",
+  id: randomUUID(),
+});
+
+test("an independently confirmed later turn can recall on the same task without another save", (t) => {
+  const { p, opt, open } = lab(t);
+  opt();
+  p.allow("codex-desktop");
+  const writer = open("codex", host);
+  writer.save(writer.fresh().receipt);
+  assert.equal(writer.call("report_lesson", example).status, "candidate");
+  p.seed("Coverage inventory");
+  const initial = p.snapshot();
+  const pilot = launch(t, p, submission());
+  const reader = pilot.start();
+  const list = reader.call("list_tasks");
+  const task = list.choices.find(
+    (row: { title: string }) => row.title === "Coverage inventory",
+  );
+  assert.ok(reader.call("choose_task", { choice: task.choice }).handoff);
+  assert.equal(pilot.counts().started, 1);
+  const later = submission();
+  pilot.approval.userTurn = later;
+  pilot.turn.turn_id = later.id;
+  assert.ok(reader.request({ method: "tools/list", id: 2, params: {} }));
+  assert.deepEqual(reader.call("recall_lessons", signal).hints, [rule.hint]);
+  reader.finish();
+  assert.equal(pilot.counts().matched, 1);
+  assert.equal(pilot.counts().returnOnly.unknown, 1);
+  assert.deepEqual(p.snapshot(), initial);
+});
+
+test("ordinary calls require current independent approval and cannot return to an earlier turn", (t) => {
+  const { p, opt } = lab(t);
+  opt();
+  p.allow("codex-desktop");
+  p.seed();
+  for (const change of [
+    "replay",
+    "stale",
+    "withdrawn",
+    "source",
+    "trigger",
+    "unapproved",
+  ]) {
+    const first = submission();
+    const pilot = launch(t, p, first);
+    const reader = pilot.start();
+    const [task] = reader.call("list_tasks").choices;
+    const second = submission();
+    if (change === "replay") {
+      pilot.approval.userTurn = second;
+      pilot.turn.turn_id = second.id;
+      assert.ok(reader.call("choose_task", { choice: task.choice }).handoff);
+      pilot.approval.userTurn = first;
+      pilot.turn.turn_id = first.id;
+      assert.throws(
+        () => reader.call("recall_lessons", signal),
+        /Desktop call unavailable/,
+      );
+    } else {
+      if (change === "unapproved") pilot.turn.turn_id = second.id;
+      if (change === "stale") pilot.approval.userTurn = second;
+      if (change === "withdrawn") pilot.approval.userTurn = undefined;
+      if (change === "source")
+        first.source = pilot.turn.thread_source = "agent_created_thread";
+      if (change === "trigger")
+        first.trigger = pilot.turn.turn_trigger = "app_tool_send_message";
+      assert.throws(
+        () => reader.call("choose_task", { choice: task.choice }),
+        change === "source" || change === "trigger"
+          ? /Desktop call unavailable/
+          : /Interactive connection required/,
+      );
+      assert.equal(pilot.counts().started, 0);
+    }
+    pilot.approval.userTurn = first;
+    assert.throws(() => reader.call("list_tasks"), /unavailable/);
+    reader.finish();
+    assert.equal(pilot.counts().completed, 0);
+  }
+});
+
+test("discovery rejects missing, malformed and retired approvals before changing turns", (t) => {
+  const { p, opt } = lab(t);
+  opt();
+  p.allow("codex-desktop");
+  p.seed();
+  for (const change of ["retired", "missing", "blank"]) {
+    const first = submission();
+    const pilot = launch(t, p, first);
+    const reader = pilot.start();
+    const discover = () =>
+      reader.request({ method: "tools/list", id: 3, params: {} });
+    const [task] = reader.call("list_tasks").choices;
+    assert.ok(reader.call("choose_task", { choice: task.choice }).handoff);
+    pilot.approval.userTurn = submission();
+    assert.ok(discover());
+    if (change === "retired") pilot.approval.userTurn = first;
+    if (change === "missing") pilot.approval.userTurn = undefined;
+    if (change === "blank") pilot.approval.userTurn = { ...first, id: "  " };
+    assert.throws(discover, /Desktop call unavailable/);
+    pilot.approval.userTurn = submission();
+    assert.throws(discover, /Desktop call unavailable/);
+    reader.finish();
+    assert.equal(pilot.counts().completed, 0);
+  }
+});
+
+test("only ordinary user submissions with a valid ID can enter the ordinary route", (t) => {
+  const { p } = lab(t);
+  for (const patch of [
+    { source: "agent_created_thread" },
+    { trigger: "app_tool_create_thread" },
+    { trigger: "scheduled" },
+    { source: "worker" },
+    { id: " padded " },
+    { id: "x".repeat(129) },
+    { id: "" },
+  ]) {
+    const pilot = launch(t, p, { ...submission(), ...patch });
+    assert.throws(() => pilot.start(), /Desktop submission required/);
   }
 });

@@ -6,7 +6,12 @@ import type { Totals } from "../../lessons/evaluation/totals.ts";
 
 type Verify = Parameters<typeof connect>[3];
 type Peer = Parameters<Verify>[0];
-type Launch = NonNullable<ReturnType<Verify>> & { model: string };
+type Launch = NonNullable<ReturnType<Verify>> & {
+  model: string;
+  // Only a trusted supervisor can attest an ordinary user submission.
+  // Pin the approved client labels and obtain each current ID independently.
+  userTurn?: Readonly<{ source: string; trigger: string; id: string }>;
+};
 
 function record(value: unknown): Record<string, unknown> | undefined {
   if (
@@ -17,14 +22,23 @@ function record(value: unknown): Record<string, unknown> | undefined {
     return value as Record<string, unknown>;
 }
 
-// Only the first turn of a disposable chat explicitly opened by the host.
-// Desktop supplies no thread scope on initialization or discovery. Compare
-// actual calls against independent approval, never against the first caller.
+function validTurn(id: unknown): id is string {
+  return (
+    typeof id === "string" &&
+    id.length > 0 &&
+    id.length <= 128 &&
+    id.trim() === id
+  );
+}
+
+// Desktop supplies no thread scope on initialization or discovery.
 function turnId(
   message: Record<string, unknown>,
   root: string,
   native: string,
   model: string,
+  source: string,
+  trigger: string,
 ) {
   const meta = record(record(message.params)?._meta);
   const turn = record(meta?.["x-codex-turn-metadata"]);
@@ -35,8 +49,8 @@ function turnId(
     turn?.thread_id === native &&
     turn.session_id === native &&
     turn.client_type === "desktop_app" &&
-    turn.thread_source === "agent_created_thread" &&
-    turn.turn_trigger === "app_tool_create_thread" &&
+    turn.thread_source === source &&
+    turn.turn_trigger === trigger &&
     turn.workspace_kind === "project" &&
     turn.model === model &&
     !turn.parent_thread_id &&
@@ -45,9 +59,7 @@ function turnId(
     !meta.parentThreadId &&
     !meta.agentId &&
     !meta.subagentId &&
-    typeof turn.turn_id === "string" &&
-    turn.turn_id.trim() &&
-    turn.turn_id.length <= 128 &&
+    validTurn(turn.turn_id) &&
     workspaces &&
     Object.keys(workspaces).length === 1 &&
     Object.hasOwn(workspaces, root) &&
@@ -71,20 +83,37 @@ export function desktopPilot(
     throw Error("Desktop launch required");
   const { native, model, provider } = initial;
   const { root } = repo;
+  const ordinary = initial.userTurn !== undefined;
+  const source = initial.userTurn?.source ?? "agent_created_thread";
+  const trigger = initial.userTurn?.trigger ?? "app_tool_create_thread";
+  if (
+    ordinary &&
+    (source !== "user" ||
+      trigger !== "composer" ||
+      !validTurn(initial.userTurn?.id))
+  )
+    throw Error("Desktop submission required");
   let closed = false;
-  let activeTurn: string | undefined;
+  let activeTurn = initial.userTurn?.id;
+  const retired = new Set<string>();
   const link = connect(
     home,
     repo,
     peer,
-    (source) => {
+    (transport) => {
       if (closed) return;
-      const current = verify(source);
+      const current = verify(transport);
+      const submitted = current?.userTurn;
       if (
         current?.agent === "codex-desktop" &&
         current.native === native &&
         current.provider === provider &&
-        current.model === model
+        current.model === model &&
+        (ordinary
+          ? submitted?.source === source &&
+            submitted.trigger === trigger &&
+            submitted.id === activeTurn
+          : submitted === undefined)
       )
         return current;
     },
@@ -95,14 +124,25 @@ export function desktopPilot(
   const forward = monitor?.request ?? link.request.bind(link, peer);
   function request(message: Record<string, unknown>) {
     if (closed) throw Error("Desktop call unavailable");
-    if (message.method === "tools/call") {
-      const turn = turnId(message, root, native, model);
-      if (!turn || (activeTurn !== undefined && turn !== activeTurn)) {
-        closed = true;
-        throw Error("Desktop call unavailable");
-      }
-      activeTurn = turn;
+    const call = message.method === "tools/call";
+    if (!ordinary && !call) return forward(message);
+    // Discovery can be the first frame on a later turn. Only the host
+    // identifies that turn. Tool calls must additionally agree on the wire.
+    const turn = call
+      ? turnId(message, root, native, model, source, trigger)
+      : verify(peer)?.userTurn?.id;
+    if (
+      !validTurn(turn) ||
+      retired.has(turn) ||
+      (!ordinary && activeTurn && activeTurn !== turn)
+    ) {
+      closed = true;
+      throw Error("Desktop call unavailable");
     }
+    // The legacy app-created path pins its first call. For ordinary chats
+    // connect checks the independently attested turn again inside the lock.
+    if (activeTurn && turn !== activeTurn) retired.add(activeTurn);
+    activeTurn = turn;
     return forward(message);
   }
   function finish() {
