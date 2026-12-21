@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --test 'tests/unit/**/*.test.ts'",
     "verify:code": "pnpm run typecheck && pnpm run lint && node scripts/architecture.mjs",
-    "verify:ci": "pnpm run verify:code && pnpm test && node scripts/wiki/check.cjs",
+    "verify:ci": "pnpm run verify:code && node --test scripts/wiki/lib/merge-reads.test.cjs && pnpm test && node scripts/wiki/check.cjs",
     "verify:push": "pnpm run verify:ci"
   },
   "dependencies": {
