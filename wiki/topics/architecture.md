@@ -22,6 +22,7 @@ flowchart TB
     filter -->|Activity only| db[("Private SQLite<br/>One per repository")]
     scope <-->|Read or save| db
     facts["Reviewed baseline"] -->|Project facts| db
+    db -->|Read only| app["Mac dashboard"]
     viewer["Paired viewer"] <-->|Permitted records| db
 
     classDef entry fill:#eaf2ff,stroke:#39669c,color:#102f54
@@ -29,7 +30,7 @@ flowchart TB
     classDef local fill:#e1f6f0,stroke:#237c69,color:#0e463a
     classDef protocol fill:#efe7ff,stroke:#7651b6,color:#351865,stroke-width:2px
     class mcp,chat,send,save protocol
-    class hooks,client,manual,ide,host,viewer,facts,desktop entry
+    class hooks,client,manual,ide,host,viewer,facts,desktop,app entry
     class filter,bound,review,offer guarded
     class scope,db local
 ```
@@ -49,6 +50,14 @@ The **Model Context Protocol (MCP)** carries tool requests and replies between a
 | Shared desktop signal | [This responder](../../server/agents/cursor/signal.ts) exposes only `list_tasks` and returns an incomplete result. It has no store. |
 
 Direct CLI commands such as `preview`, event hooks, the local `/project-memory` review skill and the [paired viewer](../../server/viewer/serve.ts) each use their own path outside MCP.
+
+## Read data for the Mac app
+
+The local `dashboard` command reads one JSON request on standard input. It checks the selected [checkout](../../server/projects/identity.ts) and enabled database on every read. Separate checkout and revision identifiers let the app reject mismatched results from different folders. A source-specific comparison protects detail reads. Errors contain no paths or stored text.
+
+Saved task titles and [client permissions](../../server/projects/grants.ts) require an isolated source. Selecting a title rechecks the [complete list](../../server/sessions/selected.ts) before returning the current handoff. [Recent client activity](../../server/retrieval/client-activity.ts) belongs to the selected checkout. A permission or a past event cannot establish a live connection. Codex observations can come from more than one launcher.
+
+The [project timeline](../../server/retrieval/project.ts) includes retained activity across worktrees. The dashboard filters expired events without deleting them and keeps older checkpoints. [Daily counts](../../server/viewer/activity.ts) cover saved prompts and skipped events for 30 local days. Total skips are cumulative. Older stores may lack individual sections. Use ordinary Project Memory operations for maintenance or recovery.
 
 ## Review one saved handoff in Codex Desktop
 
@@ -101,6 +110,7 @@ No setup runs automatically. To remove the integration, close the test host and 
 | Explicit session | [Dispatch](../../server/cli.ts) → [check the binding](../../server/sessions/bind.ts) → [route the operation](../../server/sessions/operate.ts) | An explicit session targets one named task. Preview leaves a record available. [Claim](../../server/handoffs/claim.ts) is a separate operation. An ordinary `checkpoint` adds history without changing the current handoff selection. In the [isolated terminal](./manual-handoffs.md), an operator-approved `resume` reads the selected checkpoint, and each supervised `save` attempt [requires a fresh resume and fresh operator approval](../../server/sessions/manual.ts) plus a matching selection version. |
 | [Cursor or Grok Build](./ask-me.md) | [Review panel](../../server/agents/ask/review.ts) → [local operator](../../server/sessions/operator.ts) | The person chooses the task, controls copying and approves any replacement. A shared editor connection cannot receive private notes through this flow. |
 | Verified chat host | [Check the connection](../../server/agents/connection.ts) → [enforce chat state](../../server/sessions/conversation.ts) | This internal path needs independent host verification and a [grant](../../server/projects/grants.ts). The [instruction](./first-message.md) alone cannot enable it. |
+| Mac dashboard | [Local requests](../../server/viewer/dashboard.ts) → [read-only store](../../server/store/read.ts) | The operator reads one explicitly selected source. This path has no maintenance, pairing, enrollment or write operations. |
 | Paired viewer | [Project requests](../../server/viewer/request.ts) → [task controls](../../server/viewer/selected-task.ts) | The person can browse permitted records and manage individual checkpoints. General project browsing excludes handoffs from verified chat connections. Filtered hook activity has its own timeline. |
 
 Of the two hook paths, only `auto-hook` can return [baseline context](../../server/baseline/context.ts) at startup or on an eligible Claude Code or Codex `UserPromptSubmit`. It supplies current [reviewed facts](./baseline.md) once per distinct context for that checkout, client and conversation.

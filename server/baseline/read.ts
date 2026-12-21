@@ -3,7 +3,12 @@ import { policy, type Store } from "../store/access.ts";
 import { note, sections } from "./note.ts";
 import { documents, stillRelevant } from "./source.ts";
 
-export function readBaseline(s: Store, repo: Identity, explain = false) {
+export function readBaseline(
+  s: Store,
+  repo: Identity,
+  explain = false,
+  local = false,
+) {
   if (!policy(s).enabled) return [];
   const rows = s.db
     .prepare(
@@ -19,9 +24,11 @@ export function readBaseline(s: Store, repo: Identity, explain = false) {
       throw Error("Invalid revision");
     return { ...note(data), blob, revision };
   });
+  const deadline = local ? performance.now() + 24000 : undefined;
   const sources = documents(
     repo,
     entries.map((row) => row.source),
+    deadline,
   );
   return entries
     .sort((a, b) => sections.indexOf(a.section) - sections.indexOf(b.section))
@@ -29,7 +36,7 @@ export function readBaseline(s: Store, repo: Identity, explain = false) {
       const current =
         typeof blob === "string" &&
         sources.get(source) === blob &&
-        stillRelevant(repo, revision, section === "state");
+        stillRelevant(repo, revision, section === "state", deadline);
       const reason = !sources.has(source)
         ? "missing"
         : sources.get(source) !== blob

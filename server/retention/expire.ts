@@ -1,11 +1,12 @@
 import { hasLearning } from "../store/learning.ts";
 import { localDay } from "./day.ts";
 import type { DatabaseSync } from "node:sqlite";
+export const cutoff = (now: number) => now - 30 * 86400000;
 export function expire(db: DatabaseSync, now: number) {
   db.prepare("DELETE FROM capture_activity WHERE day < ?").run(
     localDay(now, -29),
   );
-  const before = now - 30 * 86400000;
+  const before = cutoff(now);
   if (hasLearning(db))
     db.prepare("DELETE FROM lesson_candidates WHERE created<=?").run(before);
   db.prepare(
