@@ -33,7 +33,10 @@ test("the app chooser works without project reads or adding recipients", () => {
   assert.match(ui.welcome(2), /Choose project/);
   assert.match(ui.clientList(), /Gemini for Mac/);
   assert.equal(ui.search("  OLlama "), "claude,codex");
-  assert.equal(ui.search("test a connection"), "claude,codex");
+  assert.equal(ui.search("test a connection"), "claude,codex,grok");
+  assert.equal(ui.search("xAI"), "grok,grok-build");
+  assert.equal(ui.search("Grok CLI"), "grok");
+  assert.equal(ui.search("Grok Build"), "grok-build");
   assert.equal(ui.search("lm studio"), "codex,lm-studio");
   assert.equal(ui.search("Google"), "gemini");
   assert.equal(ui.search("open source"), "claude,codex,lm-studio");
@@ -54,36 +57,38 @@ test("the app chooser works without project reads or adding recipients", () => {
 test("each supported Terminal app shows its own sample and exit path", () => {
   const ui = sample();
   const claude = ui.clientDetails("claude");
-  assert.match(
-    claude,
-    /'\/Applications\/Project Memory\.app\/Contents\/Resources\/check-claude\.command'/,
-  );
   assert.match(claude, /\/mcp.*project_memory_baseline/);
   assert.match(claude, /Control-C twice/);
   assert.match(claude, /recording and autosave off/);
-  assert.doesNotMatch(claude, /check-codex/);
   const codex = ui.clientDetails("codex");
-  assert.match(
-    codex,
-    /'\/Applications\/Project Memory\.app\/Contents\/Resources\/check-codex\.command'/,
-  );
   assert.match(codex, /0\.177\.3.*npm/);
-  assert.match(codex, /no model and won’t open your projects/);
-  assert.match(codex, /baseline in an empty project/);
   assert.match(codex, /Codex CLI found the sample tool and disconnected\./);
-  assert.match(codex, /Control-C to cancel/);
   assert.match(codex, /Ollama and LM Studio/);
   assert.match(codex, /recording and autosave off/);
-  assert.doesNotMatch(codex, /check-claude|\/mcp|Connected|isn’t available/);
+  const grok = ui.clientDetails("grok");
+  assert.match(grok, /2\.0\.25 at ~\/\.grok\/bin\/grok/);
+  assert.match(grok, /Grok CLI found the sample tool and disconnected\./);
+  assert.match(grok, /Grok Build/);
+  assert.match(grok, /Recording stays off.*Autosave stays off/);
+  for (const detail of [codex, grok]) {
+    assert.match(detail, /no model and won’t open your projects/);
+    assert.match(detail, /baseline in an empty project/);
+    assert.match(detail, /Control-C to cancel/);
+    assert.doesNotMatch(detail, /\/mcp|Connected|isn’t available/);
+  }
   for (const id of ui.search("").split(",")) {
     const detail = ui.clientDetails(id);
     assert.match(detail, /data-action="client-back"/);
     assert.match(detail, /data-action="client-done"/);
-    if (id !== "claude" && id !== "codex")
-      assert.doesNotMatch(
-        detail,
-        /check-(claude|codex)|id="client-command"|Connected/,
+    if (["claude", "codex", "grok"].includes(id)) {
+      const file = "check-" + id + ".command";
+      assert.ok(
+        detail.includes(
+          "'/Applications/Project Memory.app/Contents/Resources/" + file + "'",
+        ),
       );
+      assert.deepEqual(detail.match(/check-[a-z]+\.command/g), [file]);
+    } else assert.doesNotMatch(detail, /check-|id="client-command"|Connected/);
   }
   assert.match(ui.clientDetails("gemini"), /Local connection unavailable/);
 });
@@ -118,17 +123,17 @@ test("cancelling project selection preserves client search and details", async (
     ${source}
     ${readFileSync(web + "navigation.js", "utf8")}
     (async () => {
-      for (const [id, name] of [["claude", "Claude Code"], ["codex", "Codex CLI"]]) {
+      for (const [id, name, filter] of [["claude", "Claude Code", "ollama"], ["codex", "Codex CLI", "ollama"], ["grok", "Grok CLI", "xAI"]]) {
         for (const selected of [false,true]) {
           selection = selected ? {project:"Calendar",saved:"Saved",activity:"Activity"} : {};
           choose = false;
           await visit("view",2);
           const previous = snapshot;
-          showApps("ollama");
+          showApps(filter);
           const list = screen.firstElementChild;
           await visit("project");
           assert.equal(screen.firstElementChild,list);
-          assert.equal($("client-search").value,"ollama");
+          assert.equal($("client-search").value,filter);
           assert.equal(list.actions["client-gemini"].hidden,true);
           showClient(id);
           const detail = screen.firstElementChild;
@@ -137,7 +142,7 @@ test("cancelling project selection preserves client search and details", async (
           assert.ok(detail.html.includes(name));
           assert.equal(snapshot,previous);
           detail.actions["client-back"].onclick({stopPropagation(){}});
-          assert.equal($("client-search").value,"ollama");
+          assert.equal($("client-search").value,filter);
           showClient(id);
           choose = true;
           await visit("project");
@@ -155,8 +160,8 @@ test("cancelling project selection preserves client search and details", async (
   );
 });
 
-test("both packaged checks refuse flags and noninteractive use", () => {
-  for (const id of ["claude", "codex"]) {
+test("packaged checks refuse flags and noninteractive use", () => {
+  for (const id of ["claude", "codex", "grok"]) {
     for (const args of [[], ["--project"]]) {
       const file = "scripts/mac/dashboard/check-" + id + ".command";
       const result = spawnSync("/bin/sh", [file, ...args], {
