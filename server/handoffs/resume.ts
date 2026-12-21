@@ -1,5 +1,5 @@
 import type { Identity } from "../projects/identity.ts";
-import { session, type Session } from "../sessions/bind.ts";
+import { session, type Scope } from "../sessions/bind.ts";
 import type { Store } from "../store/access.ts";
 import { selection } from "../store/selection.ts";
 import { current } from "./current.ts";
@@ -16,7 +16,7 @@ export function resume(
 export function resumeFor(
   s: Store,
   repo: Identity,
-  user: Session,
+  user: Scope,
   worktree: "clean" | "dirty" | "unknown" = "unknown",
 ) {
   const { version, checkpoint } = selection(s.db, user);

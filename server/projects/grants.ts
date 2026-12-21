@@ -1,4 +1,8 @@
-import { automaticRecipient, unresolvedDesktopSelection } from "./recipient.ts";
+import {
+  recipients,
+  automaticRecipient,
+  unresolvedDesktopSelection,
+} from "./recipient.ts";
 import { randomUUID } from "node:crypto";
 import { policy, type Store } from "../store/access.ts";
 import { hasDiscoveryLayout, initializeDiscovery } from "../store/discovery.ts";
@@ -52,4 +56,25 @@ export function setPermission(s: Store, r: Recipient, enabled: boolean) {
 }
 export function clearGrants(s: Store) {
   if (hasDiscoveryLayout(s.db)) s.db.exec("DELETE FROM handoff_grants");
+}
+
+// A local grant says nothing about the client's current connection.
+export function permissionSummary(s: Store, repo: Identity) {
+  if (!s.db.prepare("SELECT 1 FROM project WHERE id=?").get(repo.project))
+    throw Error("Wrong project");
+  if (!policy(s).enabled || !hasDiscoveryLayout(s.db))
+    throw Error("Unsupported");
+  const grants = s.db.prepare(
+    "SELECT provider FROM handoff_grants WHERE tree=? AND root=? AND agent=?",
+  );
+  return recipients.map((agent) => {
+    const rows = grants.all(repo.tree, repo.root, agent);
+    const approved = rows.filter(
+      ({ provider }) =>
+        typeof provider === "string" &&
+        /^[a-z0-9._-]{1,128}$/i.test(provider) &&
+        !unresolvedDesktopSelection(agent, provider),
+    ).length;
+    return { agent, approved };
+  });
 }

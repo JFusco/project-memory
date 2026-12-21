@@ -5,7 +5,7 @@ import type { Connection } from "./connection.ts";
 
 // A colon cannot occur in a manual task slug. Start with all current
 // automatic selections so no broken link can make a partial list look unique.
-export function catalog(s: Store, c: Connection) {
+export function catalog(s: Store, c: Pick<Connection, "tree" | "root">) {
   const rows = s.db
     .prepare(
       `SELECT h.task,h.checkpoint,h.version,t.title,r.status,u.root
@@ -20,6 +20,7 @@ export function catalog(s: Store, c: Connection) {
   if (rows.length > 20) throw Error("Too many titles");
   return rows.map((row) => {
     if (
+      typeof row.title !== "string" ||
       row.root !== c.root ||
       (row.status !== "ready" && row.status !== "interrupted") ||
       typeof row.task !== "string" ||

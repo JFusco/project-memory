@@ -1,3 +1,4 @@
+import { dashboard } from "./viewer/dashboard.ts";
 import { isolatedHome } from "./privacy/isolated.ts";
 import { desktopReview } from "./agents/codex/desktop-resume.ts";
 import { ask } from "./agents/ask/review.ts";
@@ -36,6 +37,16 @@ async function read() {
   return JSON.parse(text || "{}");
 }
 async function run() {
+  if (action === "dashboard") {
+    let input: unknown;
+    try {
+      if (process.argv.length === 3) input = await read();
+    } catch {
+      /* A malformed request gets the same closed refusal. */
+    }
+    process.stdout.write(JSON.stringify(dashboard(input)));
+    return;
+  }
   if (action === "desktop-resume" || action === "desktop-save") {
     if (
       key !== "--isolated" ||

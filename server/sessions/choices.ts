@@ -1,3 +1,4 @@
+import { selected } from "./selected.ts";
 import { randomUUID } from "node:crypto";
 import type { Store } from "../store/access.ts";
 import type { Connection } from "./connection.ts";
@@ -25,26 +26,15 @@ export function choices(
       if (used || c !== source) throw Error();
       used = true;
       const elapsed = clock() - issued;
-      if (
-        !Number.isFinite(elapsed) ||
-        elapsed < 0 ||
-        elapsed >= 120000 ||
-        JSON.stringify(rows) !== JSON.stringify(eligible(store))
-      )
+      if (!Number.isFinite(elapsed) || elapsed < 0 || elapsed >= 120000)
         throw Error("Stale offer");
-      if (choice === start) return null;
-      const entry = rows[choices.findIndex((item) => item.choice === choice)];
-      if (
-        !entry ||
-        rows.some(
-          (row) =>
-            row !== entry &&
-            row.title.normalize("NFKC").toLowerCase() ===
-              entry.title.normalize("NFKC").toLowerCase(),
-        )
-      )
-        throw Error("Indistinguishable choice");
-      return entry;
+      return selected(
+        rows,
+        eligible(store),
+        choice === start
+          ? "new"
+          : choices.findIndex((item) => item.choice === choice),
+      );
     },
   };
 }

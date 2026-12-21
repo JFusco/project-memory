@@ -1,3 +1,4 @@
+import { searchTerms } from "./visible.ts";
 import type { Store } from "../store/access.ts";
 import type { Scope } from "../sessions/bind.ts";
 import { clean, exact } from "../privacy/filter.ts";
@@ -32,10 +33,8 @@ export function history(
     args.push(clean(kind, 20));
   }
   if (query) {
-    const terms = clean(query, 120).match(/[\p{L}\p{N}]+/gu);
-    if (!terms?.length) throw Error("Enter search terms");
     where += " AND r.rowid IN (SELECT rowid FROM lookup WHERE lookup MATCH ?)";
-    args.push(terms.map((word) => '"' + word + '"').join(" AND "));
+    args.push(searchTerms(query));
   }
   if (!Number.isSafeInteger(offset) || offset < 0)
     throw Error("Invalid offset");

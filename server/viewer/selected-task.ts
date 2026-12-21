@@ -19,7 +19,8 @@ export function selectedTask(
     .get(scope.tree, scope.task);
   if (!row) throw Error();
   if (action === "forget") return forget(s, scope, id);
-  if (action === "history" && !existsSync(String(row.root)))
+  if (!existsSync(String(row.root))) {
+    if (action !== "history") throw Error("Missing checkout");
     return history(
       s,
       scope,
@@ -29,6 +30,7 @@ export function selectedTask(
       input.kind,
       Number(input.offset ?? 0),
     );
+  }
   const repo = identity(String(row.root));
   if (repo.project !== project || repo.tree !== scope.tree) throw Error();
   switch (action) {

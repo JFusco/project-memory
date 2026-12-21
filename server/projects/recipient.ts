@@ -1,12 +1,13 @@
+export const recipients: readonly string[] = Object.freeze([
+  "claude",
+  "codex",
+  "codex-desktop",
+  "cursor",
+  "grok",
+  "grok-build",
+]);
 export function automaticRecipient(agent: string) {
-  return [
-    "claude",
-    "codex",
-    "codex-desktop",
-    "cursor",
-    "grok",
-    "grok-build",
-  ].includes(agent);
+  return recipients.includes(agent);
 }
 
 // Routing and execution labels cannot identify a fixed recipient.

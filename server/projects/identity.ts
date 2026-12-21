@@ -11,10 +11,19 @@ function identify(dir: string) {
 }
 export function identity(cwd: string) {
   const git = (...args: string[]) =>
-    execFileSync("git", ["-C", cwd, "rev-parse", ...args], {
+    execFileSync("git", ["rev-parse", ...args], {
+      cwd,
+      timeout: 3000,
+      maxBuffer: 65536,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
-      env: { PATH: process.env.PATH, GIT_OPTIONAL_LOCKS: "0" },
+      env: {
+        PATH: process.env.PATH,
+        GIT_OPTIONAL_LOCKS: "0",
+        GIT_NO_LAZY_FETCH: "1",
+        GIT_ALLOW_PROTOCOL: "",
+        GIT_TERMINAL_PROMPT: "0",
+      },
     }).trimEnd();
   const root = realpathSync(git("--show-toplevel"));
   return {

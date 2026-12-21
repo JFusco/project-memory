@@ -23,10 +23,9 @@ test("a missing checkout allows history and forgetting but not a claim", (t) => 
     read().map((r) => [r.id, r.changed]),
     [[id, true]],
   );
-  assert.throws(
-    () => request(home, { ...scope, action: "claim" }),
-    /git .*rev-parse/,
-  );
+  assert.throws(() => request(home, { ...scope, action: "claim" }), {
+    message: "Missing checkout",
+  });
   assert.equal(read()[0].status, "ready");
   request(home, { ...scope, action: "forget" });
   assert.deepEqual(read(), []);
