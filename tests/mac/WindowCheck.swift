@@ -5,12 +5,17 @@ import WebKit
   static let host = Dashboard()
   static let args = CommandLine.arguments
   static let root = URL(fileURLWithPath: args[2])
+  static var cancelNextChoice = false
   static func main() {
     let app = NSApplication.shared
     app.setActivationPolicy(.regular)
     host.bundleRoot = URL(fileURLWithPath: args[1]).deletingLastPathComponent()
     host.picker = { key in
-      root.appendingPathComponent(
+      if cancelNextChoice {
+        cancelNextChoice = false
+        return nil
+      }
+      return root.appendingPathComponent(
         ["project": "Calendar", "saved": "Saved", "activity": "Activity"][key]!)
     }
     app.delegate = host
@@ -48,8 +53,7 @@ import WebKit
     throw Refusal.invalid
   }
   static func press(_ action: String) async throws {
-    try await js("document.querySelector('[data-action=\"" + action + "\"]').click()")
-    try await ready()
+    try await click("[data-action='\(action)']")
   }
   static func expect(_ value: String) async throws {
     let text = try await js("document.body.innerText")
@@ -78,24 +82,22 @@ import WebKit
     print("captured", name)
   }
   static func check() async throws {
-    try await ready()
-    try await expect("Choose project")
-    try await js("document.getElementById('picker').click()")
-    try await ready()
+    try await firstLaunch()
     try await press("saved")
     try await press("1")
     try await expect("Calendar review")
-    try await js(
-      "Array.from(document.querySelectorAll('.task')).find(b=>b.innerText.includes('Calendar review')).click()"
-    )
-    try await ready()
-    try await expect("Check month end.")
-    try await capture("saved-tasks")
-    try await js(
-      "Array.from(document.querySelectorAll('.task')).find(b=>b.innerText.includes('Keyboard')).click()"
-    )
-    try await ready()
-    try await expect("Check the <button> label.")
+    for (name, next) in [
+      ("Calendar review", "Check month end."),
+      ("Keyboard navigation", "Check the <button> label."),
+      ("Weekend reminders", "Test the Monday schedule."),
+    ] {
+      try await js(
+        "Array.from(document.querySelectorAll('.task')).find(b=>b.innerText.includes('\(name)')).click()"
+      )
+      try await ready()
+      try await expect(next)
+      if name == "Calendar review" { try await capture("saved-tasks") }
+    }
     try await press("3")
     try await press("activity")
     try await capture("setup")
@@ -103,6 +105,7 @@ import WebKit
     try await expect("11 events")
     try await expect("2 clients")
     try await capture("overview")
+    try await projectLinks()
     try await press("2")
     try await expect("1 recipient")
     try await expect("Codex · app unknown")
@@ -125,6 +128,8 @@ import WebKit
     try await press("0")
     try await capture("compact-overview")
     try await press("theme")
+    try await verify("document.body.classList.contains('light')")
+    try await expect("Dark mode")
     try await press("4")
     try await expect("Clients with saved access")
     try await expect("Codex Desktop")
@@ -135,9 +140,25 @@ import WebKit
     try await capture("compact-activity")
     try await press("pane-1")
     try await capture("compact-timeline")
-    try await press("close")
+    try await press("theme")
+    try await verify("!document.body.classList.contains('light')")
+    try await expect("Light mode")
+    try await click("#close")
+    try await screen("Overview")
+    try await verify("!document.body.innerText.includes('Calendar')")
+    try await click("#picker")
+    try await screen("Setup")
+    try await click("#picker")
+    try await click("#projects [data-action=close]")
+    try await screen("Overview")
     try await expect("Choose project")
     try await boundaries()
+    // The fresh WebView has never moved Pip. Check its default compact position.
+    try await click("#picker")
+    try await screen("Setup")
+    try await pipOptions()
+    try await click("#close")
+    try await screen("Overview")
   }
   static func activityCheck() async throws {
     try await press("5")
@@ -150,6 +171,12 @@ import WebKit
       throw Refusal.invalid
     }
     try await capture("explore")
+    try await click("details summary")
+    try await expect("Empty prompt")
+    try await click("details summary")
+    try await verify("!document.querySelector('details').open")
+    try await click(".panel [data-action='pane-1']")
+    try await click(".scope [data-action='pane-0']")
     try await press("graph-next")
     try await expect("Page 2")
     guard try await js("document.querySelectorAll('.membership').length") == "2" else {
@@ -171,11 +198,15 @@ import WebKit
     guard try await js("document.querySelectorAll('.event').length") == "11" else {
       throw Refusal.invalid
     }
-    try await press("pane-2")
+    try await click(".scope [data-action='pane-2']")
     try await expect("Prompts saved")
     try await expect("Empty prompt")
     try await press("whole")
     try await capture("daily")
+    try await click(".panel [data-action='pane-0']")
+    try await expect("Project activity")
+    try await press("pane-2")
+    try await expect("All worktrees")
     try await press("pane-3")
     try await expect("Use the local time zone")
     try await capture("facts")
@@ -189,6 +220,7 @@ import WebKit
     guard try await js("document.querySelectorAll('.event').length") == "17" else {
       throw Refusal.invalid
     }
+    try await timelineFilters()
     try await js("$('words').value='focus',$('kind').value='checkpoint'")
     try await press("find")
     guard try await js("document.querySelectorAll('.event').length") == "2" else {
@@ -197,6 +229,13 @@ import WebKit
     try await press("record-0")
     try await expect("Keep the existing behavior.")
     try await capture("record")
+    try await click(".panel [data-action='pane-1']")
+    try await click("#picker")
+    try await cancelPicker("#projects [data-action=project]")
+    try await screen("Activity")
+    try await verify("$('words').value === 'focus' && $('kind').value === 'checkpoint'")
+    try await verify("document.querySelectorAll('.event').length === 2")
+    try await press("record-0")
     try await press("refresh")
     guard try await js("document.querySelectorAll('.event').length") == "25" else {
       throw Refusal.invalid
@@ -252,7 +291,7 @@ import WebKit
     try await expect("busy")
     try pipe.fileHandleForWriting.close()
     db.waitUntilExit()
-    try await press("refresh")
+    try await click("#screen [data-action=refresh]")
     try await expect("Choose a task")
     let other = root.appendingPathComponent("Moved")
     let activity = root.appendingPathComponent("Activity")

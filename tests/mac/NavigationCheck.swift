@@ -1,0 +1,151 @@
+extension Smoke {
+  static func verify(_ expression: String) async throws {
+    guard try await js(expression) == "true" else {
+      print("Failed", expression, try await js("document.body.innerText.slice(0,500)"))
+      throw Refusal.invalid
+    }
+  }
+
+  static func click(_ selector: String) async throws {
+    try await verify(
+      """
+      (() => {
+        const b = document.querySelector("\(selector)");
+        if (!b?.getClientRects().length || b.disabled) return false;
+        b.click();
+        return true;
+      })()
+      """)
+    try await ready()
+  }
+
+  static func screen(_ name: String) async throws {
+    try await verify("document.querySelector('#screen h1').innerText === '\(name)'")
+    try await verify(
+      """
+      Array.from(document.querySelectorAll('#side [aria-current=page]'))
+        .map(b => b.textContent.trim()).join() === '\(name)'
+      """)
+  }
+
+  static func cancelPicker(_ selector: String) async throws {
+    cancelNextChoice = true
+    try await click(selector)
+    guard !cancelNextChoice else {
+      print("Picker did not open", selector)
+      throw Refusal.invalid
+    }
+  }
+
+  static func firstLaunch() async throws {
+    try await ready()
+    for (action, name) in [
+      ("1", "Saved tasks"), ("2", "Connections"), ("4", "Client health"),
+      ("3", "Setup"), ("0", "Overview"), ("5", "Activity"),
+    ] {
+      try await click("#side [data-action='\(action)']")
+      try await screen(name)
+      try await verify("document.activeElement === document.querySelector('h1')")
+      try await press("refresh")
+      try await screen(name)
+      try await cancelPicker("#screen [data-action=project]")
+      try await screen(name)
+      try await expect("Choose project")
+    }
+    try await capture("empty-activity")
+    try await cancelPicker("#picker")
+    try await screen("Activity")
+    try await click("#screen [data-action=project]")
+    try await screen("Setup")
+    try await expect("Calendar")
+    print("All six screens, refresh and picker cancellation verified before opening a project")
+  }
+
+  static func projectLinks() async throws {
+    for (action, name) in [
+      ("1", "Saved tasks"), ("5", "Activity"), ("4", "Client health"), ("3", "Setup"),
+    ] {
+      try await press("0")
+      try await click("#screen [data-action='\(action)']")
+      try await screen(name)
+      if name != "Setup" {
+        try await click("#screen [data-action='3']")
+        try await screen("Setup")
+      }
+    }
+    try await cancelPicker("#screen [data-action=project]")
+    try await expect("Change folder")
+    try await press("saved")
+    try await press("activity")
+    try await press("2")
+    try await expect("Saved access from Saved")
+    try await expect("Last activity from Activity")
+    try await click("#screen [data-action='4']")
+    try await screen("Client health")
+    try await click("#screen [data-action='2']")
+    try await screen("Connections")
+    try await click("#screen [data-action='3']")
+    try await screen("Setup")
+    try await click("#picker")
+    try await cancelPicker("#projects [data-action=project]")
+    try await screen("Setup")
+    try await expect("Change folder")
+  }
+
+  static func pipOptions() async throws {
+    try await click("#togglepal")
+    try await capture("compact-pip")
+    try await verify("innerWidth === 880 && innerHeight === 640")
+    try await verify(
+      """
+      Array.from(document.querySelectorAll('#side button,.foot button')).every(b => {
+        const r = b.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return hit?.closest('button') === b;
+      })
+      """)
+    try await click("#pal")
+    try await expect("Drag to move Pip.")
+    try await click("#preduce")
+    try await expect("Allow motion")
+    try await click("#preduce")
+    try await expect("Reduce motion")
+    try await click("#pclose")
+    try await verify("$('palopts').hidden && document.activeElement.id === 'pal'")
+    try await click("#pal")
+    try await js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
+    try await verify("$('palopts').hidden && document.activeElement.id === 'pal'")
+    try await click("#pal")
+    try await click("#phide")
+    try await verify(
+      "$('pal').hidden && $('palopts').hidden && document.activeElement.id === 'togglepal'")
+    try await expect("Show Pip")
+  }
+
+  static func timelineFilters() async throws {
+    try await press("records-prev")
+    try await expect("Page 1")
+    for (kind, label, count) in [
+      ("prompt", "Prompt", 25), ("tool", "Tool", 5), ("stop", "Turn end", 5),
+      ("checkpoint", "Checkpoint", 5),
+    ] {
+      try await js(
+        "$('kind').value='\(kind)',$('kind').dispatchEvent(new Event('change',{bubbles:true}))")
+      try await ready()
+      try await verify("document.querySelectorAll('.event').length === \(count)")
+      try await verify(
+        "Array.from(document.querySelectorAll('.event b')).every(b=>b.textContent === '\(label)')")
+    }
+    try await js(
+      """
+      $('words').value='unmatched',
+      $('words').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))
+      """)
+    try await ready()
+    try await expect("No matching events")
+    try await press("clear")
+    try await verify(
+      "!$('words').value && !$('kind').value && document.querySelectorAll('.event').length === 25")
+    try await press("records-next")
+  }
+}
