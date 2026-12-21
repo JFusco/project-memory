@@ -1,6 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-21-approve-one-saved-handoff-in-codex-desktop-a3d021e3cf.md]
+issue: 'https://github.com/jfusco/project-memory/issues/229'
+issues: ['https://github.com/jfusco/project-memory/issues/229']
 ---
 
 # Review one saved handoff before sending it to Desktop
