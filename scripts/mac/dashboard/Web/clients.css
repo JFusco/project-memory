@@ -2,13 +2,23 @@
   display: flex;
   gap: 10px;
 }
-.light #screen [data-action="add-client"] {
+.light #screen :is([data-action="add-client"], [data-action="cursor-check"]) {
   background: var(--mint);
   border-color: var(--mint);
   color: white;
 }
-.light #screen [data-action="add-client"]:hover {
+.light
+  #screen
+  :is([data-action="add-client"], [data-action="cursor-check"]):hover {
   background: #004a3e;
+}
+#screen [data-action="cursor-check"][aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+#cursor-result {
+  padding-bottom: 12px;
+  font-weight: 550;
 }
 #client-search {
   font: inherit;

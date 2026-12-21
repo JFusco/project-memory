@@ -39,6 +39,9 @@ test("the app chooser works without project reads or adding recipients", () => {
   assert.equal(ui.search("Grok Build"), "grok-build");
   assert.equal(ui.search("lm studio"), "codex,lm-studio");
   assert.equal(ui.search("Google"), "gemini");
+  assert.equal(ui.search("code editor"), "cursor");
+  assert.equal(ui.search("check installation"), "cursor");
+  assert.equal(ui.search("agents window"), "grok-build");
   assert.equal(ui.search("open source"), "claude,codex,lm-studio");
   assert.equal(ui.search("<script>"), "");
   assert.equal(
@@ -123,7 +126,7 @@ test("cancelling project selection preserves client search and details", async (
     ${source}
     ${readFileSync(web + "navigation.js", "utf8")}
     (async () => {
-      for (const [id, name, filter] of [["claude", "Claude Code", "ollama"], ["codex", "Codex CLI", "ollama"], ["grok", "Grok CLI", "xAI"]]) {
+      for (const [id, name, filter] of [["claude", "Claude Code", "ollama"], ["codex", "Codex CLI", "ollama"], ["grok", "Grok CLI", "xAI"], ["cursor", "Cursor", "IDE"]]) {
         for (const selected of [false,true]) {
           selection = selected ? {project:"Calendar",saved:"Saved",activity:"Activity"} : {};
           choose = false;
@@ -135,6 +138,7 @@ test("cancelling project selection preserves client search and details", async (
           assert.equal(screen.firstElementChild,list);
           assert.equal($("client-search").value,filter);
           assert.equal(list.actions["client-gemini"].hidden,true);
+          assert.equal(list.actions["client-" + id].hidden,false);
           showClient(id);
           const detail = screen.firstElementChild;
           await visit("project");

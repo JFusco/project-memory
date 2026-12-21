@@ -3,6 +3,7 @@ import WebKit
 
 @main @MainActor struct Smoke {
   static let host = Dashboard()
+  static let editor = CursorFixture()
   static let args = CommandLine.arguments
   static let root = URL(fileURLWithPath: args[2])
   static var cancelNextChoice = false
@@ -11,6 +12,7 @@ import WebKit
     let app = NSApplication.shared
     app.setActivationPolicy(.regular)
     host.bundleRoot = URL(fileURLWithPath: args[1]).deletingLastPathComponent()
+    host.cursorInstallation = { [editor] in editor.check() }
     host.picker = { key in
       if cancelNextChoice {
         cancelNextChoice = false
@@ -83,6 +85,7 @@ import WebKit
     print("captured", name)
   }
   static func check() async throws {
+    try editor.testInstallations(in: root)
     try await firstLaunch()
     try await press("saved")
     try await press("1")
@@ -127,6 +130,7 @@ import WebKit
       "$('picker').click(),document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
     guard try await js("document.activeElement.id") == "picker" else { throw Refusal.invalid }
     try await capture("compact")
+    try await compactCursor("cursor-compact")
     try await press("0")
     try await capture("compact-overview")
     try await press("theme")
@@ -139,6 +143,7 @@ import WebKit
     try await expect("Skipped")
     try await capture("light")
     try await compactClients()
+    try await compactCursor("cursor-light")
     try await press("5")
     try await capture("compact-activity")
     try await press("pane-1")

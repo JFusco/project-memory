@@ -6,14 +6,20 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   weak var owner: WKWebView?
   private let contents: URL
   private let choose: (String) -> URL?
+  private let cursorInstallation: @Sendable () -> String
+  private var checkingCursor = false
   private var selection = Selection()
   private var timeline = Activity()
   private var generation = 0
   private var jobs = [String: Reader]()
 
-  init(contents: URL, choose: @escaping (String) -> URL?) {
+  init(
+    contents: URL, choose: @escaping (String) -> URL?,
+    cursorInstallation: @escaping @Sendable () -> String
+  ) {
     self.contents = contents
     self.choose = choose
+    self.cursorInstallation = cursorInstallation
   }
 
   func invalidate() {
@@ -76,6 +82,15 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     guard let token = integer(input["generation"]), token == generation,
       jobs[action] == nil
     else { throw Refusal.invalid }
+    if action == "cursorInstallation" {
+      guard input.count == 2, !checkingCursor else { throw Refusal.invalid }
+      checkingCursor = true
+      defer { checkingCursor = false }
+      let check = cursorInstallation
+      let result = await Task.detached(priority: .userInitiated) { check() }.value
+      guard owner != nil, token == generation else { throw Refusal.invalid }
+      return ["state": ["verified", "missing"].contains(result) ? result : "unverified"]
+    }
     let key = ["permissions", "catalog", "handoff"].contains(action) ? "saved" : "activity"
     var request: Object = ["action": action]
     switch action {

@@ -17,7 +17,7 @@ const clientOptions = new Map([
     ],
   ],
   ["codex-desktop", ["Mac app · Reviewed saves", "ChatGPT OpenAI"]],
-  ["cursor", ["Code editor", "IDE"]],
+  ["cursor", ["Code editor · Check installation", "IDE"]],
   ["grok", ["Terminal · Test a connection", "xAI"]],
   ["grok-build", ["Agents Window on this Mac", "xAI"]],
   ["lm-studio", ["Local models · Compatibility only", "local open source"]],
@@ -91,8 +91,48 @@ function showClient(id) {
     code.onclick = select;
   }
 }
+async function checkCursor() {
+  const button = screenRoot.querySelector('[data-action="cursor-check"]');
+  const result = $("cursor-result");
+  if (!button || !result || button.ariaDisabled === "true") return;
+  const view = epoch,
+    token = generation;
+  const cancelled = "Check cancelled. Try again.";
+  let pending = true;
+  function finish(text) {
+    if (!pending) return;
+    pending = false;
+    observer.disconnect();
+    button.ariaDisabled = "false";
+    result.textContent = text;
+  }
+  // A cancelled project picker restores this same card, possibly before the reply.
+  const observer = new MutationObserver(() => finish(cancelled));
+  observer.observe(screenRoot, { childList: true });
+  button.ariaDisabled = "true";
+  result.textContent = "Checking installation…";
+  let message = "Couldn’t verify Cursor 3.35.11";
+  try {
+    const reply = await post("cursorInstallation", { generation });
+    if (
+      reply &&
+      Object.keys(reply).length === 1 &&
+      Object.hasOwn(reply, "state")
+    ) {
+      if (reply.state === "verified") message = "Cursor 3.35.11 found";
+      if (reply.state === "missing")
+        message = "Cursor wasn’t found in Applications";
+    }
+  } catch {
+    message = "Check unavailable. Try again.";
+  }
+  const current =
+    epoch === view && generation === token && $("cursor-result") === result;
+  finish(current ? message : cancelled);
+}
 function clientAction(action) {
   if (action === "add-client") showApps();
+  else if (action === "cursor-check") checkCursor();
   else if (action === "client-done") {
     render(labels.project ? connections(snapshot) : welcome(2));
     screenRoot.querySelector('[data-action="add-client"]').focus();
