@@ -45,6 +45,8 @@ for dep in ajv fast-uri fast-deep-equal require-from-string json-schema-traverse
 done
 mac=scripts/mac
 cp "$mac/dashboard/Info.plist" "$bundle/"
+install -m 755 "$mac/dashboard/check-claude.command" "$resources/check-claude.command"
+install -m 644 "$mac/dashboard/check-claude.mjs" "$resources/check-claude.mjs"
 mkdir "$resources/Web"
 cp "$mac"/dashboard/Web/*.{html,js,css} "$resources/Web/"
 xcrun swift "$mac/ReviewIcon.swift" "$mac/ReviewIcon.svg" "$work/Review.iconset"

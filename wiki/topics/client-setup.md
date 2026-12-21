@@ -26,6 +26,24 @@ The configuration prints an MCP stdio command and arguments and a separate hook 
 
 After explicitly registering a session, use the MCP tools `history`, `preview`, `checkpoint` and `claim`. Only request a claim for the exact ID you reviewed. No agent tool can enable projects, change policy, correct records or forget them. An interactive binding is a user assertion. Never reuse a shared configuration across other conversations.
 
+## Test a client without a project
+
+In **Applications → Project Memory**, open **Connections → Add client**. Search for an app or a model service. Selecting an app does not grant access. Saved access comes from the saved tasks folder. Past activity comes from the activity folder. Both can outlive a connection.
+
+### Claude Code
+
+Use Git and the native Claude Code installation in `~/.local/bin/claude` (2.1.353 or newer). Verified with 2.1.353. Click the command on the Claude Code page to select it. Copy it, open Terminal and run it. The [sample command](../../scripts/mac/dashboard/check-claude.command) checks both app signatures. Its [local test](../../scripts/mac/dashboard/check-claude.mjs) creates a disposable Git checkout, empty store and separate Claude configuration.
+
+1. If prompted, check that the folder belongs to this temporary test. Its name ends in `project-memory-check-…/project`. Cancel if it differs or an unexpected setup, sign-in or policy request appears. Never enter a work prompt.
+2. Run `/mcp`. Open `project_memory_baseline`. Check for **Connected** and exactly one tool, `baseline`. This verifies local communication. The [existing reader](../../server/agents/grok/terminal.ts) refuses to supply Claude with project facts. No tools for task access, recording or autosave are installed.
+3. Return to the prompt with Escape. Press Control-C twice. Confirm Terminal reports that the sample was removed. If the sample changed or a process still uses it, the test keeps it and prints the location. Inspect only the sample you created. A fresh launch without the sample settings should not list that temporary connection.
+
+**Recording stays off for this test.** A blocked command in Claude Code print mode produced both prompt submission and [command expansion](https://code.claude.com/docs/en/hooks#userpromptexpansion) with matching identifiers. This pair does not prove a person successfully issued the command in the foreground. Do not register those events to start a real pilot. **Automatic saves also stay off.** The sample has no verified private chat, task selection or permission to write. A reviewed save in a different app grants none of these.
+
+### Models and other apps
+
+[Ollama](https://docs.ollama.com/quickstart) can provide a model to Claude Code or Codex CLI. Check which model and service receive the request, including whether the model runs in the cloud. [LM Studio chat](https://lmstudio.ai/docs/app/mcp) supports local tools, separately from using LM Studio as a model service for Codex CLI. No LM Studio chat integration has been verified here. [Google's custom app instructions](https://support.google.com/gemini/answer/17209137?hl=en) describe a server URL for web and mobile. No local connection to Gemini for Mac has been verified. The app starts no network listener.
+
 ## Choose a handoff path
 
 For a supervised synthetic pilot in Cursor or Grok Build, use the [local review skill](ask-me.md). Run `/project-memory` to choose a task and review what to share. Use `/project-memory save` to review the proposed replacement. Automatic handoffs remain off on shared connections, even with a fixed model. The [manual terminal](manual-handoffs.md) is another option.
