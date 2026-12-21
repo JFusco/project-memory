@@ -328,3 +328,34 @@ test("only ordinary user submissions with a valid ID can enter the ordinary rout
     assert.throws(() => pilot.start(), /Desktop submission required/);
   }
 });
+
+test("a later approved answer without tool traffic counts as a completed miss", (t) => {
+  const { p, opt } = lab(t);
+  opt();
+  p.allow("codex-desktop");
+  p.seed();
+  for (const ending of ["approved", "withdrawn", "retired", "wrong trigger"]) {
+    const first = submission();
+    const pilot = launch(t, p, first);
+    const reader = pilot.start();
+    const [task] = reader.call("list_tasks").choices;
+    assert.ok(reader.call("choose_task", { choice: task.choice }).handoff);
+    assert.equal(pilot.counts().started, 1);
+    pilot.approval.userTurn = submission();
+    if (ending === "withdrawn") pilot.approval.userTurn = undefined;
+    if (ending === "wrong trigger")
+      pilot.approval.userTurn = { ...submission(), trigger: "scheduled" };
+    if (ending === "retired") {
+      assert.ok(reader.request({ method: "tools/list", id: 2, params: {} }));
+      pilot.approval.userTurn = first;
+    }
+    reader.finish();
+    reader.finish();
+    const result = pilot.counts();
+    assert.equal(result.started, 1);
+    assert.equal(result.completed, ending === "approved" ? 1 : 0, ending);
+    assert.equal(result.consulted, 0);
+    assert.equal(result.matched, 0);
+    assert.equal(result.neither.unknown, result.completed);
+  }
+});

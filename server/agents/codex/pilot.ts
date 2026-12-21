@@ -122,33 +122,46 @@ export function desktopPilot(
   );
   const monitor = counts && consultation(link, peer, counts);
   const forward = monitor?.request ?? link.request.bind(link, peer);
-  function request(message: Record<string, unknown>) {
-    if (closed) throw Error("Desktop call unavailable");
-    const call = message.method === "tools/call";
-    if (!ordinary && !call) return forward(message);
-    // Discovery can be the first frame on a later turn. Only the host
-    // identifies that turn. Tool calls must additionally agree on the wire.
-    const turn = call
-      ? turnId(message, root, native, model, source, trigger)
-      : verify(peer)?.userTurn?.id;
+  function advance(turn: unknown) {
     if (
       !validTurn(turn) ||
       retired.has(turn) ||
       (!ordinary && activeTurn && activeTurn !== turn)
     ) {
       closed = true;
-      throw Error("Desktop call unavailable");
+      return false;
     }
     // The legacy app-created path pins its first call. For ordinary chats
     // connect checks the independently attested turn again inside the lock.
     if (activeTurn && turn !== activeTurn) retired.add(activeTurn);
     activeTurn = turn;
+    return true;
+  }
+  function hostTurn() {
+    try {
+      return verify(peer)?.userTurn?.id;
+    } catch {
+      return;
+    }
+  }
+  function request(message: Record<string, unknown>) {
+    if (closed) throw Error("Desktop call unavailable");
+    const call = message.method === "tools/call";
+    if (!ordinary && !call) return forward(message);
+    const turn = call
+      ? turnId(message, root, native, model, source, trigger)
+      : hostTurn();
+    if (!advance(turn)) throw Error("Desktop call unavailable");
     return forward(message);
   }
   function finish() {
     if (closed) return;
-    monitor?.finish();
-    closed = true;
+    // An approved later answer may have produced no MCP frames at all.
+    try {
+      if (monitor && (!ordinary || advance(hostTurn()))) monitor.finish();
+    } finally {
+      closed = true;
+    }
   }
   return Object.freeze({ request, finish });
 }
