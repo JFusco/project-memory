@@ -2,6 +2,7 @@
 topics: [architecture]
 plans: [2026-12-21-navigate-before-choosing-a-project-e9c7d14c3a.md]
 issue: 'https://github.com/jfusco/project-memory/issues/260'
+issues: ['https://github.com/jfusco/project-memory/issues/260']
 ---
 
 # Navigate before choosing a project
