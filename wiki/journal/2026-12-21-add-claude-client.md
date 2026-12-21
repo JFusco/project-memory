@@ -2,6 +2,7 @@
 topics: [client-setup, architecture]
 plans: [2026-12-21-add-a-client-and-test-claude-code-cbbc882aba.md]
 issue: 'https://github.com/jfusco/project-memory/issues/271'
+issues: ['https://github.com/jfusco/project-memory/issues/271']
 ---
 
 # Test Claude Code from Connections
