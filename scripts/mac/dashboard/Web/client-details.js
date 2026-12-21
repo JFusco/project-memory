@@ -8,14 +8,6 @@ const availability = new Map([
     ],
   ],
   [
-    "grok-build",
-    [
-      "Local window",
-      "Choose This Mac in the Agents Window. A remote workspace or a cloud task runs elsewhere.",
-      "A connection test for Grok Build isn’t available here yet.",
-    ],
-  ],
-  [
     "lm-studio",
     [
       "Local models",
@@ -93,16 +85,34 @@ function claudeCheck() {
     )
   );
 }
-function cursorCard() {
+function installationCard(id) {
+  const build = id === "grok-build";
+  const hint = build
+    ? "Looks for the Grok Build launcher without opening the app."
+    : "Looks for Cursor 3.35.11 in Applications.";
+  const steps = build
+    ? row(
+        "Choose This Mac",
+        "Check the model and use one local project folder. Remote workspaces and cloud tasks run elsewhere.",
+      ) +
+      row(
+        "Check Available Tools",
+        "Global settings can add tools even in a new folder. Check the list before sharing.",
+      )
+    : row(
+        "Check the folder",
+        "Check the model and use one local project folder. Global settings can still apply in a new folder. Cursor Agent, remote workspaces and the Grok Build Agents Window are separate.",
+      );
   return (
     panel(
-      "Local editor",
-      btn("Check installation", "cursor-check", "btn main"),
-      '<p id="cursor-result" role="status">Looks for Cursor 3.35.11 in Applications.</p>' +
-        row(
-          "Check the folder",
-          "Check the model and use one local project folder. Global settings can still apply in a new folder. Cursor Agent, remote workspaces and the Grok Build Agents Window are separate.",
-        ) +
+      build ? "Agents Window" : "Local editor",
+      btn("Check installation", id + "-check", "btn main installation-check"),
+      '<p id="' +
+        id +
+        '-result" role="status" class="installation-result">' +
+        hint +
+        "</p>" +
+        steps +
         row(
           "Review a task",
           "If your local chat already has an approved review, confirm the folder before choosing Show tasks. Cancel to keep the preview on this Mac.",
@@ -115,18 +125,21 @@ function cursorCard() {
 }
 function clientDetails(id) {
   const terminal = id === "codex" || id === "grok";
+  const installation = id === "cursor" || id === "grok-build";
   const intro = title(
     "Add client",
     appNames.get(id),
-    terminal || id === "cursor"
-      ? "This test uses no model and won’t open your projects."
-      : "No access granted here · Model service unknown",
+    id === "grok-build"
+      ? "Requires Cursor 3.35.11 in Applications."
+      : terminal || id === "cursor"
+        ? "This test uses no model and won’t open your projects."
+        : "No access granted here · Model service unknown",
     '<div class="app-actions">' +
       btn("Back", "client-back") +
       btn("Done", "client-done") +
       "</div>",
   );
-  if (id === "cursor") return intro + cursorCard();
+  if (installation) return intro + installationCard(id);
   if (id === "claude") return intro + claudeCheck();
   if (terminal) return intro + terminalCheck(id);
   const [name, body, next] = availability.get(id);

@@ -183,6 +183,7 @@ try {
       "tests/mac/NavigationCheck.swift",
       "tests/mac/ClientCheck.swift",
       "tests/mac/CursorFixture.swift",
+      "tests/mac/InstallationCard.swift",
       "tests/mac/CursorCheck.swift",
       "-o",
       probe,

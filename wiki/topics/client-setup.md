@@ -64,6 +64,16 @@ An installed editor can have several windows. Verify one local project folder in
 
 For an approved [synthetic review](ask-me.md), check the folder before choosing a task. **Cancel** keeps the text local. **Copy for chat** replaces the clipboard. Pasting can share the text with the selected model service. The local review window and cancellation were tested separately. Tool discovery in a live editor window remains unverified. Shared events cannot establish which person and chat initiated a request. The check grants no task access and enables neither recording nor autosave.
 
+### Grok Build
+
+Choose **Connections → Add client → Grok Build → Check installation**. The tested Mac app is Cursor 3.35.11 in Applications. It includes a signed Grok Build launcher. Project Memory checks that launcher separately from the editor. A different version remains unverified. The check opens no window, starts no model and changes no settings.
+
+In the [Agents Window](https://docs.grok.com/build/agents-window/agent/agents-window), check **This Mac**, the local folder and the model. A task can move to the cloud. Stop if the location or recipient changes. For a tool connection, check [Available Tools](https://docs.grok.com/build/agents-window/mcp) in that window. A Terminal check cannot tell you what this chat sees. A fresh folder can still use [account settings](https://docs.grok.com/build/agents-window/customize-cursor).
+
+If the [sample review](ask-me.md) is already set up, use `/project-memory` in a local chat. Check the folder in the Mac window before choosing **Show tasks**. **Cancel** keeps the text local. **Copy for chat** replaces the clipboard. Anything pasted into a chat can reach its provider. The review skill and the tool list are separate.
+
+The local review launcher and cancellation were tested in a disposable project. Live discovery in the Agents Window remains unverified. A shared tool cannot prove which chat receives a reply. Recording requires a verified local user request. Autosave also needs a private chat, a selected task and permission to write. This check enables neither.
+
 ### Models and other apps
 
 [Ollama](https://docs.ollama.com/quickstart) can provide a model to Claude Code or Codex CLI. Check which model and service receive the request, including whether the model runs in the cloud. [LM Studio chat](https://lmstudio.ai/docs/app/mcp) supports local tools, separately from using LM Studio as a model service for Codex CLI. No LM Studio chat integration has been verified here. [Google's custom app instructions](https://support.google.com/gemini/answer/17209137?hl=en) describe a server URL for web and mobile. No local connection to Gemini for Mac has been verified. The app starts no network listener.
