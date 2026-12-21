@@ -134,6 +134,18 @@ The [Codex hooks reference](https://developers.openai.com/codex/hooks) documents
 
 The offline tests cover same and different chats, turns and checkouts, a linked worktree, worker and automation markers on both sides, stale, future and missing hooks, and malformed input. They also confirm that the disposable checkouts are unchanged. The installed Desktop client was not exercised here. Its hook payload, hook delivery in the app and automated prompts remain untested. **Rollout decision:** automatic private access stays off. The `userTurn` approval for [ordinary Desktop turns](#ordinary-desktop-turns) still requires an independent supervisor.
 
+### Direct handoff demonstration
+
+The [explicit demo skill](../../skills/project-memory-demo/SKILL.md) tests one local choice and one reply. It uses two fixed examples. The normal [manual skill](../../skills/project-memory/SKILL.md), save flow and private lesson checks are unchanged.
+
+In a disposable macOS checkout, build the existing picker with `sh scripts/mac/build-review.sh`. The [stdio demo](../../scripts/mac/direct-demo.mjs) runs with `node scripts/mac/direct-demo.mjs --synthetic` from the checkout root. An authorized test host must supply that command as `project_memory_demo` and make the entire demo skill folder available to the project for the test. Set `tool_timeout_sec = 150` for that temporary server so its [per-call timeout](https://developers.openai.com/codex/config-reference/) exceeds the two-minute window that starts at preparation. Never point this exercise at private data. The repository does not register a client or enable a connection.
+
+Invoke `$project-memory-demo` in a fresh Codex Desktop chat. Match the six digits in the chat with the Mac window. If they differ or the chat shows no number, cancel. Choose one example and click **Resume in this chat**. Only the chosen example should appear in the requesting chat. Nothing goes through the clipboard. Close the test host and remove its temporary skill and server configuration, including the timeout, after the exercise.
+
+The [adapter](../../server/agents/codex/resume-demo.ts) allows one preparation and one selection on a single connection within two minutes. It compares the chat, turn, checkout, model and client labels. A cancelled or competing request closes the offer. A shared connection can refuse a second chat. The number helps the user distinguish windows. Neither it nor the client labels establish identity. A successful demonstration cannot authorize private transfers or prove automatic recall.
+
+Run `node --test tests/unit/agents/codex/*demo*.test.ts` for the [selection checks](../../tests/unit/agents/codex/resume-demo.test.ts) and [stdio checks](../../tests/unit/agents/codex/demo-stdio.test.ts). They complete concurrent choices in reverse order, reuse IDs across connections, and exercise cancellation, expiry, replay and changed destinations. On one connection the [transport](../../server/agents/codex/demo-stdio.ts) reserves each request ID until the reply is written. If discovery delays a reply, the transport checks for cancellation, duplicate IDs and expiry again immediately before writing. It cannot retract bytes already sent to the stream or verify when the client displays them.
+
 ## What agents and the service each own
 
 The optional AGENTS.md rule can remind an agent to report a failed approach only after trying a different resolution and checking the result. It should skip speculation, greetings and routine successes. A model can miss a trigger. It cannot select a repository, verify its own report or authorize sharing. The service must derive identity and scope from an authorized connection and check opt-in before any use.
