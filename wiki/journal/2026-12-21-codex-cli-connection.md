@@ -2,6 +2,7 @@
 topics: [client-setup, architecture]
 plans: [2026-12-21-test-a-codex-cli-connection-ae9e667e87.md]
 issue: 'https://github.com/jfusco/project-memory/issues/276'
+issues: ['https://github.com/jfusco/project-memory/issues/276']
 ---
 
 # Test a Codex CLI connection
