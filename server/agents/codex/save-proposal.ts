@@ -4,7 +4,7 @@ import { title } from "../../privacy/title.ts";
 
 const comparisonPattern = /^DS-[a-f0-9]{24}$/;
 const text = { type: "string", minLength: 1, maxLength: textLimit };
-const properties = {
+const destination = {
   comparison: { type: "string", pattern: comparisonPattern.source },
   title: {
     type: "string",
@@ -13,6 +13,8 @@ const properties = {
     description:
       "New task only. Start with a letter. Use up to eight words of letters and numbers separated by single spaces. Exclude quotes and sentence punctuation.",
   },
+};
+const note = {
   next: text,
   decision: text,
   failed: text,
@@ -21,6 +23,16 @@ const properties = {
   question: text,
   interrupted: { type: "boolean" },
 };
+const replacement = {
+  type: "object",
+  properties: note,
+  required: ["next"],
+  additionalProperties: false,
+};
+const flat = { ...destination, ...note };
+const grouped = { ...destination, replacement };
+const properties = { ...flat, replacement };
+
 export const saveTools = [
   {
     name: "prepare_save",
@@ -36,11 +48,19 @@ export const saveTools = [
   {
     name: "propose_save",
     description:
-      "Propose one complete handoff. Supply the last comparison for an update or a title for new work. Omit unused fields. Only the person at the Mac can choose and approve.",
+      "Supply comparison for an update or title for new work. Include next and all handoff fields together, either at the top level or inside replacement. Never mix both forms. Only the person at the Mac can choose and approve.",
     inputSchema: {
       type: "object",
       properties,
-      required: ["next"],
+      required: [] as string[],
+      anyOf: [
+        { properties: flat, required: ["next"], additionalProperties: false },
+        {
+          properties: grouped,
+          required: ["replacement"],
+          additionalProperties: false,
+        },
+      ],
       oneOf: [{ required: ["comparison"] }, { required: ["title"] }],
       additionalProperties: false,
     },
@@ -52,6 +72,7 @@ export function saveProposal(input: unknown) {
   const {
     comparison,
     title: name,
+    replacement: body,
     ...rest
   } = fields(input, Object.keys(properties));
   if (name === undefined) {
@@ -61,9 +82,12 @@ export function saveProposal(input: unknown) {
     if (comparison !== undefined) throw Error();
     title(name);
   }
-  details(rest);
+  // A grouped handoff is a second spelling for the exact same fields.
+  if (body !== undefined && Object.keys(rest).length) throw Error();
+  const draft = body === undefined ? rest : fields(body, Object.keys(note));
+  details(draft);
   return {
     comparison,
-    draft: name === undefined ? rest : { ...rest, title: name },
+    draft: name === undefined ? draft : { ...draft, title: name },
   };
 }

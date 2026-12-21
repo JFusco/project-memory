@@ -67,15 +67,19 @@ test("reject mismatched client, delegated calls, reused turns and IDs before a s
     frame(id + 4, "turn", {}, "other"),
     frame(id, "later"),
     frame(id + 2, "turn"),
+    frame(id + 5, "out-of-order"),
+    frame(id + 6, "out-of-order"),
+    frame(id + 6, "refused"),
+    frame(id + 8, "refused"),
   ]) {
     const result = await link.request(replay);
     assert.match(JSON.stringify(result!()), /closed/);
   }
   assert.equal(opened, 0);
   assert.deepEqual(p.snapshot(), []);
-  const fresh = await link.request(frame(id + 6, "fresh", {}, "other"));
+  const fresh = await link.request(frame(id + 10, "fresh", {}, "other"));
   assert.match(JSON.stringify(fresh!()), /number/);
-  const saved = await link.request(frame(id + 7, "fresh", {}, "other"));
+  const saved = await link.request(frame(id + 11, "fresh", {}, "other"));
   assert.match(JSON.stringify(saved!()), /saved/);
   assert.equal(opened, 3);
   assert.equal(p.snapshot().length, 1);
@@ -237,6 +241,7 @@ for (const fault of [
   "invalid method",
   "oversized",
   "duplicate",
+  "duplicate tool",
   "disconnect",
   "cancel",
   "lost reply",
@@ -261,10 +266,14 @@ for (const fault of [
       input.destroy();
       output.destroy();
     });
+    let opened = 0;
     const link = saveRequest(
       p.home,
       p.repo,
-      async () => 0,
+      async () => {
+        opened++;
+        return 0;
+      },
       () => true,
     );
     serveResume(input, output, link);
@@ -278,9 +287,12 @@ for (const fault of [
     await setImmediate();
     assert.deepEqual(p.snapshot(), []);
     assert.ok(release);
+    assert.equal(activeManual(p), 1);
     if (fault === "disconnect") input.end();
     if (fault === "overlap") send(frame(3, "second"));
     if (fault === "duplicate") send({ method: "ping", id: 2 });
+    if (fault === "duplicate tool")
+      send({ ...frame(3, "second", {}, "other"), id: 2 });
     if (fault === "malformed") input.write("!\n");
     if (fault === "invalid method") send({ method: 7 });
     if (fault === "oversized")
@@ -304,6 +316,24 @@ for (const fault of [
       assert.equal(replies.length, 2);
       return;
     }
+    if (fault === "duplicate tool") {
+      assert.deepEqual(
+        replies.map((line) => JSON.parse(line).id),
+        [1, 20, 2],
+      );
+      assert.match(replies[2], /closed/);
+      assert.equal(opened, 3);
+      send(frame(3, "second", {}, "other"));
+      await setImmediate();
+      assert.deepEqual(
+        replies.map((line) => JSON.parse(line).id),
+        [1, 20, 2, 3],
+      );
+      assert.match(replies[3], /closed/);
+      assert.equal(opened, 3);
+      assert.deepEqual(p.snapshot(), []);
+      assert.equal(activeManual(p), 0);
+    }
     send(frame(5, "third"));
     await setImmediate();
     assert.match(replies.at(-1)!, /number/);
@@ -311,6 +341,9 @@ for (const fault of [
     send(frame(6, "third"));
     await setImmediate();
     assert.match(replies.at(-1)!, /saved/);
+    assert.equal(p.snapshot().length, 1);
     assert.equal(p.snapshot()[0].version, 1);
+    assert.equal(opened, 6);
+    assert.equal(activeManual(p), 0);
   });
 }

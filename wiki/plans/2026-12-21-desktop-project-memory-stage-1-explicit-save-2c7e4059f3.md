@@ -1,5 +1,5 @@
 ---
-status: "partial"
+status: "implemented"
 executed: true
 evidence: ["tests/unit/agents/codex/save-request.test.ts"]
 source_tool: "codex"

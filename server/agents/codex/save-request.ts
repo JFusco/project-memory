@@ -8,6 +8,7 @@ import { saveProposal, saveTools } from "./save-proposal.ts";
 import { reviewSave, type SaveReview } from "./save-review.ts";
 
 type Frame = Record<string, unknown>;
+type Address = NonNullable<ReturnType<typeof address>>;
 type Attempt = SaveReview & {
   key: string;
   id: unknown;
@@ -32,17 +33,32 @@ export function saveRequest(
   let closed = false;
   const ids = new Set<unknown>();
   const turns = new Set<string>();
-  function abort() {
+  function consume(id: unknown, target: Address | undefined | false) {
+    let freshTurn = true;
+    if (target && pending?.key !== target.key) {
+      const turn = JSON.stringify([target.chat, target.turn]);
+      freshTurn = !turns.has(turn);
+      turns.add(turn);
+    }
+    if (id === undefined) return freshTurn;
+    if (!(validTurn(id) || Number.isSafeInteger(id)) || ids.has(id))
+      return false;
+    ids.add(id);
+    return freshTurn;
+  }
+  function abort(frame?: Frame) {
     pending?.stop();
+    if (frame) {
+      const target =
+        frame.method === "tools/call" && address(frame, initial.root);
+      consume(frame.id, target);
+    }
   }
   function close() {
     closed = true;
     abort();
   }
-  function prepare(
-    target: NonNullable<ReturnType<typeof address>>,
-    id: unknown,
-  ) {
+  function prepare(target: Address, id: unknown) {
     const start = clock();
     const repo = identity(initial.root);
     if (
@@ -104,16 +120,7 @@ export function saveRequest(
     };
     if (closed) return refuse();
     const target = method === "tools/call" && address(frame, initial.root);
-    if (target && (!pending || pending.key !== target.key)) {
-      const turn = JSON.stringify([target.chat, target.turn]);
-      if (turns.has(turn)) return refuse();
-      turns.add(turn);
-    }
-    if (id !== undefined) {
-      if (!(validTurn(id) || Number.isSafeInteger(id)) || ids.has(id))
-        return refuse();
-      ids.add(id);
-    }
+    if (!consume(id, target)) return refuse();
     if (method !== "tools/call") {
       return id === undefined
         ? undefined

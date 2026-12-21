@@ -6,7 +6,7 @@ type ReviewConnection = {
     overlapping?: boolean,
   ) => Promise<(() => unknown) | undefined>;
   close: () => void;
-  abort?: () => void;
+  abort?: (frame?: Record<string, unknown>) => void;
   complete?: (id: string | number) => void;
 };
 
@@ -76,7 +76,7 @@ export function serveResume(
       if (id !== undefined) {
         if (typeof id !== "string" && typeof id !== "number") throw Error();
         if (outstanding.has(id)) {
-          abort();
+          abort(message);
           return;
         }
         outstanding.add(id);

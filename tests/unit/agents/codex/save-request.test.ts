@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdirSync, renameSync } from "node:fs";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import { saveTools } from "../../../../server/agents/codex/save-proposal.ts";
+import { mkdirSync, readFileSync, renameSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import os from "node:os";
 import { dirname, join } from "node:path";
@@ -57,6 +59,7 @@ function review(
     const reply = await link.request(frame("prepare_save", turn));
     const result = read(reply!());
     assert.match(result.number, /^\d{6}$/);
+    assert.deepEqual(result, { number: result.number });
     return result.number as string;
   }
   async function submit(turn: string, args: object) {
@@ -230,6 +233,96 @@ test("an explicit new task can be updated, resumed and saved again across commit
   );
   assert.equal(p.snapshot()[0].version, 3);
   assert.equal(p.snapshot()[0].claimed, null);
+  retired(p);
+});
+
+test("flat and grouped handoffs show the same fields and require fresh approval", async (t) => {
+  const p = setup(t);
+  let choice = 0;
+  const r = review(p, (panel) => (panel.items ? choice : 0));
+  const schema = new Ajv2020().compile(saveTools[1].inputSchema);
+  const skill = readFileSync("skills/project-memory-save/SKILL.md", "utf8");
+  const example = /```json\s+([^`]+)```/.exec(skill);
+  assert.ok(example);
+  const input = JSON.parse(example[1]);
+  const { title, decision, next } = input;
+  assert.ok(schema(input));
+  const grouped = { title, replacement: { decision, next } };
+  assert.ok(schema(grouped));
+  const first = await r.submit("grouped", grouped);
+  assert.equal(first.status, "saved");
+  assert.equal(r.panels[2].action, "Create");
+  assert.match(r.panels[2].text!, /Check Escape/);
+  choice = 1;
+  const { comparison } = await r.resume();
+  const flat = { comparison, decision, next };
+  assert.equal((await r.submit("flat", flat)).status, "unchanged");
+  const update = { comparison, replacement: { decision, next: "Check Tab" } };
+  assert.ok(schema(update));
+  assert.equal((await r.submit("update", update)).status, "saved");
+  assert.deepEqual(
+    r.panels.map((panel) => panel.action),
+    [
+      "Show tasks",
+      "Review",
+      "Create",
+      "Show tasks",
+      "Review",
+      "Save",
+      "Show tasks",
+      "Review",
+      "Save",
+    ],
+  );
+  const resumed = await r.resume();
+  assert.match(resumed.handoff, /Return focus to the opener[\s\S]*Check Tab/);
+  assert.doesNotMatch(resumed.handoff, /Check Escape/);
+  assert.deepEqual(await r.submit("stale", update), closed);
+  assert.equal(p.snapshot()[0].version, 2);
+  retired(p);
+});
+
+test("grouped input cannot mix fields, supply authority or skip filtering", async (t) => {
+  const p = setup(t);
+  const r = review(p);
+  const schema = new Ajv2020().compile(saveTools[1].inputSchema);
+  const { title, next } = draft;
+  const grouped = { title, replacement: { next } };
+  const bad = [
+    { ...grouped, next },
+    { ...grouped, decision: "outside" },
+    { ...grouped, comparison: "DS-" + "0".repeat(24) },
+    { ...grouped, approve: true },
+    { title, replacement: null },
+    { title, replacement: { decision: "No next step" } },
+    { title, replacement: { next, interrupted: "false" } },
+    ...[
+      "title",
+      "comparison",
+      "receipt",
+      "approve",
+      "replacement",
+      "task",
+      "path",
+      "provider",
+      "version",
+    ].map((k) => ({ title, replacement: { next, [k]: "extra" } })),
+  ];
+  for (const [i, value] of bad.entries()) {
+    assert.equal(schema(value), false);
+    assert.deepEqual(await r.submit("invalid-" + i, value), {
+      status: "invalid",
+    });
+  }
+  assert.deepEqual(
+    await r.submit("filtered", {
+      title,
+      replacement: { next, decision: "password test" },
+    }),
+    { status: "invalid" },
+  );
+  assert.deepEqual(r.panels, []);
+  assert.deepEqual(p.snapshot(), []);
   retired(p);
 });
 
