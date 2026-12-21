@@ -1,6 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-21-keep-mac-review-windows-visible-6edc2a5cd1.md]
+issue: 'https://github.com/jfusco/project-memory/issues/234'
+issues: ['https://github.com/jfusco/project-memory/issues/234']
 ---
 
 # Keep a pending Mac review visible
