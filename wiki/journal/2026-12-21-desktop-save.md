@@ -1,6 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-21-desktop-project-memory-stage-1-explicit-save-2c7e4059f3.md]
+issue: 'https://github.com/jfusco/project-memory/issues/239'
+issues: ['https://github.com/jfusco/project-memory/issues/239']
 ---
 
 # Review a Desktop save without pasting a reference
