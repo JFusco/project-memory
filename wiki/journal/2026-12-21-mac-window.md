@@ -2,6 +2,7 @@
 topics: [architecture]
 plans: [2026-12-21-restore-the-project-memory-mac-window-4bcec1e457.md]
 issue: 'https://github.com/jfusco/project-memory/issues/248'
+issues: ['https://github.com/jfusco/project-memory/issues/248']
 ---
 
 # Restore the Mac window
