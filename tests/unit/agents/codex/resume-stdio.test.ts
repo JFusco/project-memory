@@ -6,6 +6,43 @@ import { serveResume } from "../../../../server/agents/codex/resume-stdio.ts";
 import { resumeDemo } from "../../../../server/agents/codex/resume-demo.ts";
 import { call, root } from "./demo-call.ts";
 
+test("a tool call without an ID silently closes the offer", async (t) => {
+  const input = new PassThrough(),
+    output = new PassThrough();
+  t.after(() => {
+    input.end();
+    output.end();
+  });
+  const replies: string[] = [];
+  let opened = 0;
+  output.setEncoding("utf8").on("data", (line: string) => replies.push(line));
+  serveResume(
+    input,
+    output,
+    resumeDemo(root, async () => {
+      opened++;
+      return 0;
+    }),
+  );
+  const send = (frame: unknown) => input.write(JSON.stringify(frame) + "\n");
+  send(call("prepare_resume"));
+  await setImmediate();
+  assert.match(replies.shift()!, /number/);
+  send({ ...call("resume_example", 2), id: undefined });
+  await setImmediate();
+  assert.deepEqual(replies, []);
+  assert.equal(opened, 0);
+  send(call("resume_example", 2));
+  await setImmediate();
+  assert.equal(replies.length, 1);
+  assert.deepEqual(JSON.parse(replies[0]), {
+    jsonrpc: "2.0",
+    id: 2,
+    result: { content: [{ type: "text", text: '{"status":"closed"}' }] },
+  });
+  assert.equal(opened, 0);
+});
+
 test("selection requires a completed preparation write", async () => {
   for (const timing of ["same chunk", "write pending", "written"]) {
     const input = new PassThrough();

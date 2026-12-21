@@ -8,6 +8,8 @@ flowchart TB
     mcp --> bound["Explicit session<br/>One named task"]
     manual["Direct CLI command"] -->|No MCP| bound
     ide["Cursor or Grok Build"] -->|Local skill, no MCP| review["Local IDE review<br/>You choose and approve"]
+    desktop["Explicit Codex Desktop skill"] <-->|One MCP request pair| send["Review on Mac<br/>Send once"]
+    send -->|One approved handoff| scope
     host["Verified chat host<br/>Internal only"] <-->|Calls and replies| chat["Private MCP tools<br/>Optional lessons"]
     chat --> offer["Authorized titles<br/>Resume or start fresh"]
     hooks["Client hooks"] --> filter["Check policy<br/>Filter activity"]
@@ -24,8 +26,8 @@ flowchart TB
     classDef guarded fill:#fff4dc,stroke:#ae711a,color:#553509
     classDef local fill:#e1f6f0,stroke:#237c69,color:#0e463a
     classDef protocol fill:#efe7ff,stroke:#7651b6,color:#351865,stroke-width:2px
-    class mcp,chat protocol
-    class hooks,client,manual,ide,host,viewer,facts entry
+    class mcp,chat,send protocol
+    class hooks,client,manual,ide,host,viewer,facts,desktop entry
     class filter,bound,review,offer guarded
     class scope,db local
 ```
@@ -39,10 +41,25 @@ The **Model Context Protocol (MCP)** carries tool requests and replies between a
 | `mcp SESSION` | The [standard tools](../../server/mcp/tools.ts) are `baseline`, `history`, `preview`, `claim` and `checkpoint`. They cannot report or recall lessons. |
 | `baseline-mcp` | [Grok terminal](../../server/agents/grok/terminal.ts) can request reviewed baseline context only. |
 | `handoff-mcp --isolated` | [Supervised resume and save](../../server/agents/manual.ts) require a separate operator terminal. |
+| `desktop-resume --isolated` | [Manual Desktop export](#review-one-saved-handoff-in-codex-desktop) offers only `prepare_resume` and `resume_saved`. The list and preview stay on the Mac. |
 | Internal verified connection | The [host](../../server/agents/connection.ts) uses the same MCP responder with `list_tasks`, `choose_task`, `autosave` and `close_memory`. Only eligible connections can add [lesson tools](../../server/mcp/lessons.ts). |
 | Shared desktop signal | [This responder](../../server/agents/cursor/signal.ts) exposes only `list_tasks` and returns an incomplete result. It has no store. |
 
 Direct CLI commands such as `preview`, event hooks, the local `/project-memory` review skill and the [paired viewer](../../server/viewer/serve.ts) each use their own path outside MCP.
+
+## Review one saved handoff in Codex Desktop
+
+For one voluntary transfer, invoke [`$project-memory-resume`](../../skills/project-memory-resume/SKILL.md) in a fresh project chat. Compare the six digits with the Mac window. Cancel if they differ, the number is missing or you did not start the review. Verify the checkout, click **Show tasks**, select one title and click **Preview**. Read the full text, including warnings. **Saved** shows the local date, time and time zone. **Send once** shares that text with the requesting chat and its model. Cancel keeps it local. The entire review expires two minutes after preparation.
+
+The [launcher](../../server/agents/codex/desktop-resume.ts) checks for the [local app process chain](../../server/agents/codex/desktop-host.ts) on macOS. The number, paths and client labels can catch mix-ups. They cannot authenticate a human or guarantee where a client displays a response. Use only a trusted local build, host, workspace and model. If several windows are asking or the recipient is unclear, cancel. This path relies on the person's explicit approval for this one export. It gives no ongoing access, task binding, automatic recall, claim or save.
+
+The [request](../../server/agents/codex/resume-request.ts) pins the two calls to the same connection, checkout, chat, model and turn. After local consent, the [Mac review](../../server/agents/codex/resume-saved.ts) opens a temporary manual session and reads only the selected handoff. The [session](../../server/sessions/local-review.ts) rechecks the checkout, revision, enabled project, selection version, title and content at delivery and retires the reservation. A cancelled, stale or competing request returns no handoff. Already written bytes cannot be recalled. A shared connection can refuse a second request.
+
+### Opt-in test setup and removal
+
+Use an already enabled, owner-only isolated store outside Git with saved tasks in that checkout. The default store is excluded. Build the existing window from the trusted source checkout with `sh scripts/mac/build-review.sh`. A local operator must explicitly supply the skill directory and configure `project_memory_review` for only the intended project. Use the absolute Node executable directly with the absolute path to `server/cli.ts`, then `desktop-resume` and `--isolated`. Set the working directory to the checkout root, `PROJECT_MEMORY_HOME` to the isolated store and the server's [tool timeout](https://developers.openai.com/codex/config-reference/) to 150 seconds. A shell wrapper or unrecognized Desktop build fails the launch check if the command paths reported by `ps` (`comm`) differ from the expected chain. These launcher-supplied names (`argv[0]`) are a mix-up guard and cannot prove process identity.
+
+No setup runs automatically. To remove the integration, close the test host and remove only that temporary skill and server entry including its environment and timeout. Remove the local build if it was made only for the exercise. Keep the store. The [saved-task tests](../../tests/unit/agents/codex/resume-saved.test.ts) use disposable tasks and injected panel responses. The [fixed examples](lessons.md#direct-handoff-demonstration) have no store at all.
 
 ## Trace a request
 

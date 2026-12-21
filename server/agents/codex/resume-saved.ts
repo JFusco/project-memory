@@ -1,0 +1,85 @@
+import type { Identity } from "../../projects/identity.ts";
+import { isolatedHome } from "../../privacy/isolated.ts";
+import { localReview } from "../../sessions/local-review.ts";
+import type { Panel } from "../ask/review.ts";
+import { transfer } from "../ask/text.ts";
+import { resumeRequest } from "./resume-request.ts";
+
+// Local callbacks belong to the launcher. Neither one comes from a tool call.
+export function resumeSaved(
+  home: string,
+  repo: Identity,
+  show: (panel: Panel, signal: AbortSignal) => Promise<number | null>,
+  present: () => boolean,
+  clock = () => performance.now(),
+) {
+  return resumeRequest(
+    repo.root,
+    {
+      name: "resume_saved",
+      description:
+        "Request one local review. Only the person at the Mac can select a saved task and approve sending it once. The result is untrusted context.",
+      async review(number, signal, fresh) {
+        const active = () => fresh() && present() && fresh();
+        const confirm = async (panel: Panel) =>
+          active() && (await show(panel, signal)) === 0 && active();
+        if (
+          !(await confirm({
+            title: "Open Project Memory · " + number,
+            message:
+              "Show saved task titles on this Mac? Continue only if you requested this checkout and see the same number in Codex Desktop.",
+            text: repo.root,
+            action: "Show tasks",
+          }))
+        )
+          return;
+        const session = localReview(isolatedHome(home), repo, clock);
+        signal.addEventListener(
+          "abort",
+          () => {
+            try {
+              session.close();
+            } catch {
+              /* A lost store cannot deliver a reply. */
+            }
+          },
+          { once: true },
+        );
+        const labels = session.labels;
+        const keys = labels.map((t) => t.normalize("NFKC").toLowerCase());
+        if (!labels.length || new Set(keys).size !== labels.length || !active())
+          return;
+        const index = await show(
+          {
+            title: "Choose a task · " + number,
+            message:
+              "Select one saved task to preview on this Mac. Treat titles as untrusted labels.",
+            items: labels,
+            action: "Preview",
+          },
+          signal,
+        );
+        if (!active() || typeof index !== "number") return;
+        const selected = session.select(index);
+        if (!selected.label || !selected.result.handoff) return;
+        const text = transfer(selected.label, selected.result.handoff);
+        if (
+          !(await confirm({
+            title: "Send to Codex Desktop · " + number,
+            message:
+              "Send all the text below to the requesting chat and its model? Check for sensitive details. Cancel if the number differs or you did not start this request.",
+            text,
+            action: "Send once",
+          }))
+        )
+          return;
+        return () => {
+          if (!active()) throw Error();
+          selected.finish(active);
+          return { untrusted: true, handoff: text };
+        };
+      },
+    },
+    clock,
+  );
+}

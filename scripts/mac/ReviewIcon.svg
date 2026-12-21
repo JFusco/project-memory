@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>
+ <linearGradient id="mint" x2="0.35" y2="1"><stop offset="0" stop-color="#c4ffeb"/><stop offset="0.5" stop-color="#91ebc9"/><stop offset="1" stop-color="#54caa9"/></linearGradient>
+ <linearGradient id="lavender" x2="0" y2="1"><stop offset="0" stop-color="#ecd9ff"/><stop offset="0.5" stop-color="#caaff4"/><stop offset="1" stop-color="#a28cde"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop offset="0" stop-color="#c2f5ff"/><stop offset="0.5" stop-color="#87d1ff"/><stop offset="1" stop-color="#4ea6e9"/></linearGradient>
+ <linearGradient id="thread" x2="1" y2="0.25"><stop offset="0" stop-color="#caaff4"/><stop offset="0.3333333333333333" stop-color="#9deaca"/><stop offset="0.6666666666666666" stop-color="#91ebc9"/><stop offset="1" stop-color="#87d1ff"/></linearGradient>
+ <linearGradient id="rim" x2="0.24" y2="1"><stop offset="0" stop-color="#55758a"/><stop offset="0.3333333333333333" stop-color="#2b4a60"/><stop offset="0.6666666666666666" stop-color="#0b1d2e"/><stop offset="1" stop-color="#020812"/></linearGradient>
+ <radialGradient id="bg" cx="57%" cy="12%" r="95%"><stop stop-color="#15364b"/><stop offset=".56" stop-color="#0a2031"/><stop offset="1" stop-color="#030812"/></radialGradient>
+ <pattern id="grid" patternUnits="userSpaceOnUse" width="60" height="60"><circle cx="32" cy="32" r="4.6" fill="#5f9cbc" opacity=".28"/></pattern>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+ <g id="glyph">
+    <path d="M252 679V372 Q252 264 334 348 L512 544 L690 348 Q772 264 772 372V679" stroke="url(#thread)" stroke-width="85" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="512" cy="539" r="106" fill="#0d2536"/>
+    <circle cx="512" cy="539" r="84" fill="url(#mint)"/>
+    <rect x="185" y="612" width="134" height="134" rx="19" transform="rotate(45 252 679)" fill="url(#lavender)"/>
+    <rect x="696" y="603" width="152" height="152" rx="35" fill="url(#blue)"/></g>
+</defs>
+<rect x="78" y="78" width="868" height="868" rx="211" fill="url(#rim)"/>
+<rect x="88" y="88" width="848" height="848" rx="202" fill="url(#bg)"/>
+<rect x="113" y="113" width="798" height="798" rx="168" fill="url(#grid)"/><use href="#glyph" filter="url(#glow)" opacity=".20"/>
+<use href="#glyph"/>
+</svg>

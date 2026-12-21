@@ -14,6 +14,14 @@ import { reviewPanel } from "../../../../server/agents/ask/mac.ts";
 import type { Panel } from "../../../../server/agents/ask/review.ts";
 import { call, root } from "./demo-call.ts";
 
+async function receive(
+  demo: ReturnType<typeof resumeDemo>,
+  frame: Record<string, unknown>,
+) {
+  const reply = await demo.request(frame);
+  return reply?.();
+}
+
 const start = call("prepare_resume");
 const pick = call("resume_example", 2);
 function result(reply: unknown) {
@@ -91,7 +99,7 @@ test("the explicit skill and demo catalog expose only the two selection steps", 
   assert.match(skill, /prepare_resume[\s\S]*number[\s\S]*resume_example/);
   assert.doesNotMatch(skill, /pbcopy|pbpaste|list_tasks|choose_task|autosave/);
   const demo = resumeDemo(root, async () => null);
-  const discovery = await demo.request({ id: 0, method: "tools/list" });
+  const discovery = await receive(demo, { id: 0, method: "tools/list" });
   const tools = (
     discovery as {
       result: {
@@ -115,11 +123,11 @@ test("the explicit skill and demo catalog expose only the two selection steps", 
   ]) {
     const probe = resumeDemo(root, async () => 0);
     assert.equal(
-      result(await probe.request(call("prepare_resume", 1, "chat-a", patch)))
+      result(await receive(probe, call("prepare_resume", 1, "chat-a", patch)))
         .status,
       "closed",
     );
-    assert.equal(result(await probe.request(start)).status, "closed");
+    assert.equal(result(await receive(probe, start)).status, "closed");
   }
 });
 
@@ -213,10 +221,10 @@ test("two chats can select in reverse order on separate pipes with identical req
 });
 test("discovery and invalid, automated or redirected calls cannot select a task", async () => {
   const w = window();
-  const listed = await w.demo.request({ id: 0, method: "tools/list" });
+  const listed = await receive(w.demo, { id: 0, method: "tools/list" });
   withheld(listed);
   assert.match(JSON.stringify(listed), /prepare_resume/);
-  withheld(await w.demo.request(pick));
+  withheld(await receive(w.demo, pick));
   assert.equal(w.panel(), undefined);
   for (const altered of [
     call("resume_example", 2, "other"),
@@ -233,39 +241,39 @@ test("discovery and invalid, automated or redirected calls cannot select a task"
     call("unknown", 2),
   ]) {
     const trial = window();
-    await trial.demo.request(start);
-    withheld(await trial.demo.request(altered));
+    await receive(trial.demo, start);
+    withheld(await receive(trial.demo, altered));
     assert.equal(trial.panel(), undefined);
   }
 });
 test("cancel, disconnect and competing calls retire a pending panel", async () => {
   for (const reason of ["cancel", "disconnect", "competing", "restart"]) {
     const w = window();
-    await w.demo.request(start);
-    const loading = w.demo.request(pick);
+    await receive(w.demo, start);
+    const loading = receive(w.demo, pick);
     if (reason === "cancel")
-      await w.demo.request({
+      await receive(w.demo, {
         method: "notifications/cancelled",
         params: { requestId: 2 },
       });
     if (reason === "disconnect") w.demo.close();
     if (reason === "restart")
-      withheld(await w.demo.request(call("prepare_resume", 3)));
+      withheld(await receive(w.demo, call("prepare_resume", 3)));
     if (reason === "competing")
-      withheld(await w.demo.request(call("resume_example", 3, "other")));
+      withheld(await receive(w.demo, call("resume_example", 3, "other")));
     w.select(0);
     withheld(await loading);
-    withheld(await w.demo.request(start));
+    withheld(await receive(w.demo, start));
   }
 });
 test("discovery can coexist with a pending selection only with a distinct request ID", async () => {
   for (const id of [2, 0, "selection"]) {
     for (const discoveryId of [id, 3]) {
       const w = window();
-      await w.demo.request(start);
+      await receive(w.demo, start);
       const selection = { ...pick, id };
-      const loading = w.demo.request(selection);
-      const listed = await w.demo.request({
+      const loading = receive(w.demo, selection);
+      const listed = await receive(w.demo, {
         id: discoveryId,
         method: "tools/list",
       });
@@ -280,8 +288,8 @@ test("discovery can coexist with a pending selection only with a distinct reques
       } else {
         assert.equal(result(reply).handoff.task, "Inventory totals");
       }
-      withheld(await w.demo.request(selection));
-      withheld(await w.demo.request(start));
+      withheld(await receive(w.demo, selection));
+      withheld(await receive(w.demo, start));
     }
   }
 });
@@ -297,9 +305,9 @@ test("an expired offer or selection, dialog failure, cancel or invalid choice re
       },
       () => now,
     );
-    await demo.request(start);
+    await receive(demo, start);
     if (reason === "before") now = 121000;
-    withheld(await demo.request(pick));
-    withheld(await demo.request(pick));
+    withheld(await receive(demo, pick));
+    withheld(await receive(demo, pick));
   }
 });

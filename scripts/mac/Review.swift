@@ -32,6 +32,7 @@ func reviewText(_ value: String) -> NSScrollView {
 func show(_ panel: Panel) -> String {
     let app = NSApplication.shared
     let alert = NSAlert()
+    alert.icon = app.applicationIconImage
     alert.messageText = panel.title
     alert.informativeText = panel.message
     alert.addButton(withTitle: "Cancel")
@@ -63,6 +64,10 @@ func show(_ panel: Panel) -> String {
 let data = FileHandle.standardInput.readDataToEndOfFile()
 guard let panel = try? JSONDecoder().decode(Panel.self, from: data) else { exit(1) }
 let app = NSApplication.shared
+if let url = Bundle.main.url(forResource: "ProjectMemoryReview", withExtension: "icns"),
+   let icon = NSImage(contentsOf: url) {
+    app.applicationIconImage = icon
+}
 app.setActivationPolicy(.regular)
 DispatchQueue.main.async {
     let response = show(panel)
