@@ -47,6 +47,9 @@ func show(_ panel: Panel) -> String {
         alert.accessoryView = reviewText(text)
     }
     alert.window.title = "Project Memory Review"
+    // Keep the review visible while the user switches to the chat to compare it.
+    alert.window.level = .floating
+    alert.window.hidesOnDeactivate = false
     app.activate(ignoringOtherApps: true)
     guard alert.runModal() == .alertSecondButtonReturn, getppid() > 1 else { return "cancel" }
     if panel.items != nil {

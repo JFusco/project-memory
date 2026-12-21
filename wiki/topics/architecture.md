@@ -55,6 +55,19 @@ The [launcher](../../server/agents/codex/desktop-resume.ts) checks for the [loca
 
 The [request](../../server/agents/codex/resume-request.ts) pins the two calls to the same connection, checkout, chat, model and turn. After local consent, the [Mac review](../../server/agents/codex/resume-saved.ts) opens a temporary manual session and reads only the selected handoff. The [session](../../server/sessions/local-review.ts) rechecks the checkout, revision, enabled project, selection version, title and content at delivery and retires the reservation. A cancelled, stale or competing request returns no handoff. Already written bytes cannot be recalled. A shared connection can refuse a second request.
 
+The [Mac presenter](../../scripts/mac/Review.swift) keeps each pending review above ordinary windows on the same desktop. You can click back into the chat to compare the request and type there. The same behavior applies to the local save review. Cancel before switching to unrelated work or sharing your screen if the preview includes sensitive information.
+
+### Check window focus on macOS
+
+With a local build, run this synthetic check from the repository root. It opens the presenter without connecting to a store or a chat.
+
+```sh
+printf '%s\n' '{"title":"Window check","message":"Synthetic review","action":"Preview","items":["Example task"]}' |
+  "dist/Project Memory Review.app/Contents/MacOS/ProjectMemoryReview"
+```
+
+Click an overlapping ordinary editor window and type into a blank document. The editor should receive the keystrokes while the picker stays visible. Click **Cancel** in the picker and verify it disappears and prints `cancel`. Repeat with `"text":"Example note"` in place of `"items":["Example task"]` to check a text preview.
+
 ### Opt-in test setup and removal
 
 Use an already enabled, owner-only isolated store outside Git with saved tasks in that checkout. The default store is excluded. Build the existing window from the trusted source checkout with `sh scripts/mac/build-review.sh`. A local operator must explicitly supply the skill directory and configure `project_memory_review` for only the intended project. Use the absolute Node executable directly with the absolute path to `server/cli.ts`, then `desktop-resume` and `--isolated`. Set the working directory to the checkout root, `PROJECT_MEMORY_HOME` to the isolated store and the server's [tool timeout](https://developers.openai.com/codex/config-reference/) to 150 seconds. A shell wrapper or unrecognized Desktop build fails the launch check if the command paths reported by `ps` (`comm`) differ from the expected chain. These launcher-supplied names (`argv[0]`) are a mix-up guard and cannot prove process identity.
