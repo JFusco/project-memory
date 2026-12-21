@@ -18,7 +18,9 @@
 
 ## When Project Memory offers task tools
 
-Only follow this section when a verified Project Memory connection offers `list_tasks`, `choose_task` and `autosave`. For substantive work, use `list_tasks` and then `choose_task` when the offer is complete and the choice is clear. A design decision counts as meaningful progress even without file edits. Skip saving routine questions and projections.
+- In Codex Desktop, on the first substantive request, look for the `project_memory` MCP tools, including deferred tools, before answering or running a command. This includes design decisions that need no commands or edits. If unavailable, continue normally. Never set up a connection to satisfy this instruction.
+- On the first substantive request with a verified connection offering `list_tasks`, `choose_task` and `autosave`, call `list_tasks` first. For a complete offer and a clear choice, immediately call `choose_task` and wait for the service to confirm. A request to continue a named task still needs that selection, even for a read-only check.
+- On a resumed task with a clear operation and symptom, check for a relevant lesson before investigating. Skip saving read-only checks, routine questions and projections. A new design decision counts as progress even without edits.
 
 <!-- project-memory:start -->
 > **Project Memory**

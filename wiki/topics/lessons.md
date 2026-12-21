@@ -91,6 +91,14 @@ Use this path to ask whether a client looked up a specific problem and received 
 
 The [synthetic tests](../../tests/unit/agents/consultation.test.ts) exercise this contract. A successful supervised trial cannot establish recall rates for ordinary unsupervised chats.
 
+### Supervised Desktop pilot
+
+Use the same private home, independent check and cleanup procedure as the [CLI pilot](#supervised-cli-pilot), with a separate `codex-desktop` grant. The supervisor must own an exclusive transport and independently verify the live peer, fresh app-created primary chat, checkout, model and completion. An app process can serve many chats. Never take the expected chat ID from the first tool call.
+
+[desktopPilot](../../server/agents/codex/pilot.ts) checks the chat, session, launch trigger, model and single workspace on each MCP tool call. The first matching call pins the turn. An inconsistent call closes this route. These fields describe the tested host and can change across client versions. Withhold the connection if the supervisor cannot verify the launch.
+
+The [working agreement](../../AGENTS.md) asks Desktop to discover deferred tools and select a clearly named continuation even for a read-only check. Distinguish discovery, a title list, a confirmed selection and a matching lesson returned. Only the last shows delivery. The [offline checks](../../tests/unit/agents/codex/pilot.test.ts) include an unrelated lone title and changes in authority. A supervised first turn cannot establish what happens in an existing chat or later turns.
+
 ## What agents and the service each own
 
 The optional AGENTS.md rule can remind an agent to report a failed approach only after trying a different resolution and checking the result. It should skip speculation, greetings and routine successes. A model can miss a trigger. It cannot select a repository, verify its own report or authorize sharing. The service must derive identity and scope from an authorized connection and check opt-in before any use.
