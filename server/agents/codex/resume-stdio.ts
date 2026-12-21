@@ -1,18 +1,18 @@
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
-import type { resumeDemo } from "./resume-demo.ts";
+import type { resumeRequest } from "./resume-request.ts";
 
-export function serveDemo(
+export function serveResume(
   input: Readable,
   output: Writable,
-  demo: ReturnType<typeof resumeDemo>,
+  connection: ReturnType<typeof resumeRequest>,
 ) {
   let connected = true;
   let toolPending = false;
   const outstanding = new Set<string | number>();
   function disconnect() {
     connected = false;
-    demo.close();
+    connection.close();
   }
   // Keep waiting replies out of the stream buffer. Once handed to write(),
   // bytes cannot be withdrawn. Continue reading cancellations in the meantime.
@@ -22,7 +22,13 @@ export function serveDemo(
       .then(
         () =>
           new Promise<void>((done) => {
-            if (!connected || output.destroyed || input.destroyed) {
+            if (
+              !connected ||
+              output.destroyed ||
+              output.writableEnded ||
+              input.destroyed ||
+              input.readableEnded
+            ) {
               disconnect();
               done();
               return;
@@ -55,7 +61,7 @@ export function serveDemo(
       if (id !== undefined) {
         if (typeof id !== "string" && typeof id !== "number") throw Error();
         if (outstanding.has(id)) {
-          demo.close();
+          connection.close();
           return;
         }
         outstanding.add(id);
@@ -64,7 +70,7 @@ export function serveDemo(
       // the preceding tool's number has actually been written to this pipe.
       const tool = message.method === "tools/call";
       if (tool) {
-        if (toolPending) demo.close();
+        if (toolPending) connection.close();
         toolPending = true;
       }
       function release() {
@@ -73,16 +79,15 @@ export function serveDemo(
           outstanding.delete(id);
       }
       // Continue reading cancellation frames while the user decides.
-      demo
+      connection
         .request(message)
         .then((reply) => {
-          if (connected && reply)
-            send(() => demo.deliver(message, reply), release);
+          if (connected && reply) send(reply, release);
           else release();
         })
         .catch(disconnect);
     } catch {
-      demo.close();
+      connection.close();
       send(() => ({
         jsonrpc: "2.0",
         id: null,

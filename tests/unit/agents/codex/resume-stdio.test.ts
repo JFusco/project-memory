@@ -2,9 +2,46 @@ import assert from "node:assert/strict";
 import { PassThrough, Writable } from "node:stream";
 import { setImmediate } from "node:timers/promises";
 import { test } from "node:test";
-import { serveDemo } from "../../../../server/agents/codex/demo-stdio.ts";
+import { serveResume } from "../../../../server/agents/codex/resume-stdio.ts";
 import { resumeDemo } from "../../../../server/agents/codex/resume-demo.ts";
 import { call, root } from "./demo-call.ts";
+
+test("a tool call without an ID silently closes the offer", async (t) => {
+  const input = new PassThrough(),
+    output = new PassThrough();
+  t.after(() => {
+    input.end();
+    output.end();
+  });
+  const replies: string[] = [];
+  let opened = 0;
+  output.setEncoding("utf8").on("data", (line: string) => replies.push(line));
+  serveResume(
+    input,
+    output,
+    resumeDemo(root, async () => {
+      opened++;
+      return 0;
+    }),
+  );
+  const send = (frame: unknown) => input.write(JSON.stringify(frame) + "\n");
+  send(call("prepare_resume"));
+  await setImmediate();
+  assert.match(replies.shift()!, /number/);
+  send({ ...call("resume_example", 2), id: undefined });
+  await setImmediate();
+  assert.deepEqual(replies, []);
+  assert.equal(opened, 0);
+  send(call("resume_example", 2));
+  await setImmediate();
+  assert.equal(replies.length, 1);
+  assert.deepEqual(JSON.parse(replies[0]), {
+    jsonrpc: "2.0",
+    id: 2,
+    result: { content: [{ type: "text", text: '{"status":"closed"}' }] },
+  });
+  assert.equal(opened, 0);
+});
 
 test("selection requires a completed preparation write", async () => {
   for (const timing of ["same chunk", "write pending", "written"]) {
@@ -19,7 +56,7 @@ test("selection requires a completed preparation write", async () => {
         else done();
       },
     });
-    serveDemo(
+    serveResume(
       input,
       output,
       resumeDemo(root, async () => {
@@ -59,7 +96,7 @@ for (const order of ["discovery first", "selection first"]) {
         .setEncoding("utf8")
         .on("data", (line: string) => replies.push(line));
       const demo = resumeDemo(root, async () => 0);
-      serveDemo(input, output, demo);
+      serveResume(input, output, demo);
       input.write(JSON.stringify(call("prepare_resume")) + "\n");
       await setImmediate();
       assert.match(replies.shift()!, /number/);
@@ -111,7 +148,7 @@ test("a selection waiting behind discovery must still be valid at write time", a
         else done();
       },
     });
-    serveDemo(
+    serveResume(
       input,
       output,
       resumeDemo(

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Resume a saved task"
+  short_description: "Review and send one saved handoff to Codex Desktop"
+  default_prompt: "Use $project-memory-resume to open the local task picker."
+policy:
+  allow_implicit_invocation: false

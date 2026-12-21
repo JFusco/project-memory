@@ -1,16 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { digest, identity, type Identity } from "../projects/identity.ts";
-import { access, type Store } from "../store/access.ts";
-import { hasDiscoveryLayout, initializeDiscovery } from "../store/discovery.ts";
-import {
-  connection,
-  requireConnection,
-  reserve,
-  retire,
-} from "./connection.ts";
-import { choices } from "./choices.ts";
-import { catalog } from "./catalog.ts";
-import { choose } from "./choose.ts";
+import { digest, type Identity } from "../projects/identity.ts";
+import { access } from "../store/access.ts";
+import { initializeDiscovery } from "../store/discovery.ts";
+import { requireConnection, retire } from "./connection.ts";
+import { localReview } from "./local-review.ts";
+import type { choose } from "./choose.ts";
 import { autosave } from "./autosave.ts";
 import { proposal, type Update } from "./proposal.ts";
 
@@ -30,49 +24,17 @@ export function reviewTask(
   clock = () => performance.now(),
 ) {
   if (user.open(repo.root) !== true) return;
-  const owner = connection({
-    project: repo.project,
-    tree: repo.tree,
-    root: repo.root,
-    agent: "manual",
-    native: randomUUID(),
-    provider: "local",
-  });
-  function current() {
-    const here = identity(repo.root);
-    if (
-      here.tree !== repo.tree ||
-      here.project !== repo.project ||
-      here.root !== repo.root ||
-      here.revision !== repo.revision
-    )
-      throw Error("Checkout changed");
-    return here;
-  }
-  function available(s: Store) {
-    requireConnection(s, owner);
-    return hasDiscoveryLayout(s.db) ? catalog(s, owner) : [];
-  }
-  const pending = access(home, repo.project, (s) => {
-    current();
-    reserve(s, owner);
-    return choices(s, owner, available, clock);
-  });
-  let task: string | null = null;
+  const { owner, labels, current, available, select, close } = localReview(
+    home,
+    repo,
+    clock,
+  );
   let closed = false;
   try {
-    const { view } = pending;
-    const labels = view.choices.map((x) => x.title);
     const index = user.pick([...labels]);
     if (index === null) return;
-    if (index !== "new" && (!Number.isInteger(index) || !view.choices[index]))
-      throw Error("Invalid choice");
-    const selected = index === "new" ? null : view.choices[index];
-    const read = access(home, repo.project, (s) =>
-      choose(s, current(), owner, pending, selected?.choice ?? view.start),
-    );
-    task = read.task;
-    const label = selected?.title ?? null;
+    const read = select(index);
+    const { task, label } = read;
     // A public comparison hint for a later proposal. Never a credential,
     // destination selector, or substitute for local choice and confirmation.
     const reference =
@@ -127,14 +89,6 @@ export function reviewTask(
     closed = true;
     return result;
   } finally {
-    if (!closed)
-      access(home, repo.project, (s) => {
-        if (
-          s.db
-            .prepare("SELECT 1 FROM sessions WHERE id=? AND active=1")
-            .get(owner.id)
-        )
-          retire(s, owner, task);
-      });
+    if (!closed) close();
   }
 }
