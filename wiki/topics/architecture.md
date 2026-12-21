@@ -67,6 +67,8 @@ This path is internal. A normal client installation cannot enable it.
 
 A trusted launcher can route a verified connection through the [consultation adapter](../../server/agents/consultation.ts). It observes a single preselected signal after a real checkpoint and leaves the MCP reply intact. The [pilot procedure](lessons.md#supervised-cli-pilot) requires a separate host decision about when the work is complete. No client configuration or grants are installed.
 
+For a [supervised Codex Desktop turn](lessons.md#supervised-desktop-pilot), the host supplies the approved peer, chat and model to [desktopPilot](../../server/agents/codex/pilot.ts). The adapter checks Desktop metadata on each MCP tool call before forwarding it to the same connection and optional consultation counter. Discovery alone cannot select a task. Ordinary Desktop chats remain outside this path.
+
 ## How a lesson gets back to an agent
 
 **Recall is a request.** Project Memory never pushes a hint when a task opens. The return arrow ends at the agent that called `recall_lessons`. A trusted host can separately [observe a test attempt](lessons.md#what-happened-after-a-lookup). It can count a method it witnessed and an answer it checked. Neither proves the hint caused success.
