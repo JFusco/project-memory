@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' pm-app:; style-src 'self' pm-app: 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Project Memory</title>
+    <link rel="stylesheet" href="pilot.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div class="container">
+      <aside class="sidebar" aria-label="Project and navigation">
+        <div class="brand">Memory</div>
+        <div class="selector">
+          <button
+            id="picker"
+            class="project"
+            aria-controls="projects"
+            aria-expanded="false"
+          ></button>
+          <div id="projects" hidden></div>
+        </div>
+        <div class="section">On this Mac</div>
+        <div id="side" role="navigation" aria-label="Screens"></div>
+        <div class="foot">
+          <button id="togglepal">Show Pip</button
+          ><button data-action="theme">Light mode</button>
+          <button data-action="close" id="close" hidden>Close project</button>
+        </div>
+      </aside>
+      <div id="workspace">
+        <div class="notice">
+          <span><i class="dot"></i> <b id="mode">Local only</b></span
+          ><span id="privacy" role="status">Read only</span
+          ><button class="link" data-action="refresh">Refresh</button>
+        </div>
+        <div class="scroll" tabindex="-1">
+          <div id="screen" role="main" class="body"></div>
+        </div>
+      </div>
+    </div>
+    <button
+      hidden
+      id="pal"
+      title="Pip · Drag to move or click for options"
+      aria-label="Pip, floating companion. Open options"
+      aria-expanded="false"
+    >
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="plume" x1="0" y1="0" x2=".3" y2="1">
+            <stop stop-color="#cefff6" />
+            <stop offset=".52" stop-color="#6deac6" />
+            <stop offset="1" stop-color="#219c9a" />
+          </linearGradient>
+          <linearGradient id="tummy" x1="0" y1="0" x2="0" y2="1">
+            <stop stop-color="#fffeeb" />
+            <stop offset="1" stop-color="#befbf2" />
+          </linearGradient>
+          <g id="wing">
+            <path
+              d="M29 45Q9 25 4 32Q1 38 12 49Q3 48 9 55Q15 62 29 61Z"
+              fill="url(#tummy)"
+              stroke="#359b98"
+              stroke-width="2"
+            />
+            <path
+              d="M12 40Q18 48 26 49"
+              stroke="#96ddda"
+              stroke-width="2"
+              fill="none"
+              stroke-linecap="round"
+            />
+          </g>
+        </defs>
+        <use class="w" href="#wing" />
+        <g transform="translate(100,0) scale(-1,1)">
+          <use class="w" href="#wing" />
+        </g>
+        <path
+          d="M42 72Q47 93 37 90Q31 88 32 73M58 72Q53 93 63 90Q69 88 68 73"
+          fill="#429d9b"
+          stroke="#90eacb"
+          stroke-width="1.4"
+        />
+        <path
+          d="M50 27Q50 17 44 12"
+          fill="none"
+          stroke="#93efd0"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+        <path d="M47 17Q34 19 34 7Q48 7 47 17Z" fill="#b0f1ac" />
+        <path d="M49 19Q50 6 64 6Q63 19 49 19" fill="#70e0ba" />
+        <path
+          d="M21 47Q17 29 24 19Q28 17 38 26Q50 22 62 26Q72 17 76 19Q83 29 79 47Q87 79 57 82Q45 90 34 80Q14 75 21 47Z"
+          fill="url(#plume)"
+          stroke="#b8ffed"
+          stroke-width="1.8"
+        />
+        <path
+          d="M30 61Q50 44 70 61Q76 81 50 82Q24 81 30 61Z"
+          fill="url(#tummy)"
+        />
+        <rect
+          x="24"
+          y="33"
+          width="52"
+          height="29"
+          rx="14.5"
+          fill="#10334a"
+          stroke="#3ab5a8"
+          stroke-width="1.4"
+        />
+        <path
+          d="M30 53h6M64 53h6"
+          stroke="#ffaca9"
+          stroke-width="3.3"
+          stroke-linecap="round"
+        />
+        <g class="eyes" fill="#c9fff0">
+          <ellipse cx="38" cy="45" rx="3.4" ry="5.2" />
+          <ellipse cx="62" cy="45" rx="3.4" ry="5.2" />
+        </g>
+        <path
+          class="smile"
+          d="M46 50q4 5 8 0"
+          fill="none"
+          stroke="#c9fff0"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+        <g class="sleep">
+          <path
+            d="M34 47q4 5 8 0m16 0q4 5 8 0"
+            fill="none"
+            stroke="#c9fff0"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <text x="77" y="18" font-size="17" fill="#aff1fa" font-weight="bold">
+            z
+          </text>
+        </g>
+        <path
+          d="m50 65 5 3v6l-5 3-5-3v-6zm-5 3 5 3 5-3m-5 3v6"
+          stroke="#168c87"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          fill="none"
+        />
+        <path
+          class="star"
+          fill="#ffda85"
+          d="M85 7Q86 16 94 17Q86 18 85 27Q83 18 76 17Q83 16 85 7"
+        />
+      </svg>
+    </button>
+    <div id="palopts" hidden>
+      <div class="row">
+        <h3>Pip</h3>
+        <button id="pclose" aria-label="Close pet options">×</button>
+      </div>
+      <p id="pstatus"></p>
+      <button class="btn" id="preduce">Reduce motion</button
+      ><button class="btn" id="phide">Hide Pip</button>
+    </div>
+    <script src="components.js"></script>
+    <script src="transitions.js"></script>
+    <script src="pages.js"></script>
+    <script src="clients.js"></script>
+    <script src="tasks.js"></script>
+    <script src="navigation.js"></script>
+    <script src="pip.js"></script>
+  </body>
+</html>
