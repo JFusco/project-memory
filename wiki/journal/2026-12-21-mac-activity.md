@@ -2,6 +2,7 @@
 topics: [architecture]
 plans: [2026-12-21-inspect-activity-and-install-project-memory-4e899e7c3e.md]
 issue: 'https://github.com/jfusco/project-memory/issues/252'
+issues: ['https://github.com/jfusco/project-memory/issues/252']
 ---
 
 # Inspect project activity on the Mac
