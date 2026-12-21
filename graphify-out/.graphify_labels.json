@@ -1,10 +1,7 @@
 {
   "0": "validate.ts",
-  "2": "agents/connection.ts",
   "3": "access.ts",
-  "5": "publish-refresh.cjs",
   "7": "pilot.ts",
-  "8": "mcp/serve.ts",
   "9": "Panel",
   "10": "validate_pr_body.cjs",
   "11": "build-review.sh"
