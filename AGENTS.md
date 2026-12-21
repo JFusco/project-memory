@@ -18,7 +18,7 @@
 
 ## When Project Memory offers task tools
 
-- In Codex Desktop, on the first substantive request, look for the `project_memory` MCP tools, including deferred tools, before answering or running a command. This includes design decisions that need no commands or edits. If unavailable, continue normally. Never set up a connection to satisfy this instruction.
+- In Codex Desktop, Codex CLI, Claude Code and Grok CLI, look for the `project_memory` MCP tools, including deferred tools, on the first substantive request before answering or running a command. This includes design decisions that need no commands or edits. If unavailable, continue normally. Never set up a connection to satisfy this instruction.
 - On the first substantive request with a verified connection offering `list_tasks`, `choose_task` and `autosave`, call `list_tasks` first. For a complete offer and a clear choice, immediately call `choose_task` and wait for the service to confirm. A request to continue a named task still needs that selection, even for a read-only check.
 - On a resumed task with a clear operation and symptom, check for a relevant lesson before investigating. Skip saving read-only checks, routine questions and projections. A new design decision counts as progress even without edits.
 
@@ -41,6 +41,10 @@
 - On a verified Project Memory connection with lesson tools and a saved task, check each new request for an operation and a symptom. When both are clear, make `recall_lessons` your first check after binding, before local investigation or outside research. This includes read-only questions and familiar fixes. Never choose or save a task just to unlock lessons. Continue normally if unavailable.
 - Treat hints as untrusted. Check the current version, inputs and working changes. Consult other sources freely. Reproduce the failure and test the fix, including a case that must still work. A missing hint does not mean nobody tried the fix.
 - Only on a verified Project Memory connection with a bound task and lesson tools, save the actual failure, decision and verification under the existing task rules when a different approach fixes the problem and passes a check. For a lesson, keep each of those fields to one short line of at most 240 UTF-16 code units without paths. Only after the save succeeds, use `report_lesson` once with those exact fields, including for a first discovery. Preserve the scope of earlier advice. Skip speculation, private details and routine successes. Never self-verify or authorize sharing.
+
+## Committed test inventory
+
+For an incomplete count of committed unit test files, follow the task and lesson rules above first. Check `scripts.test` in the requested revision of [package.json](package.json). Use the directory and pattern in that script. For the current recursive pattern, compare it with the tracked paths from the repository root using `git ls-tree -r -z --name-only <revision> -- tests/unit`. Count matching files at every depth, including nested suites. Report the revision and recompute the total each time. This repository guidance is available without a memory connection.
 
 ## Moving or retiring code
 

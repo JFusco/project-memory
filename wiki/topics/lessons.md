@@ -59,6 +59,12 @@ Only the trusted host can set `recheckOnRecall: true` on a reviewed rule. By def
 
 The comparison applies to one request. It never writes a new proof, clears a dispute, changes retention or extends a sharing approval. A failed replay withholds the hint on this request while leaving the earlier proof intact. The agent still needs to check the working changes and actual inputs. There is no record here of whether it used the advice.
 
+## Shared client workflow
+
+Codex Desktop, Codex CLI, Claude Code and Grok CLI receive the same [lesson instructions](../../server/mcp/lessons.ts) on an eligible connection. Select a task from a complete offer and wait for confirmation. On a saved task, look up a clear operation and symptom before investigating, including on read-only questions. Only save meaningful progress. A checked fix can be reported after saving. Each client still needs its own verified connection and permission. Cursor and Grok Build keep the explicit review path.
+
+The [test inventory guidance](../../AGENTS.md#committed-test-inventory) is available to a chat with no task access. Its source is the repository's [test script](../../package.json). Following this guidance alone provides no evidence of a private lookup or a returned hint.
+
 ## What happened after a lookup?
 
 A call to `recall_lessons` shows that an agent tried a lookup. In a completed eligible observation, `consulted` counts a valid lookup for the measured operation and symptom. A different pair can leave that counter at zero. `matched` also requires the verified hint as the sole result. Neither counter establishes that the agent applied the hint.
