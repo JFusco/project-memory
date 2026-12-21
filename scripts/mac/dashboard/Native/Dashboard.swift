@@ -14,6 +14,7 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
   var bundleRoot = Bundle.main.bundleURL
   var contents: URL { bundleRoot.resolvingSymlinksInPath().appendingPathComponent("Contents") }
   var picker: (String) -> URL? = Dashboard.choose
+  var cursorInstallation: @Sendable () -> String = { CursorInstallation.check() }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -60,7 +61,8 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     cfg.websiteDataStore = .nonPersistent()
     cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
     cfg.userContentController.add(list)
-    let handler = Bridge(contents: contents, choose: picker)
+    let handler = Bridge(
+      contents: contents, choose: picker, cursorInstallation: cursorInstallation)
     bridge = handler
     cfg.userContentController.addScriptMessageHandler(
       handler, contentWorld: .page, name: "dashboard")

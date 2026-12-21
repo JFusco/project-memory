@@ -56,6 +56,14 @@ Look for **Grok CLI found the sample tool and disconnected.** An enabled entry c
 
 This checks Terminal. Use the [Agents Window](https://docs.grok.com/build/agents-window/mcp) separately for Grok Build. **Recording stays off.** [Grok Terminal hooks](https://docs.grok.com/build/features/hooks) can also come from Claude Code or the desktop app. The test cannot prove a person submitted a prompt in this Terminal or distinguish repeated delivery. **Autosave stays off.** The connection has no private chat or permission to save a task.
 
+### Cursor
+
+Open **Connections → Add client → Cursor → Check installation**. Project Memory checks the signature and editor files for Cursor 3.35.11 at `/Applications/Cursor.app`. A different build can work and still appear unverified. The check never opens Cursor, changes settings or contacts a model.
+
+An installed editor can have several windows. Verify one local project folder in the editor. Keep Cursor Agent, remote workspaces and the Grok Build Agents Window separate. [Cursor can load both project and global settings](https://cursor.com/guides/coding-agent-mcp). A new folder alone cannot isolate a test.
+
+For an approved [synthetic review](ask-me.md), check the folder before choosing a task. **Cancel** keeps the text local. **Copy for chat** replaces the clipboard. Pasting can share the text with the selected model service. The local review window and cancellation were tested separately. Tool discovery in a live editor window remains unverified. Shared events cannot establish which person and chat initiated a request. The check grants no task access and enables neither recording nor autosave.
+
 ### Models and other apps
 
 [Ollama](https://docs.ollama.com/quickstart) can provide a model to Claude Code or Codex CLI. Check which model and service receive the request, including whether the model runs in the cloud. [LM Studio chat](https://lmstudio.ai/docs/app/mcp) supports local tools, separately from using LM Studio as a model service for Codex CLI. No LM Studio chat integration has been verified here. [Google's custom app instructions](https://support.google.com/gemini/answer/17209137?hl=en) describe a server URL for web and mobile. No local connection to Gemini for Mac has been verified. The app starts no network listener.

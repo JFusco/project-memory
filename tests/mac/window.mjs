@@ -171,6 +171,7 @@ try {
       ...[
         "Activity",
         "Bridge",
+        "CursorInstallation",
         "Dashboard",
         "LocalAssets",
         "Reader",
@@ -181,6 +182,8 @@ try {
       "tests/mac/WindowCheck.swift",
       "tests/mac/NavigationCheck.swift",
       "tests/mac/ClientCheck.swift",
+      "tests/mac/CursorFixture.swift",
+      "tests/mac/CursorCheck.swift",
       "-o",
       probe,
     ],

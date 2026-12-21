@@ -8,14 +8,6 @@ const availability = new Map([
     ],
   ],
   [
-    "cursor",
-    [
-      "Local editor",
-      "Check which folder and model are open in the editor. Remote workspaces need a separate check.",
-      "A connection test for Cursor isn’t available here yet.",
-    ],
-  ],
-  [
     "grok-build",
     [
       "Local window",
@@ -101,12 +93,32 @@ function claudeCheck() {
     )
   );
 }
+function cursorCard() {
+  return (
+    panel(
+      "Local editor",
+      btn("Check installation", "cursor-check", "btn main"),
+      '<p id="cursor-result" role="status">Looks for Cursor 3.35.11 in Applications.</p>' +
+        row(
+          "Check the folder",
+          "Check the model and use one local project folder. Global settings can still apply in a new folder. Cursor Agent, remote workspaces and the Grok Build Agents Window are separate.",
+        ) +
+        row(
+          "Review a task",
+          "If your local chat already has an approved review, confirm the folder before choosing Show tasks. Cancel to keep the preview on this Mac.",
+        ),
+    ) +
+    note(
+      "No connection tested. This check grants no project access and leaves recording and autosave unchanged.",
+    )
+  );
+}
 function clientDetails(id) {
   const terminal = id === "codex" || id === "grok";
   const intro = title(
     "Add client",
     appNames.get(id),
-    terminal
+    terminal || id === "cursor"
       ? "This test uses no model and won’t open your projects."
       : "No access granted here · Model service unknown",
     '<div class="app-actions">' +
@@ -114,6 +126,7 @@ function clientDetails(id) {
       btn("Done", "client-done") +
       "</div>",
   );
+  if (id === "cursor") return intro + cursorCard();
   if (id === "claude") return intro + claudeCheck();
   if (terminal) return intro + terminalCheck(id);
   const [name, body, next] = availability.get(id);

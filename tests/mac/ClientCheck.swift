@@ -9,7 +9,7 @@ extension Smoke {
       ("lm-studio", "LM Studio"), ("gemini", "Gemini for Mac"),
     ]
 
-  private static func searchClients(_ query: String, matches: [String]) async throws {
+  static func searchClients(_ query: String, matches: [String]) async throws {
     try await js(
       """
       (() => {
@@ -28,7 +28,7 @@ extension Smoke {
       """)
   }
 
-  private static func clientEscape() async throws {
+  static func clientEscape() async throws {
     try await js(
       "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))"
     )
@@ -36,8 +36,7 @@ extension Smoke {
   }
 
   static func clientsBeforeProject() async throws {
-    try await click("#screen [data-action=add-client]")
-    try await screen("Add client", selected: "Connections")
+    try await cursorBeforeProject()
     try await searchClients("ollama", matches: ["claude", "codex"])
     try await searchClients("LM Studio", matches: ["codex", "lm-studio"])
     try await press("client-codex")
@@ -103,6 +102,7 @@ extension Smoke {
         try await selectableCommand(id, name)
       } else {
         try await verify("!$('client-command')")
+        if id == "cursor" { try await cursorWithProject() }
       }
       try await press("client-back")
       try await screen("Add client", selected: "Connections")
