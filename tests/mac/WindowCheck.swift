@@ -107,6 +107,8 @@ import WebKit
     try await expect("1 recipient")
     try await expect("Codex · app unknown")
     try await capture("connections")
+    try await activityCheck()
+    try await press("2")
     try await js("$('togglepal').click(),place(1090,680),$('togglepal').click()")
     host.window.setContentSize(NSSize(width: 880, height: 640))
     try await pause()
@@ -129,9 +131,76 @@ import WebKit
     try await expect("Cursor")
     try await expect("Skipped")
     try await capture("light")
+    try await press("5")
+    try await capture("compact-activity")
+    try await press("pane-1")
+    try await capture("compact-timeline")
     try await press("close")
     try await expect("Choose project")
     try await boundaries()
+  }
+  static func activityCheck() async throws {
+    try await press("5")
+    try await expect("Reminders")
+    try await expect("Focus")
+    let totals = try await js(
+      "Array.from(document.querySelectorAll('.counts strong')).map(e=>e.innerText)")
+    guard totals == "27,5,5,5,5" else {
+      print("unexpected totals", totals)
+      throw Refusal.invalid
+    }
+    try await capture("explore")
+    try await press("graph-next")
+    try await expect("Page 2")
+    guard try await js("document.querySelectorAll('.membership').length") == "2" else {
+      throw Refusal.invalid
+    }
+    try await press("graph-prev")
+    try await press("scope-agent-0")
+    try await expect("Claude Code")
+    guard try await js("document.querySelectorAll('.event').length") == "17" else {
+      throw Refusal.invalid
+    }
+    try await press("pane-0")
+    try await press("scope-tree-0")
+    try await expect("Reminders")
+    try await expect("Page 1")
+    try await press("pane-0")
+    try await press("scope-task-0")
+    try await expect("Focus")
+    guard try await js("document.querySelectorAll('.event').length") == "11" else {
+      throw Refusal.invalid
+    }
+    try await press("pane-2")
+    try await expect("Prompts saved")
+    try await expect("Empty prompt")
+    try await press("whole")
+    try await capture("daily")
+    try await press("pane-3")
+    try await expect("Use the local time zone")
+    try await capture("facts")
+    try await press("pane-1")
+    guard try await js("document.querySelectorAll('.event').length") == "25" else {
+      throw Refusal.invalid
+    }
+    try await capture("timeline")
+    try await press("records-next")
+    try await expect("Page 2")
+    guard try await js("document.querySelectorAll('.event').length") == "17" else {
+      throw Refusal.invalid
+    }
+    try await js("$('words').value='focus',$('kind').value='checkpoint'")
+    try await press("find")
+    guard try await js("document.querySelectorAll('.event').length") == "2" else {
+      throw Refusal.invalid
+    }
+    try await press("record-0")
+    try await expect("Keep the existing behavior.")
+    try await capture("record")
+    try await press("refresh")
+    guard try await js("document.querySelectorAll('.event').length") == "25" else {
+      throw Refusal.invalid
+    }
   }
   static func boundaries() async throws {
 
@@ -191,9 +260,20 @@ import WebKit
     try await press("2")
     try await expect("Can’t read this folder")
     try await expect("1 recipient")
+    try await press("5")
+    try await expect("Can’t read this folder")
+    try await press("1")
+    try await expect("Calendar review")
     try FileManager.default.moveItem(at: other, to: activity)
     let git = Process()
     let project = root.appendingPathComponent("Calendar")
+    try Data("Synthetic change".utf8).write(to: project.appendingPathComponent("Notes.md"))
+    let stage = Process()
+    stage.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+    stage.arguments = ["-C", project.path, "-c", "core.hooksPath=/dev/null", "add", "Notes.md"]
+    try stage.run()
+    stage.waitUntilExit()
+    guard stage.terminationStatus == 0 else { throw Refusal.invalid }
     git.executableURL = URL(fileURLWithPath: "/usr/bin/git")
     git.arguments = [
       "-C", project.path, "-c", "user.name=Fixture", "-c", "user.email=demo@example.org", "-c",
@@ -206,6 +286,12 @@ import WebKit
     try await expect("The project changed.")
     try await press("refresh")
     try await expect("Calendar review")
+    try await press("5")
+    try await press("pane-3")
+    try await expect("A newer revision is available")
+    try await expect("Use the local time zone")
+    guard try await js("document.body.innerText.includes('first calendar release')") == "false"
+    else { throw Refusal.invalid }
     let next = try await js("$('picker').offsetTop")
     guard next == position else { throw Refusal.invalid }
     try FileManager.default.moveItem(at: project, to: other)

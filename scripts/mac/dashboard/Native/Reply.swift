@@ -53,6 +53,9 @@ struct Reply {
         && task["done"] is Object && task["checked"] is Object && task["blocked"] is Object
         && task["warnings"] is [String]
     }
+    if ["explorer", "record", "records", "daily", "baseline"].contains(action) {
+      return Activity.valid(value, action)
+    }
     guard let rows = value as? [Object] else { return false }
     switch action {
     case "catalog":

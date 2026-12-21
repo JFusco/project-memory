@@ -74,6 +74,25 @@ struct Selection {
     }
   }
 
+  // A local volume flag does not identify every third-party sync folder.
+  static func accepts(local: Bool?, cloud: Bool?) -> Bool {
+    local == true && cloud != true
+  }
+
+  func nonlocalSource(_ key: String) -> Bool {
+    let directory: URL
+    if key == "activity" && useDefault {
+      directory = URL.applicationSupportDirectory.appendingPathComponent("Project Memory")
+    } else {
+      guard let folder = key == "saved" ? saved : activity, folder.current else { return false }
+      directory = URL(fileURLWithPath: folder.path)
+    }
+    let url = directory.resolvingSymlinksInPath()
+    guard FileManager.default.fileExists(atPath: url.path) else { return false }
+    let flags = try? url.resourceValues(forKeys: [.volumeIsLocalKey, .isUbiquitousItemKey])
+    return !Self.accepts(local: flags?.volumeIsLocal, cloud: flags?.isUbiquitousItem)
+  }
+
   func source(_ key: String) -> String? {
     if key == "activity" && useDefault { return "default" }
     let folder = key == "saved" ? saved : activity

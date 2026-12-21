@@ -8,14 +8,14 @@ let labels = {},
 const side = $("side"),
   screenRoot = $("screen");
 document.querySelector(".brand").innerHTML = ico("mark") + "<b>Memory</b>";
-side.innerHTML = screens
-  .map(([name, key], i) => btn(ico(key) + name, i, "nav-item"))
+side.innerHTML = [0, 1, 5, 2, 4, 3]
+  .map((i) => btn(ico(screens[i][1]) + screens[i][0], i, "nav-item"))
   .join("");
 function picker() {
   $("picker").innerHTML =
     ico("folder") +
     "<span>" +
-    escapeText(labels.project || "Choose project") +
+    escapeText(labels.project || "Projects") +
     "</span>" +
     ico("down");
   $("projects").innerHTML =
@@ -43,7 +43,9 @@ function render(html, move = false) {
   const before = takePosition();
   side
     .querySelectorAll("button")
-    .forEach((b, i) => b.classList.toggle("on", page === i));
+    .forEach((b) =>
+      b.classList.toggle("on", page === Number(b.dataset.action)),
+    );
   screenRoot.innerHTML = '<div class="sheet">' + html + "</div>";
   screenRoot.parentElement.scrollTop = 0;
   showMotion(before, String(page));
@@ -71,6 +73,8 @@ async function visit(action, where = page, index) {
   const id = ++epoch,
     previous = snapshot;
   snapshot = {};
+  if (where !== 5 || page !== 5 || action === "close") activity = initial();
+  if (action === "refresh") activity = { ...initial(), tab: activity.tab };
   page = where;
   stopMotion();
   $("privacy").textContent = "Loading…";
@@ -84,7 +88,7 @@ async function visit(action, where = page, index) {
       picker();
       if (!labels.project && page !== 3) page = 0;
       if (labels.project && page !== 3) {
-        const reads = {};
+        const reads = page === 5 ? requests() : {};
         if (page === 0 || page === 1) reads.catalog = query("catalog", "saved");
         if ([0, 2, 4].includes(page))
           reads.permissions = query("permissions", "saved");
@@ -96,6 +100,10 @@ async function visit(action, where = page, index) {
           }),
         );
       }
+    } else if (action === "record") {
+      next.explorer = previous.explorer;
+      next.records = previous.records;
+      next.record = await query("record", "activity", { index });
     } else {
       next.catalog = previous.catalog;
       next.detail = await query("handoff", "saved", { index });
@@ -115,7 +123,9 @@ async function visit(action, where = page, index) {
           ? overview(next)
           : page === 1
             ? tasks(next, index)
-            : connections(next, page === 4);
+            : page === 5
+              ? dashboard(next)
+              : connections(next, page === 4);
     render(html, epoch > 1);
   } catch {
     if (epoch === id) failed({ state: "unavailable" });
@@ -131,6 +141,7 @@ document.addEventListener("click", (e) => {
       : "Light mode";
   } else if (/^\d+$/.test(a)) visit("view", Number(a));
   else if (a.startsWith("task-")) visit("task", page, Number(a.slice(5)));
+  else if (page === 5 && changeFilter(a) !== false) return;
   else visit(a, a === "close" ? 0 : a === "project" ? 3 : page);
 });
 visit("view");

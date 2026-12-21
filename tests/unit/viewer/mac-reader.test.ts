@@ -56,6 +56,31 @@ esac
   precondition(result==nil)
   let malformed=try? Reply(Data("{}".utf8),action:"catalog")
   precondition(malformed==nil && integer(true)==nil && integer(-1)==nil)
+  precondition(Selection.accepts(local:true,cloud:false))
+  precondition(!Selection.accepts(local:true,cloud:true))
+  precondition(!Selection.accepts(local:false,cloud:nil))
+  precondition(!Selection.accepts(local:nil,cloud:nil))
+  var a=Activity()
+  a.remember(["items":[["id":"r1"]]],request:[
+    "filter":["tree":"t"],"kind":"checkpoint","query":"focus","offset":25,"checkout":"/x"
+  ])
+  let record=try a.request("record",["index":0],stamp:"s")
+  precondition(record["id"] as? String=="r1" && record["stamp"] as? String=="s")
+  precondition(record["filter"] as? [String:String]==["tree":"t"])
+  precondition(record["kind"] as? String=="checkpoint" && record["query"] as? String=="focus")
+  precondition(record["offset"]==nil && record["checkout"]==nil)
+  precondition((try? a.request("record",["index":1],stamp:"s"))==nil)
+  precondition((try? a.request("record",["index":0],stamp:nil))==nil)
+  precondition((try? Activity().request("record",["index":0],stamp:"s"))==nil)
+  let valid: Object=["filter":["tree":"t"],"offset":25]
+  _=try a.request("records",valid,stamp:"s")
+  let invalidRecords: [(String,Any)]=[("offset",5),("filter",["task":"t"]),("query",""),("kind","unknown")]
+  for (key,value) in invalidRecords {
+    var invalid=valid
+    invalid[key]=value
+    precondition((try? a.request("records",invalid,stamp:"s"))==nil)
+  }
+  precondition((try? a.request("explorer",["offset":3],stamp:"s"))==nil)
   var s=Selection()
   try s.select("project",folder:Folder(root))
   try s.select("saved",folder:Folder(root))
@@ -82,7 +107,7 @@ esac
       [
         "swiftc",
         "-parse-as-library",
-        ...["Reader", "Selection", "Reply"].map((name) =>
+        ...["Reader", "Selection", "Reply", "Activity"].map((name) =>
           join(dir, name + ".swift"),
         ),
         main,
