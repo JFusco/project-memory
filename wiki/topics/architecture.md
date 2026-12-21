@@ -10,6 +10,8 @@ flowchart TB
     ide["Cursor or Grok Build"] -->|Local skill, no MCP| review["Local IDE review<br/>You choose and approve"]
     desktop["Explicit Codex Desktop skill"] <-->|One MCP request pair| send["Review on Mac<br/>Send once"]
     send -->|One approved handoff| scope
+    desktop <-->|Separate save request pair| save["Review on Mac<br/>Save or Create"]
+    save -->|One approved replacement| scope
     host["Verified chat host<br/>Internal only"] <-->|Calls and replies| chat["Private MCP tools<br/>Optional lessons"]
     chat --> offer["Authorized titles<br/>Resume or start fresh"]
     hooks["Client hooks"] --> filter["Check policy<br/>Filter activity"]
@@ -26,7 +28,7 @@ flowchart TB
     classDef guarded fill:#fff4dc,stroke:#ae711a,color:#553509
     classDef local fill:#e1f6f0,stroke:#237c69,color:#0e463a
     classDef protocol fill:#efe7ff,stroke:#7651b6,color:#351865,stroke-width:2px
-    class mcp,chat,send protocol
+    class mcp,chat,send,save protocol
     class hooks,client,manual,ide,host,viewer,facts,desktop entry
     class filter,bound,review,offer guarded
     class scope,db local
@@ -42,6 +44,7 @@ The **Model Context Protocol (MCP)** carries tool requests and replies between a
 | `baseline-mcp` | [Grok terminal](../../server/agents/grok/terminal.ts) can request reviewed baseline context only. |
 | `handoff-mcp --isolated` | [Supervised resume and save](../../server/agents/manual.ts) require a separate operator terminal. |
 | `desktop-resume --isolated` | [Manual Desktop export](#review-one-saved-handoff-in-codex-desktop) offers only `prepare_resume` and `resume_saved`. The list and preview stay on the Mac. |
+| `desktop-save --isolated` | [Explicit Desktop save](#save-a-handoff-in-codex-desktop) offers only `prepare_save` and `propose_save`. The Mac operator selects the task and approves one complete update. |
 | Internal verified connection | The [host](../../server/agents/connection.ts) uses the same MCP responder with `list_tasks`, `choose_task`, `autosave` and `close_memory`. Only eligible connections can add [lesson tools](../../server/mcp/lessons.ts). |
 | Shared desktop signal | [This responder](../../server/agents/cursor/signal.ts) exposes only `list_tasks` and returns an incomplete result. It has no store. |
 
@@ -49,13 +52,23 @@ Direct CLI commands such as `preview`, event hooks, the local `/project-memory` 
 
 ## Review one saved handoff in Codex Desktop
 
-For one voluntary transfer, invoke [`$project-memory-resume`](../../skills/project-memory-resume/SKILL.md) in a fresh project chat. Compare the six digits with the Mac window. Cancel if they differ, the number is missing or you did not start the review. Verify the checkout, click **Show tasks**, select one title and click **Preview**. Read the full text, including warnings. **Saved** shows the local date, time and time zone. **Send once** shares that text with the requesting chat and its model. Cancel keeps it local. The entire review expires two minutes after preparation.
+For one voluntary transfer, invoke [`$project-memory-resume`](../../skills/project-memory-resume/SKILL.md) in a fresh project chat. Compare the six digits with the Mac window. Cancel if they differ, the number is missing or you did not start the review. Verify the checkout, click **Show tasks**, select one title and click **Preview**. Read the full text, including warnings. **Saved** shows the local date, time and time zone. **Send once** shares that text and a comparison code with the requesting chat and its model. The code checks a later proposed save against the reviewed version and chat. It grants no access. Cancel keeps it local. The entire review expires two minutes after preparation.
 
 The [launcher](../../server/agents/codex/desktop-resume.ts) checks for the [local app process chain](../../server/agents/codex/desktop-host.ts) on macOS. The number, paths and client labels can catch mix-ups. They cannot authenticate a human or guarantee where a client displays a response. Use only a trusted local build, host, workspace and model. If several windows are asking or the recipient is unclear, cancel. This path relies on the person's explicit approval for this one export. It gives no ongoing access, task binding, automatic recall, claim or save.
 
 The [request](../../server/agents/codex/resume-request.ts) pins the two calls to the same connection, checkout, chat, model and turn. After local consent, the [Mac review](../../server/agents/codex/resume-saved.ts) opens a temporary manual session and reads only the selected handoff. The [session](../../server/sessions/local-review.ts) rechecks the checkout, revision, enabled project, selection version, title and content at delivery and retires the reservation. A cancelled, stale or competing request returns no handoff. Already written bytes cannot be recalled. A shared connection can refuse a second request.
 
 The [Mac presenter](../../scripts/mac/Review.swift) keeps each pending review above ordinary windows on the same desktop. You can click back into the chat to compare the request and type there. The same behavior applies to the local save review. Cancel before switching to unrelated work or sharing your screen if the preview includes sensitive information.
+
+## Save a handoff in Codex Desktop
+
+Invoke [`$project-memory-save`](../../skills/project-memory-save/SKILL.md) after meaningful progress. For an existing task, use the same chat that received the approved handoff. The skill carries the comparison code automatically. For a new task, explicitly request new work and check the proposed title.
+
+Compare the six-digit number, check the checkout and click **Show tasks**. Choose the reviewed task or **Start new**. Check the previous and proposed text, removed fields, warnings and status. **Save** or **Create** approves that exact replacement. If prior details would disappear, the window names each omitted field and requires **Save and remove**. Cancel if anything differs. Each attempt expires after two minutes. On a later turn another explicit save requires a fresh number, selection and approval.
+
+The [request handler](../../server/agents/codex/save-request.ts) matches the two calls to one chat, model, turn and checkout. [Local review](../../server/agents/codex/save-review.ts) checks the comparison only after selection. A commit between attempts can raise a revision warning. A revision change during review cancels the attempt. The shared [transaction](../../server/sessions/local-review.ts) checks the current version or the full new-task catalog again before committing.
+
+A confirmed response reports saved or unchanged and carries the next comparison. An invalid proposal is rejected before the Mac window opens. A closed review can have several causes. Only a confirmed local cancellation lets you revise an existing task using the prior comparison on a fresh turn. If the chat loses a reply, the write may have completed. Check with a fresh locally approved resume in a new chat before proposing another update. A conflicting call or a malformed frame ends the current attempt. A later turn can start a new one on a connected save server.
 
 ### Check window focus on macOS
 
@@ -72,7 +85,9 @@ Click an overlapping ordinary editor window and type into a blank document. The 
 
 Use an already enabled, owner-only isolated store outside Git with saved tasks in that checkout. The default store is excluded. Build the existing window from the trusted source checkout with `sh scripts/mac/build-review.sh`. A local operator must explicitly supply the skill directory and configure `project_memory_review` for only the intended project. Use the absolute Node executable directly with the absolute path to `server/cli.ts`, then `desktop-resume` and `--isolated`. Set the working directory to the checkout root, `PROJECT_MEMORY_HOME` to the isolated store and the server's [tool timeout](https://developers.openai.com/codex/config-reference/) to 150 seconds. A shell wrapper or unrecognized Desktop build fails the launch check if the command paths reported by `ps` (`comm`) differ from the expected chain. These launcher-supplied names (`argv[0]`) are a mix-up guard and cannot prove process identity.
 
-No setup runs automatically. To remove the integration, close the test host and remove only that temporary skill and server entry including its environment and timeout. Remove the local build if it was made only for the exercise. Keep the store. The [saved-task tests](../../tests/unit/agents/codex/resume-saved.test.ts) use disposable tasks and injected panel responses. The [fixed examples](lessons.md#direct-handoff-demonstration) have no store at all.
+For save, supply the tracked save skill and add a separate project-local `project_memory_save` server using the same executable, source, working directory and isolated home with `desktop-save --isolated`. Set `tool_timeout_sec` to 180 on both pilot servers to allow time for review. Use a disposable checkout and synthetic tasks to verify the installed client can resume and complete two separately approved saves on different turns. Confirm the final replacement in a fresh chat.
+
+No setup runs automatically. To remove the integration, close the test host and remove the temporary skills and server entries including their environment and timeouts. Remove the local build if it was made only for the exercise. Keep the store. The [saved-task tests](../../tests/unit/agents/codex/resume-saved.test.ts) use disposable tasks and injected panel responses. The [fixed examples](lessons.md#direct-handoff-demonstration) have no store at all.
 
 ## Trace a request
 

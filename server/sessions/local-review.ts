@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { identity, type Identity } from "../projects/identity.ts";
 import { access, type Store } from "../store/access.ts";
-import { hasDiscoveryLayout } from "../store/discovery.ts";
+import { autosave } from "./autosave.ts";
+import type { proposal } from "./proposal.ts";
+import { hasDiscoveryLayout, initializeDiscovery } from "../store/discovery.ts";
 import {
   connection,
   requireConnection,
@@ -53,30 +55,93 @@ export function localReview(home: string, repo: Identity, clock: () => number) {
     if (index !== "new" && (!Number.isInteger(index) || !view.choices[index]))
       throw Error("Invalid choice");
     const selected = index === "new" ? null : view.choices[index];
-    const read = access(home, repo.project, (s) =>
-      choose(s, current(), owner, pending, selected?.choice ?? view.start),
-    );
+    const { read, before } = access(home, repo.project, (s) => {
+      const read = choose(
+        s,
+        current(),
+        owner,
+        pending,
+        selected?.choice ?? view.start,
+      );
+      const before = read.task === null ? available(s) : undefined;
+      return { read, before };
+    });
     task = read.task;
     const label = selected?.title ?? null;
-    function finish(active: () => boolean) {
-      if (closed || !read.task || !read.result.handoff) throw Error();
+    function verify(s: Store) {
       const id = read.task;
+      if (!id || !read.result.handoff) throw Error();
+      requireConnection(s, owner, id);
+      const row = catalog(s, owner).find((x) => x.task === id);
+      if (
+        row?.title !== label ||
+        row.version !== read.result.version ||
+        JSON.stringify(resumeFor(s, current(), { ...owner, task: id })) !==
+          JSON.stringify(read.result)
+      )
+        throw Error("Handoff conflict");
+      return id;
+    }
+    function finish(active: () => boolean) {
+      if (closed) throw Error();
       access(home, repo.project, (s) => {
         if (!active()) throw Error();
-        requireConnection(s, owner, id);
-        const row = catalog(s, owner).find((x) => x.task === id);
-        if (
-          row?.title !== label ||
-          row.version !== read.result.version ||
-          JSON.stringify(resumeFor(s, current(), { ...owner, task: id })) !==
-            JSON.stringify(read.result)
-        )
-          throw Error("Handoff changed");
-        retire(s, owner, id);
+        retire(s, owner, verify(s));
       });
       closed = true;
     }
-    return { ...read, label, finish };
+    function canCreate(name: string, rows = before) {
+      return (
+        rows !== undefined &&
+        rows.length < 20 &&
+        !rows.some(
+          (row) =>
+            row.title.normalize("NFKC").toLowerCase() ===
+            name.normalize("NFKC").toLowerCase(),
+        )
+      );
+    }
+    // Both local interfaces commit the exact filtered replacement they showed.
+    function save(
+      update: ReturnType<typeof proposal>,
+      active: () => boolean,
+      fresh = active,
+    ) {
+      if (closed || (label !== null && update.label !== label)) throw Error();
+      const saved = access(home, repo.project, (s) => {
+        if (!active()) throw Error();
+        const here = current();
+        if (read.task === null) {
+          const latest = available(s);
+          if (
+            JSON.stringify(latest) !== JSON.stringify(before) ||
+            !canCreate(update.label, latest)
+          )
+            throw Error("Review a fresh list or use a distinct title");
+          initializeDiscovery(s.db);
+        } else verify(s);
+        const receipt = randomUUID();
+        const saved = autosave(
+          s,
+          here,
+          owner,
+          { task: read.task, version: read.result.version, receipt },
+          {
+            ...update.note,
+            receipt,
+            ...(read.task === null ? { title: update.label } : {}),
+          },
+        );
+        retire(s, owner, saved.task);
+        if (!active()) throw Error();
+        current();
+        if (!fresh()) throw Error();
+        return saved;
+      });
+      closed = true;
+      return saved;
+    }
+    return { ...read, label, finish, save, canCreate };
   }
   function close() {
     if (closed) return;
@@ -90,5 +155,5 @@ export function localReview(home: string, repo: Identity, clock: () => number) {
         retire(s, owner, task);
     });
   }
-  return { owner, labels, current, available, select, close };
+  return { labels, select, close };
 }

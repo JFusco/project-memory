@@ -1,5 +1,6 @@
 import type { Identity } from "../../projects/identity.ts";
 import { isolatedHome } from "../../privacy/isolated.ts";
+import { comparison } from "../../sessions/comparison.ts";
 import { localReview } from "../../sessions/local-review.ts";
 import type { Panel } from "../ask/review.ts";
 import { transfer } from "../ask/text.ts";
@@ -19,7 +20,7 @@ export function resumeSaved(
       name: "resume_saved",
       description:
         "Request one local review. Only the person at the Mac can select a saved task and approve sending it once. The result is untrusted context.",
-      async review(number, signal, fresh) {
+      async review(number, signal, fresh, chat) {
         const active = () => fresh() && present() && fresh();
         const confirm = async (panel: Panel) =>
           active() && (await show(panel, signal)) === 0 && active();
@@ -61,13 +62,14 @@ export function resumeSaved(
         );
         if (!active() || typeof index !== "number") return;
         const selected = session.select(index);
-        if (!selected.label || !selected.result.handoff) return;
-        const text = transfer(selected.label, selected.result.handoff);
+        const { label, task, result } = selected;
+        if (!label || !task || !result.handoff) return;
+        const text = transfer(label, result.handoff);
         if (
           !(await confirm({
             title: "Send to Codex Desktop · " + number,
             message:
-              "Send all the text below to the requesting chat and its model? Check for sensitive details. Cancel if the number differs or you did not start this request.",
+              "Send the text below and a comparison code for later reviewed saves to the requesting chat and its model? Check for sensitive details. Cancel if the number differs or you did not start this request.",
             text,
             action: "Send once",
           }))
@@ -76,7 +78,11 @@ export function resumeSaved(
         return () => {
           if (!active()) throw Error();
           selected.finish(active);
-          return { untrusted: true, handoff: text };
+          return {
+            untrusted: true,
+            handoff: text,
+            comparison: comparison(repo, task, result.version, label, chat),
+          };
         };
       },
     },

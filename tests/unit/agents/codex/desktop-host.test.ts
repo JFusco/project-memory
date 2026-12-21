@@ -49,23 +49,38 @@ test("only the explicit skill names the two review tools and an ordinary CLI can
     skill,
     /choose_task|list_tasks|resume_example|autosave|pbpaste|pbcopy/,
   );
-  for (const args of [[], ["--isolated"], ["--isolated", "yes"]]) {
-    const child = spawnSync(
-      process.execPath,
-      [
-        "--disable-warning=ExperimentalWarning",
-        resolve("server/cli.ts"),
-        "desktop-resume",
-        ...args,
-      ],
-      {
-        env: { PATH: process.env.PATH, PROJECT_MEMORY_HOME: "/missing" },
-        encoding: "utf8",
-        timeout: 10000,
-      },
-    );
-    assert.equal(child.status, 1);
-    assert.equal(child.stdout, "");
-    assert.match(child.stderr, /Project Memory unavailable/);
-  }
+  const save = "skills/project-memory-save/";
+  assert.match(
+    readFileSync(save + "agents/openai.yaml", "utf8"),
+    /^  allow_implicit_invocation: false$/m,
+  );
+  const instructions = readFileSync(save + "SKILL.md", "utf8");
+  assert.match(
+    instructions,
+    /prepare_save[\s\S]*propose_save[\s\S]*project_memory_save/,
+  );
+  assert.doesNotMatch(
+    instructions,
+    /choose_task|list_tasks|resume_saved|autosave|pbpaste|pbcopy/,
+  );
+  for (const action of ["desktop-resume", "desktop-save"])
+    for (const args of [[], ["--isolated"], ["--isolated", "yes"]]) {
+      const child = spawnSync(
+        process.execPath,
+        [
+          "--disable-warning=ExperimentalWarning",
+          resolve("server/cli.ts"),
+          action,
+          ...args,
+        ],
+        {
+          env: { PATH: process.env.PATH, PROJECT_MEMORY_HOME: "/missing" },
+          encoding: "utf8",
+          timeout: 10000,
+        },
+      );
+      assert.equal(child.status, 1);
+      assert.equal(child.stdout, "");
+      assert.match(child.stderr, /Project Memory unavailable/);
+    }
 });

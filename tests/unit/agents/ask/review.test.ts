@@ -70,6 +70,14 @@ test("wrong task, new choice, changed checkout and wrong versions cannot receive
   other.seed();
   const { review: ref } = review(p);
   const draft = { review: ref, next: "Check rollover" };
+  assert.throws(
+    () =>
+      ask(p.home, p.repo, () => assert.fail(), {
+        ...draft,
+        review: "DS-" + "a".repeat(24),
+      }),
+    /Review changed/,
+  );
   assert.throws(() => review(other, 1, draft), /Review changed/);
   assert.throws(
     () => review(p, 0, { ...draft, title: "Example" }),

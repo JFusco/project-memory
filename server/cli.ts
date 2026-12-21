@@ -1,5 +1,5 @@
 import { isolatedHome } from "./privacy/isolated.ts";
-import { desktopResume } from "./agents/codex/desktop-resume.ts";
+import { desktopReview } from "./agents/codex/desktop-resume.ts";
 import { ask } from "./agents/ask/review.ts";
 import { macPanel } from "./agents/ask/mac.ts";
 import { manual } from "./agents/manual.ts";
@@ -36,14 +36,14 @@ async function read() {
   return JSON.parse(text || "{}");
 }
 async function run() {
-  if (action === "desktop-resume") {
+  if (action === "desktop-resume" || action === "desktop-save") {
     if (
       key !== "--isolated" ||
       process.argv.length !== 4 ||
       !process.env.PROJECT_MEMORY_HOME
     )
       throw Error();
-    return desktopResume(home, cwd);
+    return desktopReview(home, cwd, action);
   }
   if (action === "ask") {
     if (

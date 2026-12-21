@@ -166,7 +166,10 @@ test("only the exact locally approved text returns once, without claiming or sav
     assert.equal(panels[1].text, undefined);
     const reply = send();
     if (stop === "approve") {
+      const { comparison } = result(reply);
+      assert.match(comparison, /^DS-[a-f0-9]{24}$/);
       assert.deepEqual(result(reply), {
+        comparison,
         untrusted: true,
         handoff: panels[2].text,
       });
