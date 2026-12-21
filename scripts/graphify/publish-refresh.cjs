@@ -42,20 +42,34 @@ async function publish({ git: runGit = git, gh: runGh = gh, paths: diff = change
   const previousHead = open.length && tip && tip !== head ? tip : undefined;
   console.log('Graphify pull request: ' + pr);
 
+  const observe = previous => readRefreshPR({
+    read: () => JSON.parse(runGh('pr', 'view', pr, '--json',
+      'state,headRefOid,headRefName,baseRefName,baseRefOid,isCrossRepository,title,body,statusCheckRollup')),
+    wait, head, previousHead: previous,
+  });
   for (let attempt = 0; attempt < 48; attempt++) {
-    const snapshot = await readRefreshPR({
-      read: () => JSON.parse(runGh('pr', 'view', pr, '--json',
-        'state,headRefOid,headRefName,baseRefName,isCrossRepository,title,body,statusCheckRollup')),
-      wait, head, previousHead: attempt === 0 ? previousHead : undefined,
-    });
+    const snapshot = await observe(attempt === 0 ? previousHead : undefined);
     if (snapshot.state === 'MERGED') return;
     if (snapshot.state !== 'OPEN') throw new Error('The Graphify pull request was closed.');
     const checks = mergeCheckState(snapshot.statusCheckRollup);
     if (checks === 'failed') throw new Error('Graphify pull request checks did not pass.');
     if (checks === 'passed') {
       verifyBase(source, runGit, diff);
-      console.log(runGh('pr', 'merge', pr, '--merge', '--match-head-commit', head));
-      return;
+      try {
+        console.log(runGh('pr', 'merge', pr, '--merge', '--match-head-commit', head));
+        return;
+      } catch (error) {
+        // A lost reply can hide a successful merge. Never resubmit the write here.
+        const after = await observe();
+        if (after.state === 'MERGED') return;
+        const rejected = /GraphQL: Base branch was modified\./i.test(String(error.stderr || error.message));
+        const valid = oid => typeof oid === 'string' && /^[a-f0-9]{40}$/.test(oid);
+        if (!rejected || after.state !== 'OPEN' || !valid(snapshot.baseRefOid)
+            || !valid(after.baseRefOid) || snapshot.baseRefOid === after.baseRefOid) throw error;
+        // Every main push queues a fresh build and full verification of its own map.
+        console.log('Main advanced during merge. Deferring to the queued main refresh.');
+        return;
+      }
     }
     await wait(10_000);
   }
