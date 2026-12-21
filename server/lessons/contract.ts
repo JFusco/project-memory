@@ -46,6 +46,8 @@ export const observationSchema = closed({
   },
   operation: {
     type: "string",
+    description:
+      "Classify the affected workflow. Use test for test discovery, inventory or execution, even when investigating with a search. Use query when search or retrieval itself is failing.",
     enum: [
       "import",
       "export",
@@ -59,6 +61,8 @@ export const observationSchema = closed({
   },
   symptom: {
     type: "string",
+    description:
+      "Classify the observed failure. Missing items or a partial count mean incomplete-result. Use unexpected-value for an incorrect value with no evidence of missing or duplicate items.",
     enum: [
       "incomplete-result",
       "duplicate-result",
