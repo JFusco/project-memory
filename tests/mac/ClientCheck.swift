@@ -1,0 +1,160 @@
+extension Smoke {
+  private static let clientRows = [
+    ("claude", "Claude Code"), ("codex", "Codex CLI"), ("codex-desktop", "Codex Desktop"),
+    ("cursor", "Cursor"), ("grok", "Grok CLI"), ("grok-build", "Grok Build"),
+    ("lm-studio", "LM Studio"), ("gemini", "Gemini for Mac"),
+  ]
+
+  private static func searchClients(_ query: String, matches: [String]) async throws {
+    try await js(
+      """
+      (() => {
+        const input = $('client-search');
+        input.focus();
+        input.value = '\(query)';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      })()
+      """)
+    let expected = matches.sorted().joined(separator: ",")
+    try await verify(
+      """
+      Array.from(document.querySelectorAll('#screen button[data-action^=client-]'))
+        .filter(b => b.dataset.action !== 'client-done' && b.getClientRects().length)
+        .map(b => b.dataset.action.slice(7)).sort().join() === '\(expected)'
+      """)
+  }
+
+  private static func clientEscape() async throws {
+    try await js(
+      "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))"
+    )
+    try await ready()
+  }
+
+  static func clientsBeforeProject() async throws {
+    try await click("#screen [data-action=add-client]")
+    try await screen("Add client", selected: "Connections")
+    try await searchClients("ollama", matches: ["claude", "codex"])
+    try await searchClients("no matching app", matches: [])
+    try await searchClients("Gemini", matches: ["gemini"])
+    try await cancelPicker("#picker")
+    try await screen("Add client", selected: "Connections")
+    try await verify("$('client-search').value === 'Gemini'")
+    try await press("client-gemini")
+    try await cancelPicker("#picker")
+    try await screen("Gemini for Mac", selected: "Connections")
+    try await verify("!$('client-command')")
+    try await clientEscape()
+    try await screen("Add client", selected: "Connections")
+    try await searchClients("", matches: clientRows.map { $0.0 })
+    try await clientEscape()
+    try await screen("Connections")
+    try await expect("Choose project")
+    try await press("add-client")
+    try await press("client-done")
+    try await screen("Connections")
+  }
+
+  private static func selectableCommand() async throws {
+    try await expect("/mcp")
+    let command = "'/Applications/Project Memory.app/Contents/Resources/check-claude.command'"
+    try await verify("getComputedStyle($('client-command')).webkitUserSelect !== 'none'")
+    try await js("$('client-command').focus()")
+    try await verify("document.activeElement === $('client-command')")
+    try await verify("getSelection().toString() === \"\(command)\"")
+    try await js("getSelection().removeAllRanges()")
+    try await click("#client-command")
+    try await verify("getSelection().toString() === \"\(command)\"")
+    try await js("getSelection().removeAllRanges()")
+  }
+
+  private static func checkPrimaryAction() async throws {
+    try await verify(
+      """
+      getComputedStyle(document.querySelector('#screen [data-action=add-client]')).backgroundColor !==
+        getComputedStyle(document.querySelector("#screen [data-action='3']")).backgroundColor
+      """)
+  }
+
+  static func clientsWithProject() async throws {
+    let table = "document.querySelector('#screen table').innerText"
+    let before = try await js(table)
+    try await checkPrimaryAction()
+    try await click("#screen [data-action=add-client]")
+    try await screen("Add client", selected: "Connections")
+    try await capture("client-picker")
+    for (id, name) in clientRows {
+      try await press("client-" + id)
+      try await screen(name, selected: "Connections")
+      if id == "claude" {
+        try await capture("claude-code")
+        try await selectableCommand()
+      } else if id == "lm-studio" || id == "gemini" {
+        try await verify("!$('client-command')")
+      }
+      try await press("client-back")
+      try await screen("Add client", selected: "Connections")
+    }
+    try await searchClients("ollama", matches: ["claude", "codex"])
+    try await click("#picker")
+    try await cancelPicker("#projects [data-action=project]")
+    try await verify("$('client-search').value === 'ollama'")
+    try await press("client-claude")
+    try await click("#picker")
+    try await cancelPicker("#projects [data-action=project]")
+    try await screen("Claude Code", selected: "Connections")
+    try await selectableCommand()
+    try await press("client-back")
+    try await verify("$('client-search').value === 'ollama'")
+    try await press("client-done")
+    try await screen("Connections")
+    try await expect("Saved access from Saved")
+    try await expect("Last activity from Activity")
+    guard try await js(table) == before else {
+      print("Client access or activity changed after viewing instructions")
+      throw Refusal.invalid
+    }
+  }
+
+  static func compactClients() async throws {
+    try await press("2")
+    try await checkPrimaryAction()
+    try await press("add-client")
+    try await capture("client-picker-light")
+    try await press("client-claude")
+    try await screen("Claude Code", selected: "Connections")
+    try await capture("claude-code-light")
+    try await selectableCommand()
+    try await press("client-done")
+    try await screen("Connections")
+  }
+
+  static func changeProjectFromClients() async throws {
+    try await press("saved")
+    try await press("activity")
+    try await press("2")
+    try await press("add-client")
+    try await press("client-claude")
+    try await click("#picker")
+    projectFixture = "Reminders"
+    defer { projectFixture = "Calendar" }
+    try await click("#projects [data-action=project]")
+    try await screen("Setup")
+    try await expect("Reminders")
+    try await expect("No folder selected")
+    try await press("2")
+    try await screen("Connections")
+    try await verify("!$('client-command') && !$('client-search')")
+    try await verify("!document.body.innerText.includes('1 recipient')")
+    try await press("add-client")
+    try await click("#picker")
+    try await click("#projects [data-action=close]")
+    try await screen("Overview")
+    try await verify("!$('client-search') && !document.body.innerText.includes('Reminders')")
+    try await press("2")
+    try await screen("Connections")
+    try await expect("Choose project")
+    try await press("0")
+    try await screen("Overview")
+  }
+}

@@ -1,0 +1,99 @@
+.app-actions {
+  display: flex;
+  gap: 10px;
+}
+.light #screen [data-action="add-client"] {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: white;
+}
+.light #screen [data-action="add-client"]:hover {
+  background: #004a3e;
+}
+#client-search {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+#client-search::placeholder {
+  color: var(--soft);
+}
+.app-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.app-choice {
+  padding: 15px 17px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #112334;
+}
+.light .app-choice {
+  background: white;
+}
+.app-choice:hover {
+  border-color: var(--mint);
+  background: #183447;
+}
+.light .app-choice:hover {
+  background: #daf1ed;
+}
+.app-choice strong,
+.app-choice small {
+  display: block;
+}
+.app-choice strong {
+  font-weight: 600;
+  font-size: 16px;
+}
+.app-choice small {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.app-choice .ico {
+  color: var(--mint);
+}
+.command-block {
+  margin: 20px 0 14px;
+}
+#client-command {
+  display: block;
+  border: 1px solid var(--line);
+  background: #081824;
+  color: var(--mint);
+  margin: 8px 0;
+  padding: 12px;
+  font-size: 13px;
+  cursor: text;
+  border-radius: 8px;
+  -webkit-user-select: all;
+  user-select: all;
+}
+.light #client-command {
+  background: #eef5f8;
+}
+#client-command:focus-visible,
+#client-search:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+@media (max-width: 1080px) {
+  .app-choice {
+    padding: 10px 12px;
+  }
+  .app-choice small {
+    font-size: 12px;
+  }
+  .app-choices {
+    gap: 10px;
+  }
+}

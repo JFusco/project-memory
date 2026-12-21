@@ -73,6 +73,12 @@ async function visit(action, where = page, index) {
   menu(false);
   const id = ++epoch,
     previous = snapshot;
+  const clientView =
+    action === "project" && page === 2 &&
+    screenRoot.querySelector('[data-action="client-done"]')
+      ? screenRoot.firstElementChild
+      : null;
+  const scrollTop = screenRoot.parentElement.scrollTop;
   snapshot = {};
   if (where !== 5 || page !== 5 || action === "close") activity = initial();
   if (action === "refresh") activity = { ...initial(), tab: activity.tab };
@@ -87,6 +93,14 @@ async function visit(action, where = page, index) {
       if (epoch !== id) return;
       ({ labels, generation } = response);
       picker();
+      if (response.cancelled && clientView) {
+        snapshot = previous;
+        screenRoot.replaceChildren(clientView);
+        screenRoot.parentElement.scrollTop = scrollTop;
+        $("privacy").textContent = "Read only";
+        $("picker").focus();
+        return;
+      }
       if (action === "project" && labels.project && !response.cancelled) {
         page = 3;
         activity = initial();
@@ -147,6 +161,7 @@ document.addEventListener("click", (e) => {
       : "Light mode";
   } else if (/^\d+$/.test(a)) visit("view", Number(a));
   else if (a.startsWith("task-")) visit("task", page, Number(a.slice(5)));
+  else if (page === 2 && clientAction(a)) return;
   else if (page === 5 && changeFilter(a) !== false) return;
   else visit(a, a === "close" ? 0 : page);
 });

@@ -87,6 +87,10 @@ In Finder, open **Applications → Project Memory**. In Alfred, search for **Pro
 
 The [installer](../../scripts/mac/install-dashboard.sh) checks the manifest and signature. An update requires the previous signed copy to match the owner’s record in `~/Library/Application Support/local.projectmemory.dashboard/installation.json`. It stages the new copy inside Applications, then [exchanges the two copies](../../scripts/mac/DashboardExchange.swift) and verifies both before updating the record. If installation stops, keep the record and the printed staging folder. Check the paths, owner and signatures against the original manifests. If anything is unfamiliar, leave it in place. Resolve a running app or permission issue before retrying. To uninstall, quit and move only the verified installed app and matching record to the Trash. Keep all project data.
 
+### Check an app
+
+[Connections → Add client](client-setup.md#test-a-client-without-a-project) works without choosing a project. The [app list](../../scripts/mac/dashboard/Web/add-client.js) contains compatibility information separately from the six recipients. WebKit displays instructions only. The operator can start the packaged [Claude Code check](../../scripts/mac/dashboard/check-claude.command) in Terminal. The check uses a separate empty store and the existing restricted tool list. It leaves the dashboard bridge, task permissions and recording policy unchanged.
+
 ### Inspect activity
 
 **Connections** shows access from Saved tasks and the last event from Activity. Check both folder labels. **Activity** counts events across the project. Choose a worktree, task or client to see its timeline. The map shows five tasks per page and the timeline shows up to 25 records. Filter by event type or search within the selection. Writes can change page boundaries. Refresh to start again. Daily counts include days with only skipped events. **Project facts** shows which approved facts are current for this checkout.

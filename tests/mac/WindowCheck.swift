@@ -6,6 +6,7 @@ import WebKit
   static let args = CommandLine.arguments
   static let root = URL(fileURLWithPath: args[2])
   static var cancelNextChoice = false
+  static var projectFixture = "Calendar"
   static func main() {
     let app = NSApplication.shared
     app.setActivationPolicy(.regular)
@@ -16,7 +17,7 @@ import WebKit
         return nil
       }
       return root.appendingPathComponent(
-        ["project": "Calendar", "saved": "Saved", "activity": "Activity"][key]!)
+        ["project": projectFixture, "saved": "Saved", "activity": "Activity"][key]!)
     }
     app.delegate = host
     Task {
@@ -110,6 +111,7 @@ import WebKit
     try await expect("1 recipient")
     try await expect("Codex · app unknown")
     try await capture("connections")
+    try await clientsWithProject()
     try await activityCheck()
     try await press("2")
     try await js("$('togglepal').click(),place(1090,680),$('togglepal').click()")
@@ -136,6 +138,7 @@ import WebKit
     try await expect("Cursor")
     try await expect("Skipped")
     try await capture("light")
+    try await compactClients()
     try await press("5")
     try await capture("compact-activity")
     try await press("pane-1")
@@ -148,9 +151,7 @@ import WebKit
     try await verify("!document.body.innerText.includes('Calendar')")
     try await click("#picker")
     try await screen("Setup")
-    try await click("#picker")
-    try await click("#projects [data-action=close]")
-    try await screen("Overview")
+    try await changeProjectFromClients()
     try await expect("Choose project")
     try await boundaries()
     // The fresh WebView has never moved Pip. Check its default compact position.

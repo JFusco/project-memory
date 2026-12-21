@@ -85,7 +85,7 @@ function welcome(page) {
   const hint = {
     0: "Open a project to see saved tasks and activity.",
     1: "See what you saved and where to pick up next.",
-    2: "See which clients have access and when they last recorded activity.",
+    2: "Try a connection without sharing a project.",
     4: "Check saved access and recorded activity for each client.",
     5: "Browse recorded work by task, client or date.",
   };
@@ -96,10 +96,14 @@ function welcome(page) {
         ? "Then select your activity folder."
         : "Then select the folders that hold saved tasks and recorded activity.";
   return (
-    heading(screens[page][0], hint[page]) +
+    heading(
+      screens[page][0],
+      hint[page],
+      page === 2 ? btn("Add client", "add-client", "btn main") : "",
+    ) +
     panel(
       "Open a project",
-      btn("Choose project", "project", "btn main"),
+      btn("Choose project", "project", page === 2 ? "btn" : "btn main"),
       row("Choose a Git folder", folder) +
         row(
           "Your choices stay in this window",

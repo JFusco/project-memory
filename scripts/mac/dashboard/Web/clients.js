@@ -72,7 +72,12 @@ function connections({ permissions, clientActivity }, health = false) {
       health
         ? "Events still on file and all skipped events for this project folder."
         : "Saved access and past activity for this project folder.",
-      btn("Setup", "3"),
+      health
+        ? btn("Setup", "3")
+        : '<div class="app-actions">' +
+            btn("Setup", "3") +
+            btn("Add client", "add-client", "btn main") +
+            "</div>",
     ) +
     panel(
       health ? "Activity" : "Clients",
@@ -82,8 +87,15 @@ function connections({ permissions, clientActivity }, health = false) {
         "<span>Last activity from " +
         sourceName("activity") +
         "</span></div>" +
-        (!permissions.value ? issue(permissions) : "") +
-        (!activity ? issue(clientActivity) : "") +
+        (!permissions.value && permissions.state !== "missing"
+          ? issue(permissions)
+          : "") +
+        (!activity && clientActivity.state !== "missing"
+          ? issue(clientActivity)
+          : "") +
+        (permissions.state === "missing" || clientActivity.state === "missing"
+          ? "<p>Use Setup to choose a folder for any missing data.</p>"
+          : "") +
         (health && permissions.value
           ? "<p>Clients with saved access · " +
             (permissions.value

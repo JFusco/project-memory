@@ -19,12 +19,12 @@ extension Smoke {
     try await ready()
   }
 
-  static func screen(_ name: String) async throws {
+  static func screen(_ name: String, selected: String? = nil) async throws {
     try await verify("document.querySelector('#screen h1').innerText === '\(name)'")
     try await verify(
       """
       Array.from(document.querySelectorAll('#side [aria-current=page]'))
-        .map(b => b.textContent.trim()).join() === '\(name)'
+        .map(b => b.textContent.trim()).join() === '\(selected ?? name)'
       """)
   }
 
@@ -46,6 +46,7 @@ extension Smoke {
       try await click("#side [data-action='\(action)']")
       try await screen(name)
       try await verify("document.activeElement === document.querySelector('h1')")
+      if name == "Connections" { try await clientsBeforeProject() }
       try await press("refresh")
       try await screen(name)
       try await cancelPicker("#screen [data-action=project]")

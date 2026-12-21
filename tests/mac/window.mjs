@@ -180,6 +180,7 @@ try {
       ].map((name) => "scripts/mac/dashboard/Native/" + name + ".swift"),
       "tests/mac/WindowCheck.swift",
       "tests/mac/NavigationCheck.swift",
+      "tests/mac/ClientCheck.swift",
       "-o",
       probe,
     ],
