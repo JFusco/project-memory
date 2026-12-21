@@ -119,6 +119,21 @@ A new turn keeps the task selected in this chat. A later problem can call `recal
 
 The [offline tests](../../tests/unit/agents/codex/pilot.test.ts) use synthetic submissions. To verify the client, use an ordinary project chat, ask about a concrete problem without mentioning memory, and check the lookup separately from the answer. A tool-created chat or a connectivity check alone cannot establish ordinary recall.
 
+### Hook and tool-call correlation
+
+[correlate](../../server/agents/codex/correlation.ts) asks whether a trusted Codex `UserPromptSubmit` hook and one MCP tool call name the same primary user turn without a manually supplied chat link. It compares only the session and turn IDs, model, checkout, worker markers and the call's source and trigger. It never reads the prompt, tool arguments, history or a store. It writes nothing and opens no listener. The hook check reuses the [shared worker and automation markers](../../server/agents/automation.ts), the [workspace check](../../server/agents/workspace.ts) and the pilot's [turn check](../../server/agents/codex/pilot.ts).
+
+Each report names one correlation result. `same-turn` means every compared identifier matches. `different-chat`, `different-turn` and `different-checkout` name the first mismatch. `worker-or-automation` means either side carries a delegation marker or a non-composer origin. `stale` means the hook is older than the window, one minute by default, or is in the future. `missing-hook` means no submission hook was observed. `unrecognized` covers malformed or inconsistent metadata. Every report sets `authorized: false` and returns the same list of missing evidence. Correlation never grants access.
+
+The [Codex hooks reference](https://developers.openai.com/codex/hooks) documents `session_id`, `turn_id`, `cwd` and `model` on `UserPromptSubmit`. Worker hooks reuse the parent session ID, and tool hooks carry no agent ID. No hook field identifies a thread source or a turn trigger. Before permanent access, the supervisor needs evidence for each missing item:
+
+- `submission-origin`: an attested signal that separates a composer submission from an automated or scheduled prompt in the same chat.
+- `worker-attribution`: a signal that separates a worker from its parent when both share session and turn identifiers. The [offline tests](../../tests/unit/agents/codex/correlation.test.ts) show that an unmarked worker reusing those identifiers still correlates.
+- `hook-provenance`: proof that the hook process and the MCP peer belong to the same live Desktop app and trusted hook configuration.
+- `ordinary-client`: a temporary check against the installed Desktop client that records the client version, with cleanup confirmed.
+
+The offline tests cover same and different chats, turns and checkouts, a linked worktree, worker and automation markers on both sides, stale, future and missing hooks, and malformed input. They also confirm that the disposable checkouts are unchanged. The installed Desktop client was not exercised here. Its hook payload, hook delivery in the app and automated prompts remain untested. **Rollout decision:** automatic private access stays off. The `userTurn` approval for [ordinary Desktop turns](#ordinary-desktop-turns) still requires an independent supervisor.
+
 ## What agents and the service each own
 
 The optional AGENTS.md rule can remind an agent to report a failed approach only after trying a different resolution and checking the result. It should skip speculation, greetings and routine successes. A model can miss a trigger. It cannot select a repository, verify its own report or authorize sharing. The service must derive identity and scope from an authorized connection and check opt-in before any use.

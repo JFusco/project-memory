@@ -13,7 +13,7 @@ type Launch = NonNullable<ReturnType<Verify>> & {
   userTurn?: Readonly<{ source: string; trigger: string; id: string }>;
 };
 
-function record(value: unknown): Record<string, unknown> | undefined {
+export function record(value: unknown): Record<string, unknown> | undefined {
   if (
     value &&
     typeof value === "object" &&
@@ -22,7 +22,7 @@ function record(value: unknown): Record<string, unknown> | undefined {
     return value as Record<string, unknown>;
 }
 
-function validTurn(id: unknown): id is string {
+export function validTurn(id: unknown): id is string {
   return (
     typeof id === "string" &&
     id.length > 0 &&
@@ -32,7 +32,7 @@ function validTurn(id: unknown): id is string {
 }
 
 // Desktop supplies no thread scope on initialization or discovery.
-function turnId(
+export function turnId(
   message: Record<string, unknown>,
   root: string,
   native: string,
