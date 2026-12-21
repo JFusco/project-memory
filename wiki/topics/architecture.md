@@ -89,7 +89,9 @@ The [installer](../../scripts/mac/install-dashboard.sh) checks the manifest and 
 
 ### Check an app
 
-[Connections → Add client](client-setup.md#test-a-client-without-a-project) works without choosing a project. The [app list](../../scripts/mac/dashboard/Web/add-client.js) contains compatibility information separately from the six recipients. WebKit displays instructions only. The operator can start the packaged [Claude Code check](../../scripts/mac/dashboard/check-claude.command) in Terminal. The check uses a separate empty store and the existing restricted tool list. It leaves the dashboard bridge, task permissions and recording policy unchanged.
+[Connections → Add client](client-setup.md#test-a-client-without-a-project) works without choosing a project. The [app list](../../scripts/mac/dashboard/Web/add-client.js) keeps compatibility information separate from the six recipients. WebKit displays instructions only. The operator runs the [Claude Code](../../scripts/mac/dashboard/check-claude.command) or [Codex CLI](../../scripts/mac/dashboard/check-codex.command) check in Terminal.
+
+Both checks use the same [temporary checkout, restricted tool list and cleanup](../../scripts/mac/dashboard/connection-sample.mjs). [Claude Code](../../scripts/mac/dashboard/check-claude.mjs) opens an interactive tool list. [Codex CLI](../../scripts/mac/dashboard/check-codex.mjs) uses [local discovery](../../scripts/mac/dashboard/codex-discovery.mjs) without a chat, then checks again after removing its temporary configuration. Neither test grants access to a task or changes recording.
 
 ### Inspect activity
 

@@ -40,6 +40,14 @@ Use Git and the native Claude Code installation in `~/.local/bin/claude` (2.1.35
 
 **Recording stays off for this test.** A blocked command in Claude Code print mode produced both prompt submission and [command expansion](https://code.claude.com/docs/en/hooks#userpromptexpansion) with matching identifiers. This pair does not prove a person successfully issued the command in the foreground. Do not register those events to start a real pilot. **Automatic saves also stay off.** The sample has no verified private chat, task selection or permission to write. A reviewed save in a different app grants none of these.
 
+### Codex CLI
+
+Use Git and Codex CLI 0.177.3 installed through npm on an Apple silicon Mac. In **Connections → Add client → Codex CLI**, select the command, copy it and run it in Terminal. The [command](../../scripts/mac/dashboard/check-codex.command) checks the app and the native Codex executable. The test uses a temporary home and an empty project. It opens no chat and requests no model.
+
+Look for **Codex CLI found the sample tool and disconnected.** The test asks the [Codex app server](https://developers.openai.com/codex/app-server/) to list the tools that actually loaded. An enabled entry alone can hide a failed connection. The sample must offer only `baseline` and disappear on restart. Press Control-C to stop early. If the sample changed or remains in use, inspect the location printed in Terminal.
+
+**Recording stays off.** A [prompt hook](https://developers.openai.com/codex/hooks/) can identify a turn without proving who submitted the request. The same hook can be registered in more than one place. The [existing check](../../server/agents/codex/correlation.ts) keeps even a matching turn unauthorized. The sample installs no hooks. **Autosave stays off** because this test has no private chat, selected task or permission to save. Codex Desktop keeps its separate reviewed workflow.
+
 ### Models and other apps
 
 [Ollama](https://docs.ollama.com/quickstart) can provide a model to Claude Code or Codex CLI. Check which model and service receive the request, including whether the model runs in the cloud. [LM Studio chat](https://lmstudio.ai/docs/app/mcp) supports local tools, separately from using LM Studio as a model service for Codex CLI. No LM Studio chat integration has been verified here. [Google's custom app instructions](https://support.google.com/gemini/answer/17209137?hl=en) describe a server URL for web and mobile. No local connection to Gemini for Mac has been verified. The app starts no network listener.

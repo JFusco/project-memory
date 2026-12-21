@@ -9,7 +9,13 @@ const clientOptions = new Map([
     "claude",
     ["Terminal · Test a connection", "Ollama Anthropic local open source"],
   ],
-  ["codex", ["Terminal · Ollama or LM Studio", "OpenAI local open source"]],
+  [
+    "codex",
+    [
+      "Terminal · Test a connection",
+      "OpenAI Ollama LM Studio local open source",
+    ],
+  ],
   ["codex-desktop", ["Mac app · Reviewed saves", "ChatGPT OpenAI"]],
   ["cursor", ["Code editor", "IDE"]],
   ["grok", ["Terminal", "xAI"]],

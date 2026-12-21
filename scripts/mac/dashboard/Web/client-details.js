@@ -1,13 +1,5 @@
 const availability = new Map([
   [
-    "codex",
-    [
-      "Use Codex in Terminal",
-      "Codex CLI can use Ollama or LM Studio. Check which service runs the model before sharing any work.",
-      "A Project Memory connection test for Codex CLI isn’t available here yet.",
-    ],
-  ],
-  [
     "codex-desktop",
     [
       "Reviewed saves",
@@ -56,15 +48,43 @@ const availability = new Map([
     ],
   ],
 ]);
+function terminalCommand(file) {
+  return (
+    '<div class="command-block"><h3>1. Run this in Terminal</h3>' +
+    '<code id="client-command" tabindex="0">\'/Applications/Project Memory.app/Contents/Resources/' +
+    file +
+    "'</code>" +
+    "<small>Click or tab to the command to select it. Press ⌘C, paste it in Terminal and press Return.</small></div>"
+  );
+}
+function codexCheck() {
+  return (
+    panel(
+      "Try a temporary connection",
+      "",
+      "<p>You’ll need Git, Project Memory in Applications and Codex CLI 0.177.3 installed with npm. No sign-in or chat is needed.</p>" +
+        terminalCommand("check-codex.command") +
+        row(
+          "2. Check the result",
+          "The test checks for one tool named baseline in an empty project. It disconnects automatically. Look for “Codex CLI found the sample tool and disconnected.”",
+        ) +
+        row(
+          "Stop early",
+          "Press Control-C to cancel. If the sample changed or is still in use, Terminal shows where it was kept.",
+        ),
+    ) +
+    note(
+      "Codex CLI is the app. Ollama and LM Studio can run models for it. This test uses neither and leaves recording and autosave off.",
+    )
+  );
+}
 function claudeCheck() {
   return (
     panel(
       "Try a temporary connection",
       "",
       "<p>You’ll need Git, Project Memory in Applications and the native Claude Code installer (2.1.353 or later). This test uses an empty project.</p>" +
-        '<div class="command-block"><h3>1. Run this in Terminal</h3>' +
-        '<code id="client-command" tabindex="0">\'/Applications/Project Memory.app/Contents/Resources/check-claude.command\'</code>' +
-        "<small>Click or tab to the command to select it. Press ⌘C, paste it in Terminal and press Return.</small></div>" +
+        terminalCommand("check-claude.command") +
         row(
           "2. Check the connection",
           "Only trust the temporary sample folder. Run /mcp and open project_memory_baseline. Look for Connected and one tool named baseline. Don’t sign in or enter a prompt.",
@@ -83,13 +103,16 @@ function clientDetails(id) {
   const intro = title(
     "Add client",
     appNames.get(id),
-    "No access granted here · Model service unknown",
+    id === "codex"
+      ? "This test uses no model and won’t open your projects."
+      : "No access granted here · Model service unknown",
     '<div class="app-actions">' +
       btn("Back", "client-back") +
       btn("Done", "client-done") +
       "</div>",
   );
   if (id === "claude") return intro + claudeCheck();
+  if (id === "codex") return intro + codexCheck();
   const [name, body, next] = availability.get(id);
   return (
     intro +
