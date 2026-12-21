@@ -29,7 +29,7 @@ function menu(open) {
   if (open) $("projects").firstElementChild.focus();
 }
 $("picker").onclick = () =>
-  labels.project ? menu($("projects").hidden) : visit("project", 3);
+  labels.project ? menu($("projects").hidden) : visit("project");
 document.addEventListener("pointerdown", (e) => {
   if (!e.target.closest(".selector")) menu(false);
 });
@@ -41,11 +41,12 @@ document.addEventListener("keydown", (e) => {
 });
 function render(html, move = false) {
   const before = takePosition();
-  side
-    .querySelectorAll("button")
-    .forEach((b) =>
-      b.classList.toggle("on", page === Number(b.dataset.action)),
-    );
+  side.querySelectorAll("button").forEach((b) => {
+    const current = page === Number(b.dataset.action);
+    b.classList.toggle("on", current);
+    if (current) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
   screenRoot.innerHTML = '<div class="sheet">' + html + "</div>";
   screenRoot.parentElement.scrollTop = 0;
   showMotion(before, String(page));
@@ -86,7 +87,10 @@ async function visit(action, where = page, index) {
       if (epoch !== id) return;
       ({ labels, generation } = response);
       picker();
-      if (!labels.project && page !== 3) page = 0;
+      if (action === "project" && labels.project && !response.cancelled) {
+        page = 3;
+        activity = initial();
+      }
       if (labels.project && page !== 3) {
         const reads = page === 5 ? requests() : {};
         if (page === 0 || page === 1) reads.catalog = query("catalog", "saved");
@@ -119,13 +123,15 @@ async function visit(action, where = page, index) {
     const html =
       page === 3
         ? setup()
-        : !labels.project || page === 0
-          ? overview(next)
-          : page === 1
-            ? tasks(next, index)
-            : page === 5
-              ? dashboard(next)
-              : connections(next, page === 4);
+        : !labels.project
+          ? welcome(page)
+          : page === 0
+            ? overview(next)
+            : page === 1
+              ? tasks(next, index)
+              : page === 5
+                ? dashboard(next)
+                : connections(next, page === 4);
     render(html, epoch > 1);
   } catch {
     if (epoch === id) failed({ state: "unavailable" });
@@ -142,6 +148,6 @@ document.addEventListener("click", (e) => {
   } else if (/^\d+$/.test(a)) visit("view", Number(a));
   else if (a.startsWith("task-")) visit("task", page, Number(a.slice(5)));
   else if (page === 5 && changeFilter(a) !== false) return;
-  else visit(a, a === "close" ? 0 : a === "project" ? 3 : page);
+  else visit(a, a === "close" ? 0 : page);
 });
 visit("view");

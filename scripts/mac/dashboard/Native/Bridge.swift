@@ -57,16 +57,20 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       guard input.count == 1 else { throw Refusal.invalid }
       invalidate()
       let token = generation
+      var cancelled = false
       if ["project", "saved", "activity"].contains(action) {
-        if let url = choose(action) {
-          guard generation == token else { throw Refusal.invalid }
+        let url = choose(action)
+        guard generation == token else { throw Refusal.invalid }
+        if let url {
           try selection.select(action, folder: Folder(url))
+        } else {
+          cancelled = true
         }
       } else if action != "view" {
         try selection.select(action)
       }
       selection.resetDetails()
-      return ["generation": generation, "labels": selection.labels]
+      return ["generation": generation, "labels": selection.labels, "cancelled": cancelled]
     }
 
     guard let token = integer(input["generation"]), token == generation,

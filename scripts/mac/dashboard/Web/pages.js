@@ -81,23 +81,34 @@ function sources() {
     )
   );
 }
-function overview({ catalog, permissions, clientActivity }) {
-  if (!labels.project)
-    return (
-      heading("Overview", "Open a project to see saved tasks and activity.") +
-      panel(
-        "Open a project",
-        btn("Choose project", "project", "btn main"),
+function welcome(page) {
+  const hint = {
+    0: "Open a project to see saved tasks and activity.",
+    1: "See what you saved and where to pick up next.",
+    2: "See which clients have access and when they last recorded activity.",
+    4: "Check saved access and recorded activity for each client.",
+    5: "Browse recorded work by task, client or date.",
+  };
+  const folder =
+    page === 1
+      ? "Then select your saved tasks folder."
+      : page === 5
+        ? "Then select your activity folder."
+        : "Then select the folders that hold saved tasks and recorded activity.";
+  return (
+    heading(screens[page][0], hint[page]) +
+    panel(
+      "Open a project",
+      btn("Choose project", "project", "btn main"),
+      row("Choose a Git folder", folder) +
         row(
-          "Choose a Git folder",
-          "Then select the folders that hold saved tasks and recorded activity.",
-        ) +
-          row(
-            "Your choices stay in this window",
-            "Closing the project clears the view. Opening a folder won’t turn on recording.",
-          ),
-      )
-    );
+          "Your choices stay in this window",
+          "Closing the project clears the view. Opening a folder won’t turn on recording.",
+        ),
+    )
+  );
+}
+function overview({ catalog, permissions, clientActivity }) {
   const approved = permissions.value?.filter((c) => c.approved > 0);
   const observed = clientActivity.value
     ?.filter((c) => c.latest !== null)
