@@ -1,6 +1,8 @@
 ---
 topics: [lessons, architecture]
 plans: [2026-12-21-verify-lesson-recall-across-desktop-turns-9060fe2438.md]
+issue: 'https://github.com/jfusco/project-memory/issues/204'
+issues: ['https://github.com/jfusco/project-memory/issues/204']
 ---
 
 # Verify each Desktop turn before forwarding a tool call
