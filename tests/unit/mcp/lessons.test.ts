@@ -1,9 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { lessonMessage } from "../../../server/mcp/lessons.ts";
+import { learningTools, lessonMessage } from "../../../server/mcp/lessons.ts";
 import { signal } from "../lessons/proof.ts";
 import { example } from "../lessons/fixture.ts";
+
+test("report and recall publish the same classification guidance", () => {
+  function labels(name: string) {
+    const tool = learningTools.find((entry) => entry.name === name);
+    assert.ok(tool);
+    const { operation, symptom } = tool.inputSchema.properties;
+    return { operation, symptom };
+  }
+  const fields = labels("recall_lessons");
+  assert.deepEqual(fields, labels("report_lesson"));
+  assert.match(fields.operation.description ?? "", /test discovery.*query/);
+  assert.match(
+    fields.symptom.description ?? "",
+    /missing items.*incomplete-result.*unexpected-value/i,
+  );
+});
 
 test("supplemental instructions preserve task selection, verification and reporting boundaries", () => {
   const text = readFileSync("wiki/topics/lesson-instructions.md", "utf8");

@@ -25,6 +25,8 @@ Use a fresh lowercase version 4 UUID for an attempt and reuse it on retries. Its
 
 The [validator](../../server/lessons/validate.ts) accepts decoded JSON objects. A transport must independently bound bytes before decoding. An invalid observation produces no report. Validate the service response separately. The only receipt fields are version 1 and one status from `candidate`, `duplicate` or `skipped`. Invalid output falls back to skipped. Never return input text, validator diagnostics, task identifiers or evidence in a receipt. The validation functions make no writes.
 
+The report and recall tools share [field descriptions](../../server/lessons/contract.ts). Use the workflow that failed for `operation`. A test inventory that omits suites is `test` with `incomplete-result`, even when you use a search to diagnose it. A search that drops records is `query` with the same symptom. Use `unexpected-value` for a wrong value when the items are present and distinct.
+
 ## Private candidates
 
 A trusted operator must separately opt a repository into learning. A client grant alone leaves it off. Only opting in upgrades a supported v1, v3 or v4 store to v5. Earlier builds reject that layout, even after withdrawal. Keep a compatible reader available. Disabling the project or withdrawing learning clears the candidates and ends the consent period. Enabling again starts a new period. Ordinary saved handoffs keep their existing retention rules.
@@ -58,6 +60,8 @@ Only the trusted host can set `recheckOnRecall: true` on a reviewed rule. By def
 The comparison applies to one request. It never writes a new proof, clears a dispute, changes retention or extends a sharing approval. A failed replay withholds the hint on this request while leaving the earlier proof intact. The agent still needs to check the working changes and actual inputs. There is no record here of whether it used the advice.
 
 ## What happened after a lookup?
+
+A call to `recall_lessons` shows that an agent tried a lookup. In a completed eligible observation, `consulted` counts a valid lookup for the measured operation and symptom. A different pair can leave that counter at zero. `matched` also requires the verified hint as the sole result. Neither counter establishes that the agent applied the hint.
 
 The optional [host evaluation](../../server/lessons/evaluation/attempt.ts) separates four questions. Did the agent ask about the problem? Did Project Memory return the matching local hint? Did the host observe the recommended method? Did the submitted answer pass an independent check? Other references remain available. An agent might already know the method or learn it elsewhere.
 
