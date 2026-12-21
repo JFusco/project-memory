@@ -11,6 +11,7 @@ import { access } from "../store/access.ts";
 import { operate } from "../sessions/operate.ts";
 import { automatic } from "../sessions/automatic.ts";
 import { interactive } from "./interactive.ts";
+import { automated } from "./automation.ts";
 
 export const clients: Record<string, Record<string, string>> = {
   codex,
@@ -34,40 +35,8 @@ export function hook(
     process.env.CURSOR_LAYOUT === "glass"
   )
     agent = "grok-build";
-  const { hook_event_name: event, source } = data;
-  if (
-    !Object.hasOwn(clients, agent) ||
-    data.agent_id ||
-    data.worker_id ||
-    data.is_automated ||
-    data.is_reviewer ||
-    (data.mode !== undefined && data.mode !== "interactive") ||
-    (source !== undefined &&
-      (typeof source !== "string" ||
-        !["interactive", "startup", "resume"].includes(source))) ||
-    data.subagent_id ||
-    data.agent_type ||
-    data.parent_session_id ||
-    data.is_subagent ||
-    data.non_interactive ||
-    data.automation ||
-    data.is_background ||
-    data.is_background_agent ||
-    data.automation_id ||
-    data.is_headless ||
-    data.is_automation ||
-    data.is_non_interactive ||
-    data.is_interactive === false ||
-    data.interactive === false ||
-    data.parent_id ||
-    data.subagent_type ||
-    data.reviewer_id ||
-    (data.session_source !== undefined &&
-      !["cli", "vscode", "interactive", "desktop"].includes(
-        String(data.session_source),
-      ))
-  )
-    return;
+  const { hook_event_name: event } = data;
+  if (!Object.hasOwn(clients, agent) || automated(data)) return;
   if (typeof event !== "string" || !Object.hasOwn(clients[agent], event))
     return;
   const repo = identity(cwd);
