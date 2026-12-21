@@ -1,9 +1,11 @@
 extension Smoke {
-  private static let samples = [("claude", "Claude Code"), ("codex", "Codex CLI")]
+  private static let samples = [
+    ("claude", "Claude Code"), ("codex", "Codex CLI"), ("grok", "Grok CLI"),
+  ]
   private static let clientRows =
     samples + [
       ("codex-desktop", "Codex Desktop"),
-      ("cursor", "Cursor"), ("grok", "Grok CLI"), ("grok-build", "Grok Build"),
+      ("cursor", "Cursor"), ("grok-build", "Grok Build"),
       ("lm-studio", "LM Studio"), ("gemini", "Gemini for Mac"),
     ]
 
@@ -43,6 +45,8 @@ extension Smoke {
     try await clientEscape()
     try await verify("$('client-search').value === 'LM Studio'")
     try await verify("document.activeElement.dataset.action === 'client-codex'")
+    try await searchClients("Grok", matches: ["grok", "grok-build"])
+    try await searchClients("Grok CLI", matches: ["grok"])
     try await searchClients("no matching app", matches: [])
     try await searchClients("Gemini", matches: ["gemini"])
     try await cancelPicker("#picker")
@@ -63,8 +67,8 @@ extension Smoke {
     try await screen("Connections")
   }
 
-  private static func selectableCommand(_ id: String) async throws {
-    try await expect(id == "claude" ? "/mcp" : "Codex CLI found the sample tool and disconnected.")
+  private static func selectableCommand(_ id: String, _ name: String) async throws {
+    try await expect(id == "claude" ? "/mcp" : "\(name) found the sample tool and disconnected.")
     let command = "'/Applications/Project Memory.app/Contents/Resources/check-\(id).command'"
     try await verify("getComputedStyle($('client-command')).webkitUserSelect !== 'none'")
     try await js("$('client-command').focus()")
@@ -94,9 +98,9 @@ extension Smoke {
     for (id, name) in clientRows {
       try await press("client-" + id)
       try await screen(name, selected: "Connections")
-      if id == "claude" || id == "codex" {
-        try await capture(id == "claude" ? "claude-code" : "codex-cli")
-        try await selectableCommand(id)
+      if samples.contains(where: { $0.0 == id }) {
+        try await capture(id == "claude" ? "claude-code" : id + "-cli")
+        try await selectableCommand(id, name)
       } else {
         try await verify("!$('client-command')")
       }
@@ -107,14 +111,15 @@ extension Smoke {
     try await click("#picker")
     try await cancelPicker("#projects [data-action=project]")
     try await verify("$('client-search').value === 'ollama'")
+    try await searchClients("Test a connection", matches: samples.map { $0.0 })
     for (id, name) in samples {
       try await press("client-" + id)
       try await click("#picker")
       try await cancelPicker("#projects [data-action=project]")
       try await screen(name, selected: "Connections")
-      try await selectableCommand(id)
+      try await selectableCommand(id, name)
       try await press("client-back")
-      try await verify("$('client-search').value === 'ollama'")
+      try await verify("$('client-search').value === 'Test a connection'")
       try await verify("document.activeElement.dataset.action === 'client-\(id)'")
     }
     try await press("client-done")
@@ -135,8 +140,8 @@ extension Smoke {
       if id == "claude" { try await capture("client-picker-light") }
       try await press("client-" + id)
       try await screen(name, selected: "Connections")
-      try await capture(id == "claude" ? "claude-code-light" : "codex-cli-light")
-      try await selectableCommand(id)
+      try await capture(id == "claude" ? "claude-code-light" : id + "-cli-light")
+      try await selectableCommand(id, name)
       try await press("client-done")
       try await screen("Connections")
       try await verify("document.activeElement.dataset.action === 'add-client'")

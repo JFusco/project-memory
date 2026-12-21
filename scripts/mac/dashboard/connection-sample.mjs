@@ -1,7 +1,35 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, lstatSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { userInfo } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
+
+export function stamp(path) {
+  const s = lstatSync(path, { bigint: true });
+  if (!s.isFile() || s.nlink !== 1n || s.uid !== BigInt(process.getuid()))
+    throw Error();
+  return [s.dev, s.ino, s.ctimeNs].join("/");
+}
+
+// Limit a signed Terminal client to an offline check outside the account home.
+export function offline(native) {
+  const profile = `(version 1)
+    (allow default)
+    (deny network*)
+    (deny file-read* file-write* (subpath (param "PRIVATE_HOME")))
+    (allow file-read* (literal (param "CLIENT_BINARY")))
+    (deny mach-lookup (global-name "com.apple.securityd"))`;
+  return [
+    "/usr/bin/sandbox-exec",
+    "-D",
+    "PRIVATE_HOME=" + userInfo().homedir,
+    "-D",
+    "CLIENT_BINARY=" + native,
+    "-p",
+    profile,
+    native,
+  ];
+}
 
 function restrictedServer(run, cli, home) {
   const flag = "--disable-warning=ExperimentalWarning";

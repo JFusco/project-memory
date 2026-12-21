@@ -16,14 +16,6 @@ const availability = new Map([
     ],
   ],
   [
-    "grok",
-    [
-      "Use Grok in Terminal",
-      "Grok CLI and Grok Build run in different places. Choose Grok Build for the Agents Window.",
-      "A connection test for Grok CLI isn’t available here yet.",
-    ],
-  ],
-  [
     "grok-build",
     [
       "Local window",
@@ -57,16 +49,24 @@ function terminalCommand(file) {
     "<small>Click or tab to the command to select it. Press ⌘C, paste it in Terminal and press Return.</small></div>"
   );
 }
-function codexCheck() {
+function terminalCheck(id) {
+  const grok = id === "grok";
+  const requirement = grok
+    ? "Grok CLI 2.0.25 at ~/.grok/bin/grok. For the Agents Window, choose Grok Build."
+    : "Codex CLI 0.177.3 installed with npm.";
   return (
     panel(
       "Try a temporary connection",
       "",
-      "<p>You’ll need Git, Project Memory in Applications and Codex CLI 0.177.3 installed with npm. No sign-in or chat is needed.</p>" +
-        terminalCommand("check-codex.command") +
+      "<p>You’ll need Git, Project Memory in Applications and " +
+        requirement +
+        " No sign-in or chat is needed.</p>" +
+        terminalCommand("check-" + id + ".command") +
         row(
           "2. Check the result",
-          "The test checks for one tool named baseline in an empty project. It disconnects automatically. Look for “Codex CLI found the sample tool and disconnected.”",
+          "The test checks for one tool named baseline in an empty project. It disconnects automatically. Look for “" +
+            appNames.get(id) +
+            " found the sample tool and disconnected.”",
         ) +
         row(
           "Stop early",
@@ -74,7 +74,9 @@ function codexCheck() {
         ),
     ) +
     note(
-      "Codex CLI is the app. Ollama and LM Studio can run models for it. This test uses neither and leaves recording and autosave off.",
+      grok
+        ? "Recording stays off because events can come from background work or another app. Autosave stays off because the test has no access to your tasks."
+        : "Codex CLI is the app. Ollama and LM Studio can run models for it. This test uses neither and leaves recording and autosave off.",
     )
   );
 }
@@ -100,10 +102,11 @@ function claudeCheck() {
   );
 }
 function clientDetails(id) {
+  const terminal = id === "codex" || id === "grok";
   const intro = title(
     "Add client",
     appNames.get(id),
-    id === "codex"
+    terminal
       ? "This test uses no model and won’t open your projects."
       : "No access granted here · Model service unknown",
     '<div class="app-actions">' +
@@ -112,7 +115,7 @@ function clientDetails(id) {
       "</div>",
   );
   if (id === "claude") return intro + claudeCheck();
-  if (id === "codex") return intro + codexCheck();
+  if (terminal) return intro + terminalCheck(id);
   const [name, body, next] = availability.get(id);
   return (
     intro +

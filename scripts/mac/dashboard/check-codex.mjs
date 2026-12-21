@@ -1,8 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { lstatSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
-import { userInfo } from "node:os";
+import { realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { sample } from "./connection-sample.mjs";
+import { offline, sample, stamp } from "./connection-sample.mjs";
 import { discover } from "./codex-discovery.mjs";
 
 function settings(server) {
@@ -26,13 +25,6 @@ function settings(server) {
         " }",
     );
   return base.join("\n") + "\n";
-}
-
-function stamp(path) {
-  const s = lstatSync(path, { bigint: true });
-  if (!s.isFile() || s.nlink !== 1n || s.uid !== BigInt(process.getuid()))
-    throw Error();
-  return [s.dev, s.ino, s.ctimeNs].join("/");
 }
 
 async function check(command, context) {
@@ -89,26 +81,6 @@ export function checkCodex(command, cli, parent, finished) {
   return sample(cli, parent, (context) => check(command, context), finished, {
     removedConfig: "config.toml",
   });
-}
-
-// No network, Keychain, or access to the account's files except the signed CLI.
-function offline(native) {
-  const profile = `(version 1)
-    (allow default)
-    (deny network*)
-    (deny file-read* file-write* (subpath (param "PRIVATE_HOME")))
-    (allow file-read* (literal (param "CODEX_CLI")))
-    (deny mach-lookup (global-name "com.apple.securityd"))`;
-  return [
-    "/usr/bin/sandbox-exec",
-    "-D",
-    "PRIVATE_HOME=" + userInfo().homedir,
-    "-D",
-    "CODEX_CLI=" + native,
-    "-p",
-    profile,
-    native,
-  ];
 }
 
 if (import.meta.main) {

@@ -48,6 +48,14 @@ Look for **Codex CLI found the sample tool and disconnected.** The test asks the
 
 **Recording stays off.** A [prompt hook](https://developers.openai.com/codex/hooks/) can identify a turn without proving who submitted the request. The same hook can be registered in more than one place. The [existing check](../../server/agents/codex/correlation.ts) keeps even a matching turn unauthorized. The sample installs no hooks. **Autosave stays off** because this test has no private chat, selected task or permission to save. Codex Desktop keeps its separate reviewed workflow.
 
+### Grok CLI
+
+Use Git and the native Grok Terminal app on an Apple silicon Mac. The tested build is 2.0.25. Open **Connections → Add client → Grok CLI** and copy the [command](../../scripts/mac/dashboard/check-grok.command) into Terminal. It uses an empty project and temporary settings. No sign-in, trust change or work prompt is needed.
+
+Look for **Grok CLI found the sample tool and disconnected.** An enabled entry can point to a broken server. The [test](../../scripts/mac/dashboard/check-grok.mjs) checks for a working connection and only the `baseline` tool, then checks removal. Press Control-C to cancel. If Terminal reports a retained sample, inspect only the printed folder.
+
+This checks Terminal. Use the [Agents Window](https://docs.grok.com/build/agents-window/mcp) separately for Grok Build. **Recording stays off.** [Grok Terminal hooks](https://docs.grok.com/build/features/hooks) can also come from Claude Code or the desktop app. The test cannot prove a person submitted a prompt in this Terminal or distinguish repeated delivery. **Autosave stays off.** The connection has no private chat or permission to save a task.
+
 ### Models and other apps
 
 [Ollama](https://docs.ollama.com/quickstart) can provide a model to Claude Code or Codex CLI. Check which model and service receive the request, including whether the model runs in the cloud. [LM Studio chat](https://lmstudio.ai/docs/app/mcp) supports local tools, separately from using LM Studio as a model service for Codex CLI. No LM Studio chat integration has been verified here. [Google's custom app instructions](https://support.google.com/gemini/answer/17209137?hl=en) describe a server URL for web and mobile. No local connection to Gemini for Mac has been verified. The app starts no network listener.

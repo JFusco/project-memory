@@ -89,9 +89,9 @@ The [installer](../../scripts/mac/install-dashboard.sh) checks the manifest and 
 
 ### Check an app
 
-[Connections → Add client](client-setup.md#test-a-client-without-a-project) works without choosing a project. The [app list](../../scripts/mac/dashboard/Web/add-client.js) keeps compatibility information separate from the six recipients. WebKit displays instructions only. The operator runs the [Claude Code](../../scripts/mac/dashboard/check-claude.command) or [Codex CLI](../../scripts/mac/dashboard/check-codex.command) check in Terminal.
+[Connections → Add client](client-setup.md#test-a-client-without-a-project) works without choosing a project. The [app list](../../scripts/mac/dashboard/Web/add-client.js) keeps compatibility information separate from the six recipients. WebKit displays instructions only. The operator runs the [Claude Code](../../scripts/mac/dashboard/check-claude.command), [Codex CLI](../../scripts/mac/dashboard/check-codex.command) or [Grok CLI](../../scripts/mac/dashboard/check-grok.command) check in Terminal.
 
-Both checks use the same [temporary checkout, restricted tool list and cleanup](../../scripts/mac/dashboard/connection-sample.mjs). [Claude Code](../../scripts/mac/dashboard/check-claude.mjs) opens an interactive tool list. [Codex CLI](../../scripts/mac/dashboard/check-codex.mjs) uses [local discovery](../../scripts/mac/dashboard/codex-discovery.mjs) without a chat, then checks again after removing its temporary configuration. Neither test grants access to a task or changes recording.
+The three checks use the same [temporary checkout, restricted tool list and cleanup](../../scripts/mac/dashboard/connection-sample.mjs). [Claude Code](../../scripts/mac/dashboard/check-claude.mjs) opens an interactive tool list. [Codex CLI](../../scripts/mac/dashboard/check-codex.mjs) uses [local discovery](../../scripts/mac/dashboard/codex-discovery.mjs) without a chat, then checks again after removing its temporary configuration. [Grok CLI](../../scripts/mac/dashboard/check-grok.mjs) checks the connection and tool list in a separate temporary home. This cannot verify the Agents Window. None of the tests grant access to a task or change recording.
 
 ### Inspect activity
 

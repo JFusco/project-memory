@@ -18,7 +18,7 @@ const clientOptions = new Map([
   ],
   ["codex-desktop", ["Mac app · Reviewed saves", "ChatGPT OpenAI"]],
   ["cursor", ["Code editor", "IDE"]],
-  ["grok", ["Terminal", "xAI"]],
+  ["grok", ["Terminal · Test a connection", "xAI"]],
   ["grok-build", ["Agents Window on this Mac", "xAI"]],
   ["lm-studio", ["Local models · Compatibility only", "local open source"]],
   ["gemini", ["Google · No local connection", "Google"]],

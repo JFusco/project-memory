@@ -45,7 +45,7 @@ for dep in ajv fast-uri fast-deep-equal require-from-string json-schema-traverse
 done
 mac=scripts/mac
 cp "$mac/dashboard/Info.plist" "$bundle/"
-for client in claude codex; do
+for client in claude codex grok; do
     install -m 755 "$mac/dashboard/check-$client.command" "$resources/check-$client.command"
     install -m 644 "$mac/dashboard/check-$client.mjs" "$resources/check-$client.mjs"
 done
