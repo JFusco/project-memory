@@ -12,12 +12,14 @@ const source = [
   "activity",
   "timeline",
   "filters",
+  "loading",
   "navigation",
 ]
   .map((name) => readFileSync(web + name + ".js", "utf8"))
   .join("\n");
 
-test("before choosing a project, each destination is usable and no data is read", async () => {
+test("before choosing a project, each destination is usable and no data is read", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const calls: string[] = [];
   let pick = false,
     selected = false;
@@ -37,7 +39,7 @@ test("before choosing a project, each destination is usable and no data is read"
       dataset:{action:String(i)}, classList:{toggle(_name,selected){this.on=selected;}},
       setAttribute(name,value){this[name]=value;}, removeAttribute(name){delete this[name];}
     }));
-    const node=()=>({parentElement:{}, setAttribute(){},replaceChildren(){this.innerHTML="";},
+    const node=()=>({parentElement:{}, setAttribute(){},removeAttribute(){},replaceChildren(){this.innerHTML="";},
       querySelectorAll:()=>buttons,querySelector:()=>null});
     const nodes={};
     const document={getElementById:(id)=>nodes[id]??=node(),querySelector:node,addEventListener(){}};
@@ -47,7 +49,7 @@ test("before choosing a project, each destination is usable and no data is read"
     ;({visit,buttons,filter:()=>activity,content:()=>screenRoot.innerHTML,
       picker:()=>$("picker").innerHTML})
     `,
-    { postMessage },
+    { postMessage, setTimeout, clearTimeout },
   );
   async function checkDestinations() {
     for (const [id, title] of [

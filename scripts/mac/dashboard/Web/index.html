@@ -42,6 +42,23 @@
         </div>
         <div class="scroll" tabindex="-1">
           <div id="screen" role="main" class="body"></div>
+          <div id="loading" hidden aria-hidden="true">
+            <svg width="56" height="56" viewBox="0 0 56 56" focusable="false">
+              <g fill="currentColor">
+                <path d="M28 5 7 17l21 12 21-12Z" opacity=".42" />
+                <path d="M7 17v22l21 12V29Z" opacity=".24" />
+                <path d="M49 17v22L28 51V29Z" opacity=".12" />
+              </g>
+              <path
+                d="M28 5 7 17v22l21 12 21-12V17ZM7 17l21 12 21-12M28 29v22M17.5 11l21 12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span id="loading-label"></span>
+          </div>
         </div>
       </div>
     </div>
@@ -182,6 +199,7 @@
     <script src="activity.js"></script>
     <script src="timeline.js"></script>
     <script src="filters.js"></script>
+    <script src="loading.js"></script>
     <script src="navigation.js"></script>
     <script src="pip.js"></script>
   </body>

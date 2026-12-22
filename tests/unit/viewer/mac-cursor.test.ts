@@ -6,9 +6,19 @@ import { runInNewContext } from "node:vm";
 
 const web = "scripts/mac/dashboard/Web/";
 const page = ["components", "pages", "clients", "installation"];
-const source = [...page, "client-details", "add-client", "navigation"]
+const source = [
+  ...page,
+  "client-details",
+  "add-client",
+  "loading",
+  "navigation",
+]
   .map((name) => readFileSync(web + name + ".js", "utf8"))
   .join("\n");
+
+test.beforeEach((t) => {
+  if ("mock" in t) t.mock.timers.enable({ apis: ["setTimeout"] });
+});
 
 async function card(id: string) {
   const calls: Record<string, unknown>[] = [];
@@ -26,7 +36,7 @@ async function card(id: string) {
   };
   const ui = runInNewContext(
     `
-    const node = () => ({focus(){},setAttribute(){},querySelectorAll:()=>[]});
+    const node = () => ({focus(){},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},querySelectorAll:()=>[]});
     const screen = {
       ...node(), parentElement: {},
       set innerHTML(html) {
@@ -57,12 +67,13 @@ async function card(id: string) {
       open(){ clientAction("add-client"); clientAction("client-" + id); },
       back(){ screen.firstElementChild.buttons["client-back"].onclick({stopPropagation(){}}); },
       result:()=>($("cursor-result") || $("grok-build-result") || $("codex-desktop-result"))?.textContent,
+      idle:()=>$("loading").hidden && !("aria-busy" in screen) && $("privacy").textContent === "Read only",
       busy:()=>screen.firstElementChild.buttons[id+"-check"]?.ariaDisabled === "true",
       html:()=>screen.firstElementChild.html,
       invalidate(){ generation++; }
     })
   `,
-    { postMessage, id },
+    { postMessage, id, setTimeout, clearTimeout },
   );
   await ui.visit("view", 2);
   ui.open();
@@ -79,7 +90,7 @@ for (const [id, action, name] of checks) {
   const app = id === "codex-desktop" ? "ChatGPT" : "Cursor";
   const found = name + " found";
   const missing = app + " wasn’t found in Applications";
-  test(id + " checks installation only on explicit request", async () => {
+  test(id + " checks installation only on explicit request", async (t) => {
     const { ui, calls, pending } = await card(id);
     assert.deepEqual(calls, [{ action: "view" }, { action: "view" }]);
     const html = ui.html();
@@ -90,6 +101,8 @@ for (const [id, action, name] of checks) {
     assert.doesNotMatch(html, /found|href|client-command|Connected|\.command/);
     ui.check();
     ui.check();
+    t.mock.timers.tick(500);
+    assert.equal(ui.idle(), true);
     assert.equal(ui.busy(), true);
     assert.equal(ui.result(), "Checking installation…");
     assert.deepEqual(calls.slice(2), [{ action, generation: 2 }]);
