@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-22-bind-memory-tools-to-verified-codex-turns-0a2642045b.md]
-issue: 'https://github.com/JFusco/project-memory/issues/309'
+issue: 'https://github.com/jfusco/project-memory/issues/309'
+issues: ['https://github.com/jfusco/project-memory/issues/309']
 ---
 
 # Bind memory tools to supervised Codex turns
