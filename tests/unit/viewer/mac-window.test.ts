@@ -205,6 +205,7 @@ const postMessage = input => { calls.push(input); return replies[input.action]; 
 const window = { webkit: { messageHandlers: { dashboard: { postMessage } } } };
 ${readFileSync(web + "filters.js", "utf8")}
 ${readFileSync(web + "loading.js", "utf8")}
+${readFileSync(web + "lessons.js", "utf8")}
 ${readFileSync(web + "navigation.js", "utf8")}
 (async () => { ${scenario} })()
 `,
@@ -217,6 +218,40 @@ ${readFileSync(web + "navigation.js", "utf8")}
     },
   );
 }
+test("lesson reads require the saved source and drop replies across folder changes and close", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  await visit("view",6);
+  assert.match(screenRoot.innerHTML,/Choose a saved tasks folder/);
+  assert.ok(!calls.some(c=>c.action==="lessons"));
+  session.labels.saved="Approved";
+  const delayedRead=hold("lessons");
+  const first=visit("view",6);
+  await settle();
+  delayed("Loading lessons…");
+  assert.deepEqual(calls.at(-1),{action:"lessons",generation:1});
+  replies.saved={generation:2,labels:{project:"Calendar",saved:"Other"}};
+  replies.lessons={value:{learning:true,items:[],withheld:0}};
+  await visit("saved");
+  assert.match(screenRoot.innerHTML,/No retained reports/);
+  assert.match(screenRoot.innerHTML,/Other/);
+  delayedRead.resolve({state:"busy"});
+  await first;
+  assert.doesNotMatch(screenRoot.innerHTML,/Approved|busy|Collected/);
+  const second=hold("lessons");
+  const pending=visit("view",6);
+  await settle();
+  replies.close={labels:{},generation:3};
+  await visit("close",0);
+  second.resolve({state:"unsupported"});
+  await pending;
+  assert.match(screenRoot.innerHTML,/Choose project/);
+  assert.doesNotMatch(screenRoot.innerHTML,/Calendar|Other|Lesson status unknown/);
+  `,
+  );
+});
 test("startup and its data reads share one deadline while quick changes stay silent", async (t) => {
   await interact(
     t,

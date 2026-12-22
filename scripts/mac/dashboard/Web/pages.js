@@ -88,9 +88,10 @@ function welcome(page) {
     2: "Try a connection without sharing a project.",
     4: "Check saved access and recorded activity for each client.",
     5: "Browse recorded work by task, client or date.",
+    6: "See reported fixes and their independent checks for one checkout.",
   };
   const folder =
-    page === 1
+    page === 1 || page === 6
       ? "Then select your saved tasks folder."
       : page === 5
         ? "Then select your activity folder."

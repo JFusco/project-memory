@@ -9,6 +9,7 @@ import WebKit
   static let args = CommandLine.arguments
   static let root = URL(fileURLWithPath: args[2])
   static var cancelNextChoice = false
+  static var useLessons = false
   static var projectFixture = "Calendar"
   static func main() {
     let app = NSApplication.shared
@@ -21,6 +22,9 @@ import WebKit
       if cancelNextChoice {
         cancelNextChoice = false
         return nil
+      }
+      if useLessons && (key == "project" || key == "saved") {
+        return URL(fileURLWithPath: args[key == "project" ? 4 : 5])
       }
       return root.appendingPathComponent(
         ["project": projectFixture, "saved": "Saved", "activity": "Activity"][key]!)
@@ -110,6 +114,8 @@ import WebKit
     try await press("3")
     try await press("activity")
     try await capture("setup")
+    try await press("6")
+    try await expect("Lesson status unknown")
     try await press("0")
     try await expect("11 events")
     try await expect("2 clients")
@@ -173,6 +179,7 @@ import WebKit
     try await pipOptions()
     try await click("#close")
     try await screen("Overview")
+    try await lessonScreen()
   }
   static func focusEvents(_ client: String, count: Int) async throws {
     try await verify(

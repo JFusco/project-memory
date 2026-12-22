@@ -1,0 +1,94 @@
+.lesson-source,
+.lesson-filters,
+.lesson-card .row,
+.lesson-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.lesson-source,
+.lesson-meta,
+.lesson-filters label {
+  color: var(--soft);
+  font-size: 13px;
+}
+.lesson-source {
+  margin: 18px 0;
+  gap: 8px;
+}
+.lesson-source span:last-child {
+  margin-left: auto;
+}
+.lesson-source .ico {
+  color: var(--mint);
+}
+.lesson-filters label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.lesson-filters select {
+  background: #102639;
+  border: 1px solid #3d596c;
+  color: #eaf4fb;
+  font: inherit;
+  border-radius: 8px;
+  height: 35px;
+  padding: 0 28px 0 10px;
+  max-width: 100%;
+}
+.light .lesson-filters select {
+  background: white;
+  border-color: #819ba6;
+  color: #193449;
+}
+.lesson-filters select:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+.lesson-card .row {
+  justify-content: space-between;
+}
+.lesson-card dl {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 12px;
+  margin: 19px 0;
+}
+.lesson-card dt {
+  color: var(--soft);
+  font-weight: 550;
+}
+.lesson-card dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.lesson-card + .lesson-card,
+.lesson-limits,
+.lesson-withheld {
+  margin-top: 15px;
+}
+.lesson-meta {
+  gap: 6px 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+.lesson-count {
+  margin: 14px 0 9px;
+}
+#screen .lesson-withheld {
+  color: var(--warm);
+}
+.lesson-limits {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .lesson-card dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .lesson-card dd + dt {
+    margin-top: 8px;
+  }
+}

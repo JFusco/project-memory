@@ -47,6 +47,7 @@ struct Reply {
   }
 
   static func valid(_ value: Any, _ action: String) -> Bool {
+    if action == "lessons" { return Lessons.valid(value) }
     if action == "handoff" {
       guard let task = value as? Object else { return false }
       return flag(task["untrusted"]) == true && integer(task["savedAt"]) != nil

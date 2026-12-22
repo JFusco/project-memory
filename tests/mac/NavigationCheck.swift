@@ -1,3 +1,5 @@
+import AppKit
+
 extension Smoke {
   static func verify(_ expression: String) async throws {
     guard try await js(expression) == "true" else {
@@ -41,7 +43,7 @@ extension Smoke {
     try await ready()
     for (action, name) in [
       ("1", "Saved tasks"), ("2", "Connections"), ("4", "Client health"),
-      ("3", "Setup"), ("0", "Overview"), ("5", "Activity"),
+      ("3", "Setup"), ("0", "Overview"), ("6", "Lessons"), ("5", "Activity"),
     ] {
       try await click("#side [data-action='\(action)']")
       try await screen(name)
@@ -59,7 +61,38 @@ extension Smoke {
     try await click("#screen [data-action=project]")
     try await screen("Setup")
     try await expect("Calendar")
-    print("All six screens, refresh and picker cancellation verified before opening a project")
+    print("All seven screens, refresh and picker cancellation verified before opening a project")
+  }
+
+  static func lessonScreen() async throws {
+    useLessons = true
+    try await click("#picker")
+    try await press("saved")
+    try await press("6")
+    try await screen("Lessons")
+    try await expect("Checked the first page only")
+    try await expect("Read every page")
+    try await expect("Reconciled both batches")
+    try await expect("Independently verified")
+    try await expect("Approval records currently retained · 0")
+    try await expect("Codex (Desktop or CLI)")
+    try await verify("document.activeElement === document.querySelector('h1')")
+    try await verify("!document.querySelector('#screen [data-action^=task]')")
+    host.window.setContentSize(NSSize(width: 1190, height: 780))
+    if try await js("document.body.classList.contains('light')") == "true" { try await press("theme") }
+    try await capture("lessons-dark")
+    try await press("theme")
+    try await capture("lessons-light")
+    try await js("$('lesson-evidence').focus(),$('lesson-evidence').value='reported',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
+    try await expect("No matching reports")
+    try await verify("document.activeElement === $('lesson-evidence')")
+    try await press("refresh")
+    try await expect("Read every page")
+    try await js("window.invalidLesson=true,post('lessons',{generation,source:'bad'}).then(()=>window.invalidLesson=false,()=>window.invalidLesson='rejected')")
+    try await pause()
+    try await verify("window.invalidLesson==='rejected'")
+    try await click("#close")
+    try await verify("!document.body.innerText.includes('Reconciled both batches')")
   }
 
   static func projectLinks() async throws {

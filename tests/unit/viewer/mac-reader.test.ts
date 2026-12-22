@@ -60,6 +60,37 @@ esac
   precondition(!Selection.accepts(local:true,cloud:true))
   precondition(!Selection.accepts(local:false,cloud:nil))
   precondition(!Selection.accepts(local:nil,cloud:nil))
+  let report:Object=["operation":"test","symptom":"invalid-format","agent":"codex",
+    "failed":"Read <span>","resolution":"Read text","reportedCheck":"Checked both",
+    "evidence":"verified","created":10,"checked":20,"sameRevision":true,"approvals":1]
+  func lessons(_ row:Object, learning:Bool=true, withheld:Int=0) -> Bool {
+    Reply.valid(["items":[row],"learning":learning,"withheld":withheld] as Object,"lessons")
+  }
+  precondition(lessons(report,withheld:199))
+  precondition(!lessons(report,learning:false) && !lessons(report,withheld:200))
+  let invalid: [(String,Any)] = [("task","extra"),("checked",9),("checked",NSNull()),
+    ("sameRevision",1),("evidence","disputed"),("agent","unsupported"),("symptom","other"),
+    ("operation","other"),("approvals",true),("approvals",21),("reportedCheck",["text"]),
+    ("failed",String(repeating:"x",count:241)),("resolution","file/path")]
+  for (key,value) in invalid {
+    var row=report
+    row[key]=value
+    precondition(!lessons(row))
+  }
+  var uncertain=report
+  uncertain["sameRevision"]=NSNull()
+  uncertain["checked"]=NSNull()
+  uncertain["approvals"]=0
+  for state in ["reported","unavailable","disputed"] {
+    uncertain["evidence"]=state
+    precondition(lessons(uncertain))
+  }
+  uncertain["agent"]="codex-desktop"
+  uncertain["evidence"]="unavailable"
+  uncertain["approvals"]=20
+  precondition(lessons(uncertain))
+  uncertain["approvals"]=21
+  precondition(!lessons(uncertain))
   var a=Activity()
   a.remember(["items":[["id":"r1"]]],request:[
     "filter":["tree":"t"],"kind":"checkpoint","query":"focus","offset":25,"checkout":"/x"
@@ -107,7 +138,7 @@ esac
       [
         "swiftc",
         "-parse-as-library",
-        ...["Reader", "Selection", "Reply", "Activity"].map((name) =>
+        ...["Reader", "Selection", "Reply", "Activity", "Lessons"].map((name) =>
           join(dir, name + ".swift"),
         ),
         main,

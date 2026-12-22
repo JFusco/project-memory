@@ -1,3 +1,4 @@
+import { proofFixture } from "../unit/lessons/proof.ts";
 import { identity } from "../../server/projects/identity.ts";
 import { approve } from "../../server/baseline/approve.ts";
 import { fixture } from "../fixture.ts";
@@ -15,7 +16,7 @@ const [bundle, destination] = process.argv.slice(2);
 if (!bundle || !destination || process.platform !== "darwin")
   throw Error("Supply the Mac app path and a new screenshot folder.");
 const shots = realpathSync(mkdtempSync(resolve(destination) + "-"));
-let cleanup;
+let cleanup, closeLesson;
 const f = fixture(
   {
     after(fn) {
@@ -25,6 +26,13 @@ const f = fixture(
   false,
 );
 try {
+  const example = proofFixture({
+    after(fn) {
+      closeLesson = fn;
+    },
+  });
+  if (example.submit() !== "candidate" || example.verify() !== "verified")
+    throw Error("Synthetic lesson unavailable");
   const project = f.init("Calendar");
   writeFileSync(
     join(project.root, "README.md"),
@@ -177,6 +185,7 @@ try {
         "LocalAssets",
         "Reader",
         "Reply",
+        "Lessons",
         "Selection",
         "SignedInstallation",
         "Window",
@@ -194,11 +203,22 @@ try {
     ],
     { timeout: 360000 },
   );
-  execFileSync(probe, [realpathSync(join(bundle, "Contents")), f.root, shots], {
-    stdio: "inherit",
-    timeout: 360000,
-  });
+  execFileSync(
+    probe,
+    [
+      realpathSync(join(bundle, "Contents")),
+      f.root,
+      shots,
+      example.repo.root,
+      example.home,
+    ],
+    {
+      stdio: "inherit",
+      timeout: 360000,
+    },
+  );
   console.log("Synthetic window captures", shots);
 } finally {
+  closeLesson?.();
   cleanup();
 }

@@ -90,10 +90,10 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       guard owner != nil, token == generation else { throw Refusal.invalid }
       return ["state": ["verified", "missing"].contains(result) ? result : "unverified"]
     }
-    let key = ["permissions", "catalog", "handoff"].contains(action) ? "saved" : "activity"
+    let key = ["permissions", "catalog", "handoff", "lessons"].contains(action) ? "saved" : "activity"
     var request: Object = ["action": action]
     switch action {
-    case "catalog", "permissions", "clientActivity":
+    case "catalog", "permissions", "clientActivity", "lessons":
       guard input.count == 2 else { throw Refusal.invalid }
     case "handoff":
       guard input.count == 3, let i = integer(input["index"]),

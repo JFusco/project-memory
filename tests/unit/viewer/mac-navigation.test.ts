@@ -13,6 +13,7 @@ const source = [
   "timeline",
   "filters",
   "loading",
+  "lessons",
   "navigation",
 ]
   .map((name) => readFileSync(web + name + ".js", "utf8"))
@@ -35,7 +36,7 @@ test("before choosing a project, each destination is usable and no data is read"
   };
   const app = runInNewContext(
     `
-    const buttons = Array.from({length:6}, (_,i)=>({
+    const buttons = Array.from({length:7}, (_,i)=>({
       dataset:{action:String(i)}, classList:{toggle(_name,selected){this.on=selected;}},
       setAttribute(name,value){this[name]=value;}, removeAttribute(name){delete this[name];}
     }));
@@ -59,6 +60,7 @@ test("before choosing a project, each destination is usable and no data is read"
       "Setup",
       "Client health",
       "Activity",
+      "Lessons",
     ].entries()) {
       for (const action of ["view", "refresh", "project"]) {
         await app.visit(action, action === "view" ? id : undefined);

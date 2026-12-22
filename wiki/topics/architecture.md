@@ -79,6 +79,12 @@ The [window check](../../tests/mac/window.mjs) opens a test window and captures 
 
 Choose a project folder in **Setup**. For **Saved tasks**, choose the separate folder used for reviewed saves. For **Activity**, choose a folder, explicitly reuse the saved tasks folder or choose the default activity location. A count of recipients is saved permission for that client. The last recorded event can remain after access ends. Refresh after a save and choose the title again. If the project was replaced, choose it again. Opening the app never enrolls a project.
 
+### Inspect private lessons
+
+Open **Lessons** beside Activity after choosing the project and its saved tasks folder. The [native bridge](../../scripts/mac/dashboard/Native/Bridge.swift) and [reply validator](../../scripts/mac/dashboard/Native/Lessons.swift) restrict the [screen](../../scripts/mac/dashboard/Web/lessons.js) to the selected checkout and folder. Filter by operation or evidence without rereading a task. A folder without lesson support gives an unknown result. A folder with learning off can’t receive reports. A withheld count tells you how many reports couldn’t be shown safely.
+
+The problem, fix and reported check come from a private report. Independent verification is a separate result on the recorded commit. A different commit can still have a useful earlier comparison. An approval count includes only retained records and can include approvals that no longer apply. It excludes replaced and revoked decisions. Confirm the current wording and destination separately before sharing.
+
 ### Install Project Memory
 
 Quit any running copy. From the same clean commit, use the build folder and manifest you just tested.
@@ -87,7 +93,7 @@ Quit any running copy. From the same clean commit, use the build folder and mani
 scripts/mac/install-dashboard.sh "$out/build"
 ```
 
-In Finder, open **Applications → Project Memory**. In Alfred, search for **Project Memory** and check the path. If it is missing, check [Alfred’s search scope and indexing](https://www.alfredapp.com/help/troubleshooting/indexing/). Each launch starts with no project. All six screens are available immediately. Choose a project to open Setup. Cancel keeps the current screen. Close project clears your selections and returns to Overview. The app contains its own launcher in `Contents/MacOS`, Node in `Contents/Helpers` and the engine and web files in `Contents/Resources`. Install only a build you trust. The ad hoc signature checks integrity locally. The app runs without App Sandbox.
+In Finder, open **Applications → Project Memory**. In Alfred, search for **Project Memory** and check the path. If it is missing, check [Alfred’s search scope and indexing](https://www.alfredapp.com/help/troubleshooting/indexing/). Each launch starts with no project. All seven screens are available immediately. Choose a project to open Setup. Cancel keeps the current screen. Close project clears your selections and returns to Overview. The app contains its own launcher in `Contents/MacOS`, Node in `Contents/Helpers` and the engine and web files in `Contents/Resources`. Install only a build you trust. The ad hoc signature checks integrity locally. The app runs without App Sandbox.
 
 The [installer](../../scripts/mac/install-dashboard.sh) checks the manifest and signature. An update requires the previous signed copy to match the owner’s record in `~/Library/Application Support/local.projectmemory.dashboard/installation.json`. It stages the new copy inside Applications, then [exchanges the two copies](../../scripts/mac/DashboardExchange.swift) and verifies both before updating the record. If installation stops, keep the record and the printed staging folder. Check the paths, owner and signatures against the original manifests. If anything is unfamiliar, leave it in place. Resolve a running app or permission issue before retrying. To uninstall, quit and move only the verified installed app and matching record to the Trash. Keep all project data.
 
