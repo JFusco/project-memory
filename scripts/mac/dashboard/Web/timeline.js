@@ -14,18 +14,19 @@ function timeline(result, record) {
     )
     .join("");
   const tools =
-    '<div class="search"><input type="search" id="words" placeholder="Search events" aria-label="Search events" maxlength="120" value="' +
+    '<div class="search"><input type="search" id="words" placeholder="Search events" aria-label="Search events" aria-describedby="search-hint" maxlength="120" value="' +
     escapeText(query) +
     '"><select aria-label="Event type" id="kind">' +
     options +
     "</select>" +
     btn("Search", "find", "btn main") +
     btn("Clear", "clear") +
-    "</div>";
+    '</div><p id="search-hint" class="warnText" role="status"></p>';
+  const label = filter.agent ? scope + " / " + client(filter.agent) : scope;
   const scopeBar =
     '<div class="scope">' +
-    (scope
-      ? scope + " · " + link("Change", "pane-0")
+    (label
+      ? label + " · " + link("Change", "pane-0")
       : link("Filter by worktree, task or client", "pane-0")) +
     (filter.task ? link("Daily counts", "pane-2") : "") +
     "</div>";
@@ -109,7 +110,7 @@ function timeline(result, record) {
 }
 function daily(result) {
   const { filter, scope } = activity;
-  const label = filter.task ? scope : "All worktrees";
+  const label = filter.task ? scope + " · All clients" : "All worktrees";
   const header = filter.task
     ? btn("Whole project", "whole")
     : link("Choose a task", "pane-0");
