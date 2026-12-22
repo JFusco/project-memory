@@ -96,10 +96,11 @@ test("each supported Terminal app shows its own sample and exit path", () => {
   assert.match(ui.clientDetails("gemini"), /Local connection unavailable/);
 });
 
-test("cancelling project selection preserves client search and details", async () => {
+test("cancelling project selection preserves client search and details", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   await runInNewContext(
     `
-    const node = () => ({focus(){},setAttribute(){},querySelectorAll:()=>[]});
+    const node = () => ({focus(){},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},querySelectorAll:()=>[]});
     const screen = {
       ...node(), parentElement: {},
       set innerHTML(html) {
@@ -124,7 +125,18 @@ test("cancelling project selection preserves client search and details", async (
     };
     const window = {webkit:{messageHandlers:{dashboard:{postMessage}}}};
     ${source}
+    ${readFileSync(web + "loading.js", "utf8")}
     ${readFileSync(web + "navigation.js", "utf8")}
+    async function cancelPicker() {
+      const selecting = visit("project");
+      tick(500);
+      assert.equal($("loading").hidden, true);
+      assert.equal(screen["aria-busy"], undefined);
+      await selecting;
+      assert.equal($("privacy").textContent, "Read only");
+      assert.equal($("loading").hidden, true);
+      assert.equal(screen["aria-busy"], undefined);
+    }
     (async () => {
       for (const [id, name, filter] of [["claude", "Claude Code", "ollama"], ["codex", "Codex CLI", "ollama"], ["codex-desktop", "Codex Desktop", "ChatGPT"], ["grok", "Grok CLI", "xAI"], ["cursor", "Cursor", "IDE"], ["grok-build", "Grok Build", "Agents Window"]]) {
         for (const selected of [false,true]) {
@@ -134,14 +146,14 @@ test("cancelling project selection preserves client search and details", async (
           const previous = snapshot;
           showApps(filter);
           const list = screen.firstElementChild;
-          await visit("project");
+          await cancelPicker();
           assert.equal(screen.firstElementChild,list);
           assert.equal($("client-search").value,filter);
           assert.equal(list.actions["client-gemini"].hidden,true);
           assert.equal(list.actions["client-" + id].hidden,false);
           showClient(id);
           const detail = screen.firstElementChild;
-          await visit("project");
+          await cancelPicker();
           assert.equal(screen.firstElementChild,detail);
           assert.ok(detail.html.includes(name));
           assert.equal(snapshot,previous);
@@ -160,7 +172,12 @@ test("cancelling project selection preserves client search and details", async (
       }
     })()
     `,
-    { assert },
+    {
+      assert,
+      setTimeout,
+      clearTimeout,
+      tick: (ms: number) => t.mock.timers.tick(ms),
+    },
   );
 });
 

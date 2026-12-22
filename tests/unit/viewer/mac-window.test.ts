@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { setImmediate as settle } from "node:timers/promises";
@@ -140,7 +140,8 @@ test("a shared task keeps all clients and escapes titles and topic previews", ()
   assert.match(html, /&lt;work&gt;/);
   assert.match(html, /Next/);
 });
-function interact(scenario: string) {
+function interact(t: TestContext, scenario: string) {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   return runInNewContext(
     `${screens}
 const nodes = {}, listeners = {};
@@ -150,6 +151,32 @@ const node = id => nodes[id] ??= { id, parentElement: {}, value: "", textContent
   querySelectorAll: () => [], querySelector: () => null };
 const document = { getElementById: node, querySelector: node,
   addEventListener(type, listener) { (listeners[type] ??= []).push(listener); } };
+const writes = [], alarms = [];
+function setTimeout(callback, ms) {
+  alarms.push(callback);
+  return schedule(callback, ms);
+}
+function watch(id, key, value) {
+  Object.defineProperty(node(id), key, {
+    get() { return value; },
+    set(next) { value = next; if (next === false || next.startsWith?.("Loading")) writes.push([id,next]); }
+  });
+}
+watch("loading","hidden",true);
+watch("loading-label","textContent","");
+watch("privacy","textContent","Read only");
+function checkScreen(busy, caption = "", status = caption || "Read only") {
+  assert.equal(screenRoot["aria-busy"], busy ? "true" : undefined);
+  assert.equal($("loading").hidden, !caption);
+  assert.equal($("loading-label").textContent, caption);
+  assert.equal($("privacy").textContent, status);
+}
+function delayed(caption, prior = "Read only") {
+  tick(179);
+  checkScreen(true, "", prior);
+  tick(1);
+  checkScreen(true, caption);
+}
 async function dispatch(type, target, extra = {}) {
   const start = calls.length;
   for (const listen of listeners[type]) listen({ target, ...extra });
@@ -166,35 +193,271 @@ const oldRecord = { kind: "checkpoint", agent: "codex", task: "focus", worktree:
 const late = Promise.withResolvers();
 const session = { labels: { project: "Calendar", activity: "Collected" }, generation: 1 };
 const replies = { view: session, refresh: { ...session, generation: 2 },
-  explorer: { state: "unavailable" }, record: late.promise,
+  clientActivity: {value:[]}, explorer: { state: "unavailable" }, record: late.promise,
   records: { value: { items: [oldRecord], more: false } } };
+function hold(action) {
+  const reply = Promise.withResolvers();
+  replies[action] = reply.promise;
+  return reply;
+}
 const calls = [];
 const postMessage = input => { calls.push(input); return replies[input.action]; };
 const window = { webkit: { messageHandlers: { dashboard: { postMessage } } } };
 ${readFileSync(web + "filters.js", "utf8")}
+${readFileSync(web + "loading.js", "utf8")}
 ${readFileSync(web + "navigation.js", "utf8")}
 (async () => { ${scenario} })()
 `,
-    { assert, settle },
+    {
+      assert,
+      settle,
+      schedule: setTimeout,
+      clearTimeout,
+      tick: (ms: number) => t.mock.timers.tick(ms),
+    },
   );
 }
-test("refresh discards a delayed record reply", async () => {
-  await interact(`
+test("startup and its data reads share one deadline while quick changes stay silent", async (t) => {
+  await interact(
+    t,
+    `
+  const data = hold("clientActivity");
+  assert.deepEqual(calls, [{action:"view"}]);
+  checkScreen(true);
+  tick(100);
+  await settle();
+  assert.equal(calls.at(-1).action, "clientActivity");
+  tick(79);
+  checkScreen(true);
+  assert.deepEqual(writes, []);
+  tick(1);
+  const caption = "Loading overview…";
+  checkScreen(true, caption);
+  tick(500);
+  assert.equal(alarms.length, 1);
+  const expected = [["loading",false], ["loading-label",caption], ["privacy",caption]];
+  assert.deepEqual(writes.sort(),expected.sort());
+  data.resolve({value:[]});
+  await settle();
+  checkScreen(false);
+  assert.match(screenRoot.innerHTML, /Overview/);
+  const quick = visit("view", 3);
+  assert.equal(screenRoot.innerHTML, "");
+  assert.deepEqual(calls.at(-1), {action:"view"});
+  tick(179);
+  checkScreen(true);
+  await quick;
+  tick(500);
+  checkScreen(false);
+  assert.deepEqual(writes, expected);
+  assert.match(screenRoot.innerHTML, /Setup/);
+  `,
+  );
+});
+
+test("screen and Activity waits name the destination without exposing private data", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  const empty = {labels:{}, generation:2};
+  replies.daily = replies.baseline = {value:[]};
+  for (const [target, caption, tab] of [
+    [1, "Loading saved tasks…"], [2, "Loading connections…"], [3, "Loading setup…"],
+    [4, "Loading client health…"], [5, "Loading activity…"],
+    [5, "Loading activity…", 0], [5, "Loading timeline…", 1],
+    [5, "Loading daily counts…", 2], [5, "Loading project facts…", 3]
+  ]) {
+    activity.tab = tab ?? 3;
+    activity.query = "private";
+    const read = hold("view");
+    const opening = visit("view", target);
+    delayed(caption);
+    read.resolve(tab === undefined ? empty : session);
+    await opening;
+    checkScreen(false);
+    assert.equal(page, target);
+    assert.doesNotMatch(screenRoot.innerHTML, /Couldn’t load/);
+  }
+  `,
+  );
+});
+
+test("new visits ignore superseded alarms, replies and failures even during repeated refresh", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  const stale = hold("view"), original = visit("view", 1);
+  const expired = alarms.at(-1);
+  tick(100);
+  replies.view = session;
+  const quick = visit("view", 3);
+  await quick;
+  tick(100);
+  checkScreen(false);
+  assert.deepEqual(writes, []);
+  assert.match(screenRoot.innerHTML, /Setup/);
+  const prior = hold("refresh"), old = visit("refresh");
+  delayed("Loading setup…");
+  const middle = hold("refresh"), skipped = visit("refresh");
+  checkScreen(true);
+  const last = hold("refresh"), winner = visit("refresh");
+  expired();
+  checkScreen(true);
+  delayed("Loading setup…");
+  stale.resolve(session);
+  middle.reject(new Error("private"));
+  await Promise.all([original, skipped]);
+  checkScreen(true, "Loading setup…");
+  assert.equal(page, 3);
+  assert.equal(screenRoot.innerHTML, "");
+  last.resolve({labels:{project:"Winner"},generation:3});
+  await winner;
+  checkScreen(false);
+  const html = screenRoot.innerHTML;
+  assert.match(html, /Winner/);
+  prior.reject(new Error("private"));
+  await old;
+  tick(500);
+  checkScreen(false);
+  assert.equal(screenRoot.innerHTML, html);
+  assert.equal(page, 3);
+  `,
+  );
+});
+
+test("a cancelled chooser delays only the retained Activity reads and close cancels the wait", async (t) => {
+  await interact(
+    t,
+    `
+  await visit("view", 5);
+  activity.tab = 1;
+  const chooser = hold("project"), data = hold("explorer");
+  const selecting = visit("project");
+  tick(500);
+  checkScreen(false);
+  assert.deepEqual(writes, []);
+  chooser.resolve({...session, cancelled:true});
+  await settle();
+  assert.equal(calls.at(-1).action, "records");
+  delayed("Loading timeline…");
+  const closing = hold("close"), closed = visit("close", 0);
+  checkScreen(false);
+  tick(500);
+  checkScreen(false);
+  closing.resolve({labels:{},generation:2});
+  await closed;
+  data.reject(new Error("private"));
+  await selecting;
+  tick(500);
+  checkScreen(false);
+  assert.equal(page, 0);
+  assert.match(screenRoot.innerHTML, /Overview/);
+  assert.doesNotMatch(screenRoot.innerHTML, /Calendar|Old preview/);
+  `,
+  );
+});
+
+test("a rejected screen read stops the status and retry gets its own delay", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  const read = hold("view"), opening = visit("view", 1);
+  delayed("Loading saved tasks…");
+  read.reject(new Error("private"));
+  await opening;
+  checkScreen(false, "", "Read stopped");
+  assert.match(screenRoot.innerHTML, /Couldn’t load this view/);
+  assert.doesNotMatch(screenRoot.innerHTML, /private/);
+  const retry = hold("refresh"), refreshed = visit("refresh");
+  delayed("Loading saved tasks…", "Read stopped");
+  retry.resolve(session);
+  await refreshed;
+  checkScreen(false);
+  assert.match(screenRoot.innerHTML, /Saved tasks/);
+  assert.doesNotMatch(screenRoot.innerHTML, /Couldn’t load/);
+  `,
+  );
+});
+
+test("a rejected records query stays inline and a retry restores the timeline", async (t) => {
+  await interact(
+    t,
+    `
+  replies.explorer = {state:"busy"};
+  await visit("view", 5);
+  activity.tab = 1;
+  const records = replies.records;
+  for (const action of ["view","refresh"]) {
+    const read = hold("records"), opening = visit(action);
+    await settle();
+    assert.equal(calls.at(-1).action, "records");
+    delayed("Loading timeline…");
+    if (action === "view") read.reject(new Error("private"));
+    else read.resolve(records);
+    await opening;
+    checkScreen(false);
+    assert.match(screenRoot.innerHTML, action === "view" ? /Can’t read this folder/ : /Old preview/);
+    assert.doesNotMatch(screenRoot.innerHTML, /Couldn’t load|private/);
+  }
+  `,
+  );
+});
+
+test("a missing first task stops the read and a fresh selection opens its detail", async (t) => {
+  await interact(
+    t,
+    `
+  session.labels.saved = "Approved";
+  replies.catalog = {value:["Calendar review"]};
+  for (const action of ["view", "refresh"]) {
+    await visit(action, 1);
+    checkScreen(false);
+    assert.match(screenRoot.innerHTML, /Calendar review/);
+    const detail = hold("handoff"), opening = visit("task", 1, 0);
+    assert.deepEqual(calls.at(-1), {action:"handoff",generation:action === "view" ? 1 : 2,index:0});
+    assert.equal(screenRoot.innerHTML, "");
+    delayed("Loading task…");
+    if (action === "view") detail.resolve({state:"stale-selection"});
+    else detail.resolve({value:{savedAt:1000,done:{},checked:{},blocked:{},next:"Check weekends",warnings:[]}});
+    await opening;
+    if (action === "view") {
+      checkScreen(false, "", "Read stopped");
+      assert.match(screenRoot.innerHTML, /The saved tasks changed/);
+    } else {
+      checkScreen(false);
+      assert.match(screenRoot.innerHTML, /Check weekends/);
+    }
+  }
+  `,
+  );
+});
+
+test("refresh discards a delayed record reply", async (t) => {
+  await interact(
+    t,
+    `
   page = 5;
   activity.tab = 1;
   await visit("view", 5);
   assert.match(screenRoot.innerHTML, /Old preview/);
   const pending = visit("record", 5, 0);
   assert.deepEqual(calls.at(-1), { action: "record", generation: 1, index: 0 });
+  delayed("Loading event…");
   replies.records = { value: { items: [], more: false } };
   await visit("refresh", 5);
+  checkScreen(false);
   const fresh = snapshot, html = screenRoot.innerHTML;
   assert.match(html, /No matching events/);
   late.resolve({ value: oldRecord });
   await pending;
+  checkScreen(false);
   assert.equal(snapshot, fresh);
   assert.equal(screenRoot.innerHTML, html);
-  `);
+  `,
+  );
 });
 
 const scopedTimeline = `
@@ -217,8 +480,10 @@ const scopedTimeline = `
   const words = $("words"), kind = $("kind"), hint = $("search-hint");
 `;
 
-test("a client badge scopes paging and Back while Daily counts all clients for the task", async () => {
-  await interact(String.raw`${scopedTimeline}
+test("a client badge scopes paging and Back while Daily counts all clients for the task", async (t) => {
+  await interact(
+    t,
+    String.raw`${scopedTimeline}
   const scope = '&lt;work&gt; / Focus / Claude Code';
   assert.ok(screenRoot.innerHTML.includes('<div class="scope">' + scope));
   words.value = "preview";
@@ -238,11 +503,14 @@ test("a client badge scopes paging and Back while Daily counts all clients for t
   assert.deepEqual(sent.filter(m => m.action === "daily"), [{ action: "daily", generation: 1, tree, task }]);
   assert.match(screenRoot.innerHTML, /&lt;work&gt; \/ Focus · All clients · Last 30 local days/);
   assert.doesNotMatch(screenRoot.innerHTML, /Claude Code|<work>/);
-  `);
+  `,
+  );
 });
 
-test("invalid search keeps the scoped results, draft and applied event type until editing or clearing", async () => {
-  await interact(String.raw`${scopedTimeline}
+test("invalid search keeps the scoped results, draft and applied event type until editing or clearing", async (t) => {
+  await interact(
+    t,
+    String.raw`${scopedTimeline}
   const enter = (isComposing = false) => dispatch("keydown", words, { key: "Enter", isComposing });
   const noHint = () => {
     assert.equal(words["aria-invalid"], undefined);
@@ -293,5 +561,6 @@ test("invalid search keeps the scoped results, draft and applied event type unti
   assert.equal(words["aria-invalid"], "true");
   checkRecords(await click("clear"), { filter: {} });
   noHint();
-  `);
+  `,
+  );
 });

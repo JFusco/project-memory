@@ -4,7 +4,14 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 const web = "scripts/mac/dashboard/Web/";
-const source = ["components", "transitions", "pages", "activity", "navigation"]
+const source = [
+  "components",
+  "transitions",
+  "pages",
+  "activity",
+  "loading",
+  "navigation",
+]
   .map((part) => readFileSync(web + part + ".js", "utf8"))
   .join("\n");
 
@@ -12,6 +19,8 @@ const source = ["components", "transitions", "pages", "activity", "navigation"]
 async function dashboard() {
   const app = runInNewContext(`
     const callbacks = {}, motions = [], replies = [];
+    const timers = new Set();
+    const setTimeout = fn => {timers.add(fn); return fn;}, clearTimeout = fn => timers.delete(fn);
     const preference = { matches:false, addEventListener(_, fn) {callbacks.reduce=fn} };
     const matchMedia = () => preference;
     class Element {
