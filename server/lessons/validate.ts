@@ -1,6 +1,8 @@
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { lessonText } from "../privacy/lesson.ts";
 import {
+  draftSchema,
+  type DraftProposal,
   signalSchema,
   guidanceSchema,
   type Signal,
@@ -114,5 +116,17 @@ export function guidance(value: unknown): Guidance {
     return answer(reply) ? reply : empty;
   } catch {
     return empty;
+  }
+}
+
+const proposal = ajv.compile<DraftProposal>(draftSchema);
+
+// Shape only. The draft operation applies privacy and equivalence checks.
+export function draftProposal(value: unknown): DraftProposal | null {
+  try {
+    const data: unknown = snapshot(value, draftSchema.required.length);
+    return proposal(data) ? data : null;
+  } catch {
+    return null;
   }
 }

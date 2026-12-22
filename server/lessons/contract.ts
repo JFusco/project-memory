@@ -98,3 +98,15 @@ export const guidanceSchema = closed({
   },
 });
 export type Guidance = Shape<typeof guidanceSchema>;
+
+// Untrusted review proposal. It never carries a checkout, revision, task,
+// status or permission; the trusted caller supplies scope separately.
+export const draftSchema = closed({
+  version,
+  operation,
+  symptom,
+  problem: narrative,
+  fix: narrative,
+  check: narrative,
+});
+export type DraftProposal = Shape<typeof draftSchema>;
