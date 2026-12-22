@@ -76,4 +76,5 @@ Executed-plan bodies are archived beside this file. Every historical candidate r
 | 2026-12-22 | [Read paired lesson status by checkout](./2026-12-22-read-paired-lesson-status-by-checkout-cec47bbea9.md) | implemented | server/viewer/lessons.ts | architecture <!-- plan:cec47bbea9bb8fc79eca15c60f1e7627ebcd29f9f5565e06e3a453752c649058 --> |
 | 2026-12-22 | [Monitor private lesson counts](./2026-12-22-monitor-private-lesson-counts-4fc4cc5c6d.md) | implemented | server/lessons/changes.ts | architecture <!-- plan:4fc4cc5c6d4e5143ec9a0adde98f62662f3470bbd14930876c56b0b1d8e944b1 --> |
 | 2026-12-22 | [Distinguish checkout reports on Mac](./2026-12-22-distinguish-checkout-reports-on-mac-6ebc819718.md) | implemented | tests/unit/viewer/mac-lessons.test.ts | architecture <!-- plan:6ebc8197181d92b6cd15fc9d53935f7582eb85a9ad7a9afdcf115d0afbbcbd15 --> |
+| 2026-12-22 | [Bind memory tools to verified Codex turns](./2026-12-22-bind-memory-tools-to-verified-codex-turns-0a2642045b.md) | implemented | tests/unit/agents/codex/terminal.test.ts | architecture <!-- plan:0a2642045b79455b6f18880375d8bb079db36db93e1a3b0bc60e9bedacff7a0e --> |
 <!-- wiki-plan-rows -->
