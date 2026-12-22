@@ -16,7 +16,10 @@ const clientOptions = new Map([
       "OpenAI Ollama LM Studio local open source",
     ],
   ],
-  ["codex-desktop", ["Mac app · Reviewed saves", "ChatGPT OpenAI"]],
+  [
+    "codex-desktop",
+    ["Mac app · Check installation", "ChatGPT OpenAI Reviewed saves"],
+  ],
   ["cursor", ["Code editor · Check installation", "IDE"]],
   ["grok", ["Terminal · Test a connection", "xAI"]],
   ["grok-build", ["Agents Window · Check installation", "xAI This Mac"]],
@@ -91,52 +94,9 @@ function showClient(id) {
     code.onclick = select;
   }
 }
-async function checkInstallation(id) {
-  const build = id === "grok-build";
-  const action = build ? "grokBuildInstallation" : "cursorInstallation";
-  const button = screenRoot.querySelector('[data-action="' + id + '-check"]');
-  const result = $(id + "-result");
-  if (!button || !result || button.ariaDisabled === "true") return;
-  const view = epoch,
-    token = generation;
-  const cancelled = "Check cancelled. Try again.";
-  let pending = true;
-  function finish(text) {
-    if (!pending) return;
-    pending = false;
-    observer.disconnect();
-    button.ariaDisabled = "false";
-    result.textContent = text;
-  }
-  // A cancelled project picker restores this same card, possibly before the reply.
-  const observer = new MutationObserver(() => finish(cancelled));
-  observer.observe(screenRoot, { childList: true });
-  button.ariaDisabled = "true";
-  result.textContent = "Checking installation…";
-  let message = build
-    ? "Couldn’t verify the Grok Build launcher"
-    : "Couldn’t verify Cursor 3.35.11";
-  try {
-    const reply = await post(action, { generation });
-    if (
-      reply &&
-      Object.keys(reply).length === 1 &&
-      Object.hasOwn(reply, "state")
-    ) {
-      if (reply.state === "verified")
-        message = build ? "Grok Build launcher found" : "Cursor 3.35.11 found";
-      if (reply.state === "missing")
-        message = "Cursor wasn’t found in Applications";
-    }
-  } catch {
-    message = "Check unavailable. Try again.";
-  }
-  const current =
-    epoch === view && generation === token && $(id + "-result") === result;
-  finish(current ? message : cancelled);
-}
 function clientAction(action) {
   if (action === "add-client") showApps();
+  else if (action === "codex-desktop-check") checkInstallation("codex-desktop");
   else if (action === "cursor-check") checkInstallation("cursor");
   else if (action === "grok-build-check") checkInstallation("grok-build");
   else if (action === "client-done") {

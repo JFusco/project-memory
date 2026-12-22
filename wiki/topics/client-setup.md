@@ -48,6 +48,19 @@ Look for **Codex CLI found the sample tool and disconnected.** The test asks the
 
 **Recording stays off.** A [prompt hook](https://developers.openai.com/codex/hooks/) can identify a turn without proving who submitted the request. The same hook can be registered in more than one place. The [existing check](../../server/agents/codex/correlation.ts) keeps even a matching turn unauthorized. The sample installs no hooks. **Autosave stays off** because this test has no private chat, selected task or permission to save. Codex Desktop keeps its separate reviewed workflow.
 
+### Codex Desktop
+
+Choose **Connections → Add client → Codex Desktop → Check installation**. The tested build is ChatGPT 26.1215.61830 in Applications, with its own Codex executable. A different app or build can appear unverified. This checks the signed files only. It opens no chat, installs no skills and contacts no model.
+
+For a project with [reviewed access already set up](architecture.md#review-one-saved-handoff-in-codex-desktop), check the six digits, project folder and destination before choosing **Show tasks**. Cancel an unexpected request or a mismatch.
+
+- **Resume** in a new chat with `$project-memory-resume`. Choose a task, inspect **Preview**, then use **Send once** to share it with this chat and model.
+- **Save** with `$project-memory-save`. For an update use the same chat. There is no reference to paste. Check the changes and removals before **Save** or **Create**. If the result is uncertain, resume in a new chat to check the last confirmed version before retrying. See [save review](architecture.md#save-a-handoff-in-codex-desktop).
+
+The [separate demo](../../skills/project-memory-demo/SKILL.md) needs the trusted source checkout, the [Review app build](../../scripts/mac/build-review.sh) and the [synthetic example server](../../scripts/mac/direct-demo.mjs) with its project-only skill. Only in that setup, use `$project-memory-demo`. Check the number before choosing one of two fixed examples. Cancelling closes the request. The demo has no saved task store.
+
+Recording and autosave stay off. A CLI connection or matching turn cannot establish that a person submitted work in this Desktop chat. An automatic save also needs separate permission, a private chat and a selected task. A reviewed transfer grants no ongoing access.
+
 ### Grok CLI
 
 Use Git and the native Grok Terminal app on an Apple silicon Mac. The tested build is 2.0.25. Open **Connections → Add client → Grok CLI** and copy the [command](../../scripts/mac/dashboard/check-grok.command) into Terminal. It uses an empty project and temporary settings. No sign-in, trust change or work prompt is needed.

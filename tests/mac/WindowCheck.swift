@@ -3,8 +3,9 @@ import WebKit
 
 @main @MainActor struct Smoke {
   static let host = Dashboard()
-  static let editor = CursorFixture()
-  static let buildLauncher = CursorFixture()
+  static let editor = InstallationProbe()
+  static let buildLauncher = InstallationProbe()
+  static let codexDesktop = InstallationProbe()
   static let args = CommandLine.arguments
   static let root = URL(fileURLWithPath: args[2])
   static var cancelNextChoice = false
@@ -15,6 +16,7 @@ import WebKit
     host.bundleRoot = URL(fileURLWithPath: args[1]).deletingLastPathComponent()
     host.cursorInstallation = { [editor] in editor.check() }
     host.grokBuildInstallation = { [buildLauncher] in buildLauncher.check() }
+    host.codexDesktopInstallation = { [codexDesktop] in codexDesktop.check() }
     host.picker = { key in
       if cancelNextChoice {
         cancelNextChoice = false
@@ -87,7 +89,8 @@ import WebKit
     print("captured", name)
   }
   static func check() async throws {
-    try editor.testInstallations(in: root)
+    try CursorFixture().testInstallations(in: root)
+    try CodexDesktopFixture().testInstallations(in: root)
     try await firstLaunch()
     try await press("saved")
     try await press("1")

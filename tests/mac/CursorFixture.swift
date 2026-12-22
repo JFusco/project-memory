@@ -1,30 +1,6 @@
 import Foundation
-import Synchronization
 
-// Hold a reply until the test navigates away. No installed editor is inspected.
-final class CursorFixture: Sendable {
-  private let selection = Mutex(
-    (state: "verified", gate: Optional<DispatchSemaphore>.none, calls: 0))
-  var calls: Int { selection.withLock { $0.calls } }
-
-  func prepare(_ state: String, hold: Bool = false) {
-    selection.withLock {
-      $0.state = state
-      $0.gate = hold ? DispatchSemaphore(value: 0) : nil
-    }
-  }
-
-  func release() { _ = selection.withLock { $0.gate?.signal() } }
-
-  func check() -> String {
-    let (state, gate) = selection.withLock {
-      $0.calls += 1
-      return ($0.state, $0.gate)
-    }
-    if let gate, gate.wait(timeout: .now() + 20) == .timedOut { return "unverified" }
-    return state
-  }
-
+struct CursorFixture {
   func testInstallations(in root: URL) throws {
     let app = root.appendingPathComponent("Cursor.app")
     let files = FileManager.default
@@ -75,35 +51,11 @@ final class CursorFixture: Sendable {
   // must still fail the editor's signing requirement.
   private func rejectAdHocEditor(in root: URL, metadata: [String: String]) throws {
     let files = FileManager.default
-    let scratch = root.appendingPathComponent("AdHoc")
-    try files.createDirectory(at: scratch, withIntermediateDirectories: false)
-    let app = scratch.appendingPathComponent("Cursor.app")
-    let contents = app.appendingPathComponent("Contents")
-    for directory in ["MacOS", "Resources/app/bin", "Resources/app/out"] {
-      try files.createDirectory(
-        at: contents.appendingPathComponent(directory), withIntermediateDirectories: true)
-    }
-
-    func run(_ executable: String, _ arguments: [String]) throws {
-      let process = Process()
-      process.currentDirectoryURL = scratch
-      process.executableURL = URL(fileURLWithPath: executable)
-      process.arguments = arguments
-      process.environment = ["PATH": "/usr/bin:/bin", "HOME": scratch.path, "TMPDIR": scratch.path]
-      try process.run()
-      process.waitUntilExit()
-      guard process.terminationStatus == 0 else { throw Refusal.invalid }
-    }
-
-    var plist = metadata
-    plist["CFBundlePackageType"] = "APPL"
-    plist["CFBundleName"] = "Cursor"
-    try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
-      .write(to: contents.appendingPathComponent("Info.plist"))
-    let binary = contents.appendingPathComponent("MacOS/Cursor")
-    try Data("int main(void) { return 0; }\n".utf8).write(
-      to: scratch.appendingPathComponent("main.c"))
-    try run("/usr/bin/clang", ["main.c", "-o", binary.path])
+    let fixture = try AdHocApp(
+      in: root, name: "Cursor", metadata: metadata,
+      directories: ["Resources/app/bin", "Resources/app/out"])
+    let app = fixture.app
+    let contents = fixture.contents
     let launcher = contents.appendingPathComponent("Resources/app/bin/cursor")
     try Data("#!/bin/sh\nexit 0\n".utf8).write(to: launcher)
     try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: launcher.path)
@@ -111,15 +63,7 @@ final class CursorFixture: Sendable {
     try files.copyItem(at: launcher, to: build)
     let cli = contents.appendingPathComponent("Resources/app/out/cli.js")
     try Data("process.exit(0);\n".utf8).write(to: cli)
-    try run("/usr/bin/codesign", ["--force", "--sign", "-", "--timestamp=none", app.path])
-    try run("/usr/bin/codesign", ["--verify", "--strict", app.path])
-    let seal = contents.appendingPathComponent("_CodeSignature/CodeResources")
-    for url in [contents.appendingPathComponent("Info.plist"), binary, launcher, build, cli, seal] {
-      let info = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-      guard info.isRegularFile == true, (info.fileSize ?? 0) > 0 else { throw Refusal.invalid }
-    }
-    guard [binary, launcher, build].allSatisfy({ files.isExecutableFile(atPath: $0.path) })
-    else { throw Refusal.invalid }
+    try fixture.sign(executables: [launcher, build], resources: [cli])
     _ = try CursorInstallation.snapshot(app, surface: .editor)
     _ = try CursorInstallation.snapshot(app, surface: .grokBuild)
     guard CursorInstallation.inspect(app) == "unverified" else {

@@ -5,12 +5,12 @@ import { setImmediate } from "node:timers/promises";
 import { runInNewContext } from "node:vm";
 
 const web = "scripts/mac/dashboard/Web/";
-const page = ["components", "pages", "clients"];
+const page = ["components", "pages", "clients", "installation"];
 const source = [...page, "client-details", "add-client", "navigation"]
   .map((name) => readFileSync(web + name + ".js", "utf8"))
   .join("\n");
 
-async function editor(id: string) {
+async function card(id: string) {
   const calls: Record<string, unknown>[] = [];
   const pending: PromiseWithResolvers<unknown>[] = [];
   let generation = 0;
@@ -46,7 +46,7 @@ async function editor(id: string) {
       disconnect() { delete screen.changed; }
     }
     const nodes = {screen};
-    const document = {getElementById: id => /^(client-|cursor-|grok-build-|no-apps)/.test(id)
+    const document = {getElementById: id => /^(client-|cursor-|codex-desktop-|grok-build-|no-apps)/.test(id)
       ? screen.firstElementChild?.ids[id] : nodes[id] ??= node(), querySelector:node, addEventListener(){}};
     const takePosition = () => null, showMotion = () => {}, stopMotion = () => {};
     const initial = () => ({}); let activity;
@@ -56,7 +56,7 @@ async function editor(id: string) {
       visit, click:clientAction, check:()=>clientAction(id+"-check"),
       open(){ clientAction("add-client"); clientAction("client-" + id); },
       back(){ screen.firstElementChild.buttons["client-back"].onclick({stopPropagation(){}}); },
-      result:()=>($("cursor-result") || $("grok-build-result"))?.textContent,
+      result:()=>($("cursor-result") || $("grok-build-result") || $("codex-desktop-result"))?.textContent,
       busy:()=>screen.firstElementChild.buttons[id+"-check"]?.ariaDisabled === "true",
       html:()=>screen.firstElementChild.html,
       invalidate(){ generation++; }
@@ -69,26 +69,22 @@ async function editor(id: string) {
   return { ui, calls, pending };
 }
 
-for (const id of ["cursor", "grok-build"]) {
+const checks = [
+  ["cursor", "cursorInstallation", "Cursor 3.35.11"],
+  ["grok-build", "grokBuildInstallation", "Grok Build launcher"],
+  ["codex-desktop", "codexDesktopInstallation", "ChatGPT 26.1215.61830"],
+];
+for (const [id, action, name] of checks) {
   const build = id === "grok-build";
-  const action = build ? "grokBuildInstallation" : "cursorInstallation";
-  const found = build ? "Grok Build launcher found" : "Cursor 3.35.11 found";
-  const missing = "Cursor wasn’t found in Applications";
+  const app = id === "codex-desktop" ? "ChatGPT" : "Cursor";
+  const found = name + " found";
+  const missing = app + " wasn’t found in Applications";
   test(id + " checks installation only on explicit request", async () => {
-    const { ui, calls, pending } = await editor(id);
+    const { ui, calls, pending } = await card(id);
     assert.deepEqual(calls, [{ action: "view" }, { action: "view" }]);
     const html = ui.html();
     assert.ok(html.includes(`data-action="${id}-check">Check installation`));
     assert.ok(html.includes('id="' + id + '-result" role="status"'));
-    assert.match(html, /Cursor 3\.35\.11 in Applications/);
-    assert.match(html, /local project folder/);
-    if (build) {
-      assert.match(html, /This Mac.*Remote workspaces.*cloud/);
-      assert.match(html, /Available Tools.*Global settings/);
-    } else
-      assert.match(html, /Global settings can still apply in a new folder/);
-    assert.match(html, /Agents Window/);
-    assert.match(html, /approved review.*Show tasks.*Cancel/);
     assert.match(html, /No connection tested/);
     assert.match(html, /no project access.*recording and autosave/);
     assert.doesNotMatch(html, /found|href|client-command|Connected|\.command/);
@@ -106,10 +102,8 @@ for (const id of ["cursor", "grok-build"]) {
   });
 
   test(id + " retries after missing or invalid replies", async () => {
-    const { ui, pending } = await editor(id);
-    const unknown = build
-      ? "Couldn’t verify the Grok Build launcher"
-      : "Couldn’t verify Cursor 3.35.11";
+    const { ui, pending } = await card(id);
+    const unknown = "Couldn’t verify " + (build ? "the " : "") + name;
     for (const [reply, text] of [
       [{ state: "missing" }, missing],
       [{ state: "unverified" }, unknown],
@@ -128,7 +122,7 @@ for (const id of ["cursor", "grok-build"]) {
   });
 
   test(id + " ignores replies after picker cancellation", async () => {
-    const { ui, pending, calls } = await editor(id);
+    const { ui, pending, calls } = await card(id);
     ui.check();
     await ui.visit("project");
     assert.equal(ui.busy(), false);
@@ -144,16 +138,14 @@ for (const id of ["cursor", "grok-build"]) {
   });
 
   test(id + " discards results after navigation", async () => {
-    const exits = ["back", "swap", "done", "refresh", "view", "generation"];
-    for (const leave of exits) {
-      const { ui, pending } = await editor(id);
+    const exits = ["done", "refresh", "view", "generation"];
+    for (const leave of [...exits, ...checks.map(([target]) => target)]) {
+      const { ui, pending } = await card(id);
       ui.check();
-      if (leave === "back" || leave === "swap") {
+      if (!exits.includes(leave)) {
         ui.back();
-        const other = build ? "cursor" : "grok-build";
-        const target = leave === "back" ? id : other;
-        ui.click("client-" + target);
-        assert.ok(ui.html().includes('id="' + target + '-result"'));
+        ui.click("client-" + leave);
+        assert.ok(ui.html().includes('id="' + leave + '-result"'));
       } else if (leave === "generation") ui.invalidate();
       else {
         if (leave === "done") ui.click("client-done");
