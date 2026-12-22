@@ -1,3 +1,4 @@
+import { retainedReports, retainedWhere } from "./retained.ts";
 import { lessonText } from "../privacy/lesson.ts";
 import type { Identity } from "../projects/identity.ts";
 import { learningEpoch } from "../projects/learning.ts";
@@ -48,15 +49,9 @@ export function lessonSummaries(s: Store, repo: Identity) {
     r.created BETWEEN c.created-3600000 AND c.created AS ordered,
     ${proofs ? "max(-1,min(p.checked,9007199254740991)) AS checked,p.disputed" : "NULL AS checked,NULL AS disputed"},
     ${shares} AS approvals
-   FROM lesson_candidates c
-   JOIN records r ON r.id=c.source
-   JOIN sessions u ON u.id=r.session
-   JOIN lesson_policy l ON l.id=1
+   ${retainedReports}
    ${proofs ? "LEFT JOIN lesson_proofs p ON p.source=c.source" : ""}
-   WHERE u.tree=? AND u.root=? AND r.kind='checkpoint'
-     AND r.status='ready' AND r.corrected IS NULL
-     AND r.created>l.opened
-     AND c.created>?
+   WHERE u.tree=? AND u.root=? AND ${retainedWhere}
    ORDER BY c.created DESC,c.source LIMIT 201`,
     )
     .all(repo.tree, repo.root, cutoff(now));

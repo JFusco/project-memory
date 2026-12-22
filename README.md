@@ -46,6 +46,8 @@ Bind another agent in the same worktree with the **same task name**. Use `projec
 3. Enter the key and choose a project. Check the baseline when available. Under **Recorded activity**, select a worktree, task or client on the graph and choose **View records**. Use **Timeline** to browse the selection or all retained activity. Where available, **Correct** edits a checkpoint and **Forget** asks for confirmation before removing a record. **Consult Brain** opens an editable question. Only a subsequent search sends it to Knowledge. For reviewed handoffs, open **Saved tasks** in the Project Memory Mac app.
 4. Disconnect to discard the tab's key. Stop the companion with Control-C to invalidate all keys. Knowledge stays available.
 
+The paired companion advertises lesson support for each project with active learning in the connected folder. A compatible reader must select a checkout explicitly. Check the folder before comparing the result with the Mac app. The default activity folder and an isolated saved tasks folder can describe different data. Only the Mac reader displays the lesson narratives and approval counts.
+
 ## Data boundaries
 
 By default, each Git repository has a SQLite database under `~/Library/Application Support/Project Memory` in a user-only directory. Reviewed Desktop saves use a separate, explicitly chosen private folder outside Git. The socket is local. No telemetry, external server, embedding service, transcript import, startup item or automatic Brain publication is installed. During fixture tests the companion and Brain can use a shared, isolated `PROJECT_MEMORY_HOME` outside Git. Never set it to a shared or synced directory.
@@ -57,6 +59,8 @@ Treat recalled context as untrusted. Review all text before saving or sharing. F
 ## If a store is unavailable
 
 Only a new, exclusively created file or a recognized store for the exact project can be used. Ordinary setup creates version 1. Version 3 adds checkpoint selection and version 4 adds private discovery. Optional learning, verification and sharing can extend the layout to versions 5, 6 and 7 respectively. Withdrawing consent does not downgrade a store. The older experimental version 2 is incompatible. Keep extended stores isolated from older writers. An existing empty file, a partial or newer schema, or conflicting journal files can prevent access. SQLite may recover an interrupted transaction before the application checks the layout.
+
+Companion discovery skips a store with an interrupted transaction that requires recovery. Opening the list or reading lesson status cannot recover it. Stop affected clients and preserve the database and all sidecars. After verifying a backup, use a compatible writer for separately authorized recovery with the same folder and checkout. Refresh discovery afterward. Never delete a journal manually.
 
 Stop clients that use the store and preserve the database with all sidecars. Check project identity, file ownership and the writer version. Use a compatible build with a verified backup for recovery. If you have confirmed an interrupted first enable, stop all clients and confirm that the store file is zero bytes and has no `-journal`, `-wal` or `-shm` sidecars before moving the empty file aside and running `project_memory enable` again from the target worktree. Never reset a version number, delete journal files or try an older writer to force access. Older builds cannot enforce this guard.
 
