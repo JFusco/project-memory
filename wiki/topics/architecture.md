@@ -93,7 +93,7 @@ The [installer](../../scripts/mac/install-dashboard.sh) checks the manifest and 
 
 The three checks use the same [temporary checkout, restricted tool list and cleanup](../../scripts/mac/dashboard/connection-sample.mjs). [Claude Code](../../scripts/mac/dashboard/check-claude.mjs) opens an interactive tool list. [Codex CLI](../../scripts/mac/dashboard/check-codex.mjs) uses [local discovery](../../scripts/mac/dashboard/codex-discovery.mjs) without a chat, then checks again after removing its temporary configuration. [Grok CLI](../../scripts/mac/dashboard/check-grok.mjs) checks the connection and tool list in a separate temporary home. This cannot verify the Agents Window. None of the tests grant access to a task or change recording.
 
-The [Cursor check](../../scripts/mac/dashboard/Native/CursorInstallation.swift) runs only on request. The [bridge](../../scripts/mac/dashboard/Native/Bridge.swift) accepts the current view generation, never a path or command. It verifies the local signed editor at a fixed location off the main thread. The page receives only the installation result. It has no access to editor settings or project tools.
+The [Cursor and Grok Build checks](../../scripts/mac/dashboard/Native/CursorInstallation.swift) run only on request. The [dashboard](../../scripts/mac/dashboard/Native/Dashboard.swift) registers a fixed check for each launcher. The [bridge](../../scripts/mac/dashboard/Native/Bridge.swift) accepts only the action and current view generation. It runs one check at a time off the main thread. Each checks the signed app in Applications and the requested launcher. The page receives only the installation result. It has no access to editor settings or project tools.
 
 ### Inspect activity
 

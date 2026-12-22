@@ -40,7 +40,7 @@ test("the app chooser works without project reads or adding recipients", () => {
   assert.equal(ui.search("lm studio"), "codex,lm-studio");
   assert.equal(ui.search("Google"), "gemini");
   assert.equal(ui.search("code editor"), "cursor");
-  assert.equal(ui.search("check installation"), "cursor");
+  assert.equal(ui.search("check installation"), "cursor,grok-build");
   assert.equal(ui.search("agents window"), "grok-build");
   assert.equal(ui.search("open source"), "claude,codex,lm-studio");
   assert.equal(ui.search("<script>"), "");
@@ -126,7 +126,7 @@ test("cancelling project selection preserves client search and details", async (
     ${source}
     ${readFileSync(web + "navigation.js", "utf8")}
     (async () => {
-      for (const [id, name, filter] of [["claude", "Claude Code", "ollama"], ["codex", "Codex CLI", "ollama"], ["grok", "Grok CLI", "xAI"], ["cursor", "Cursor", "IDE"]]) {
+      for (const [id, name, filter] of [["claude", "Claude Code", "ollama"], ["codex", "Codex CLI", "ollama"], ["grok", "Grok CLI", "xAI"], ["cursor", "Cursor", "IDE"], ["grok-build", "Grok Build", "Agents Window"]]) {
         for (const selected of [false,true]) {
           selection = selected ? {project:"Calendar",saved:"Saved",activity:"Activity"} : {};
           choose = false;

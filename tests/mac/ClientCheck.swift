@@ -4,8 +4,7 @@ extension Smoke {
   ]
   private static let clientRows =
     samples + [
-      ("codex-desktop", "Codex Desktop"),
-      ("cursor", "Cursor"), ("grok-build", "Grok Build"),
+      ("codex-desktop", "Codex Desktop"), ("cursor", "Cursor"), ("grok-build", "Grok Build"),
       ("lm-studio", "LM Studio"), ("gemini", "Gemini for Mac"),
     ]
 
@@ -36,7 +35,7 @@ extension Smoke {
   }
 
   static func clientsBeforeProject() async throws {
-    try await cursorBeforeProject()
+    try await installationsBeforeProject()
     try await searchClients("ollama", matches: ["claude", "codex"])
     try await searchClients("LM Studio", matches: ["codex", "lm-studio"])
     try await press("client-codex")
@@ -100,9 +99,10 @@ extension Smoke {
       if samples.contains(where: { $0.0 == id }) {
         try await capture(id == "claude" ? "claude-code" : id + "-cli")
         try await selectableCommand(id, name)
+      } else if let card = installationCards.first(where: { $0.id == id }) {
+        try await installationWithProject(card)
       } else {
         try await verify("!$('client-command')")
-        if id == "cursor" { try await cursorWithProject() }
       }
       try await press("client-back")
       try await screen("Add client", selected: "Connections")

@@ -19,7 +19,7 @@ const clientOptions = new Map([
   ["codex-desktop", ["Mac app · Reviewed saves", "ChatGPT OpenAI"]],
   ["cursor", ["Code editor · Check installation", "IDE"]],
   ["grok", ["Terminal · Test a connection", "xAI"]],
-  ["grok-build", ["Agents Window on this Mac", "xAI"]],
+  ["grok-build", ["Agents Window · Check installation", "xAI This Mac"]],
   ["lm-studio", ["Local models · Compatibility only", "local open source"]],
   ["gemini", ["Google · No local connection", "Google"]],
 ]);
@@ -91,9 +91,11 @@ function showClient(id) {
     code.onclick = select;
   }
 }
-async function checkCursor() {
-  const button = screenRoot.querySelector('[data-action="cursor-check"]');
-  const result = $("cursor-result");
+async function checkInstallation(id) {
+  const build = id === "grok-build";
+  const action = build ? "grokBuildInstallation" : "cursorInstallation";
+  const button = screenRoot.querySelector('[data-action="' + id + '-check"]');
+  const result = $(id + "-result");
   if (!button || !result || button.ariaDisabled === "true") return;
   const view = epoch,
     token = generation;
@@ -111,15 +113,18 @@ async function checkCursor() {
   observer.observe(screenRoot, { childList: true });
   button.ariaDisabled = "true";
   result.textContent = "Checking installation…";
-  let message = "Couldn’t verify Cursor 3.35.11";
+  let message = build
+    ? "Couldn’t verify the Grok Build launcher"
+    : "Couldn’t verify Cursor 3.35.11";
   try {
-    const reply = await post("cursorInstallation", { generation });
+    const reply = await post(action, { generation });
     if (
       reply &&
       Object.keys(reply).length === 1 &&
       Object.hasOwn(reply, "state")
     ) {
-      if (reply.state === "verified") message = "Cursor 3.35.11 found";
+      if (reply.state === "verified")
+        message = build ? "Grok Build launcher found" : "Cursor 3.35.11 found";
       if (reply.state === "missing")
         message = "Cursor wasn’t found in Applications";
     }
@@ -127,12 +132,13 @@ async function checkCursor() {
     message = "Check unavailable. Try again.";
   }
   const current =
-    epoch === view && generation === token && $("cursor-result") === result;
+    epoch === view && generation === token && $(id + "-result") === result;
   finish(current ? message : cancelled);
 }
 function clientAction(action) {
   if (action === "add-client") showApps();
-  else if (action === "cursor-check") checkCursor();
+  else if (action === "cursor-check") checkInstallation("cursor");
+  else if (action === "grok-build-check") checkInstallation("grok-build");
   else if (action === "client-done") {
     render(labels.project ? connections(snapshot) : welcome(2));
     screenRoot.querySelector('[data-action="add-client"]').focus();

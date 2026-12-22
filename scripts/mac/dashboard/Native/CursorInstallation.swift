@@ -3,12 +3,14 @@ import Foundation
 import Security
 
 enum CursorInstallation {
+  enum Surface: Sendable { case editor, grokBuild }
+
   private static let teamID = "VDXQ22DGB9"
   private static let bundleID = "com.todesktop.230313mzl4w4u92"
   private static let version = "3.35.11"
 
-  static func check() -> String {
-    inspect(URL(fileURLWithPath: "/Applications/Cursor.app", isDirectory: true))
+  static func check(_ surface: Surface = .editor) -> String {
+    inspect(URL(fileURLWithPath: "/Applications/Cursor.app", isDirectory: true), surface: surface)
   }
 
   static func matches(team: String?, identifier: String?, info: [String: Any]?, executable: String?)
@@ -22,12 +24,13 @@ enum CursorInstallation {
   }
 
   // Native fixture checks can supply an empty or incomplete bundle. The dashboard
-  // always calls check() and cannot select a path or supply signing information.
-  static func inspect(_ app: URL) -> String {
-    guard app.isFileURL, app.lastPathComponent == "Cursor.app" else { return "unverified" }
+  // can select only the surface, never the path or signing information.
+  static func inspect(_ app: URL, surface: Surface = .editor) -> String {
     do {
-      let before = try snapshot(app, initial: true)
-      guard signedEditor(app), try snapshot(app) == before else { return "unverified" }
+      let before = try snapshot(app, surface: surface, initial: true)
+      guard signedBundle(app), try snapshot(app, surface: surface) == before else {
+        return "unverified"
+      }
       return "verified"
     } catch Problem.missing {
       return "missing"
@@ -36,7 +39,7 @@ enum CursorInstallation {
     }
   }
 
-  private static func signedEditor(_ app: URL) -> Bool {
+  private static func signedBundle(_ app: URL) -> Bool {
     let rule =
       "anchor apple generic and identifier \"\(bundleID)\""
       + " and certificate leaf[subject.OU] = \"\(teamID)\""
@@ -74,8 +77,15 @@ enum CursorInstallation {
     let nanos: Int
   }
 
-  // Check the signed editor and its local launcher, never the separate agent.
-  private static func snapshot(_ app: URL, initial: Bool = false) throws -> [Stamp] {
+  // Both launchers use the same local CLI. Require the requested launcher itself.
+  static func snapshot(_ app: URL, surface: Surface, initial: Bool = false) throws -> some Equatable
+  {
+    guard app.isFileURL, app.lastPathComponent == "Cursor.app" else { throw Problem.invalid }
+    let launcher =
+      switch surface {
+      case .editor: "cursor"
+      case .grokBuild: "grok-build"
+      }
     let parent = try stamp(app.deletingLastPathComponent().path, .directory)
     let bundle = try stamp(app.path, .directory, allowMissing: initial)
     let contents = app.path + "/Contents/"
@@ -84,7 +94,7 @@ enum CursorInstallation {
       stamp(contents + "Info.plist", .file),
       stamp(contents + "_CodeSignature/CodeResources", .file),
       stamp(contents + "MacOS/Cursor", .executable),
-      stamp(contents + "Resources/app/bin/cursor", .executable),
+      stamp(contents + "Resources/app/bin/" + launcher, .executable),
       stamp(contents + "Resources/app/out/cli.js", .file),
     ]
     guard files.allSatisfy({ $0.device == parent.device }) else { throw Problem.invalid }
