@@ -137,7 +137,7 @@ test("missing historical revisions withhold only the stale baseline rows", (t) =
     checkout: repo.root,
     source: home,
   });
-  assert(reply.ok);
+  assert(reply.ok && reply.data);
   assert.deepEqual(reply.data.value, [
     {
       section: "architecture",

@@ -119,7 +119,7 @@ test("a proof recorded before the snapshot is checked against the snapshot clock
   });
   const reply = dashboard(input(p));
   clock.mock.restore();
-  assert.ok(reply.ok);
+  assert.ok(reply.ok && reply.data);
   const { items } = reply.data.value as {
     items: { approvals: number; evidence: string; checked: number }[];
   };

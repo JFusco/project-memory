@@ -70,6 +70,6 @@ test("the default activity location cannot act as a saved-task source even throu
   assert.equal(read("lessons", source, otherHome), true);
   assert.equal(read("explorer", "default"), true);
   for (const dir of ["default", source, join(alias, "Project Memory")])
-    for (const action of ["catalog", "lessons"])
+    for (const action of ["catalog", "lessons", "lessonChangesV1"])
       assert.equal(read(action, dir), false);
 });
