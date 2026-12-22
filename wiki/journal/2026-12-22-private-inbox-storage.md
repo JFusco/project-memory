@@ -1,7 +1,8 @@
 ---
 topics: [architecture, lessons]
 plans: [2026-12-22-private-lesson-inbox-storage-and-lifecycle-ee6638f3a5.md]
-issue: 'https://github.com/JFusco/project-memory/issues/319'
+issue: 'https://github.com/jfusco/project-memory/issues/319'
+issues: ['https://github.com/jfusco/project-memory/issues/319']
 ---
 
 # Store draft lessons for private review
