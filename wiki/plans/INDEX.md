@@ -74,4 +74,5 @@ Executed-plan bodies are archived beside this file. Every historical candidate r
 | 2026-12-21 | [Read retained lessons for one checkout](./2026-12-21-read-retained-lessons-for-one-checkout-a4e676cd7d.md) | implemented | server/lessons/summaries.ts | architecture <!-- plan:a4e676cd7d52a5ab4031d43e826b204b068228f5e8bccbbbb0081f9c4da804a6 --> |
 | 2026-12-22 | [Inspect private lessons in the Mac app](./2026-12-22-inspect-private-lessons-in-the-mac-app-379f7e52c5.md) | implemented | scripts/mac/dashboard/Web/lessons.js | architecture <!-- plan:379f7e52c5ae5f0a6fa5dfcb0b2c7c75805b10e35b063d7b8c154f46c1283d72 --> |
 | 2026-12-22 | [Read paired lesson status by checkout](./2026-12-22-read-paired-lesson-status-by-checkout-cec47bbea9.md) | implemented | server/viewer/lessons.ts | architecture <!-- plan:cec47bbea9bb8fc79eca15c60f1e7627ebcd29f9f5565e06e3a453752c649058 --> |
+| 2026-12-22 | [Monitor private lesson counts](./2026-12-22-monitor-private-lesson-counts-4fc4cc5c6d.md) | implemented | server/lessons/changes.ts | architecture <!-- plan:4fc4cc5c6d4e5143ec9a0adde98f62662f3470bbd14930876c56b0b1d8e944b1 --> |
 <!-- wiki-plan-rows -->

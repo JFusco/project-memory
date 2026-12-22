@@ -4,6 +4,8 @@ Pick up one task across coding agents on your Mac. Choose the repository, worktr
 
 [Install Project Memory](wiki/topics/architecture.md#install-project-memory) to open saved tasks, [private lessons](wiki/topics/architecture.md#inspect-private-lessons), client access and activity from Applications. The Mac app starts with no project selected. Opening it leaves recording settings unchanged. See the [wiki guides](wiki/INDEX.md#guides) for setup and client limits. For a disposable handoff, try the [terminal](wiki/topics/manual-handoffs.md) or [local IDE review](wiki/topics/ask-me.md). Reading a preview leaves the checkpoint available. Claiming it is a separate decision.
 
+A trusted local monitor can [count lesson changes](wiki/topics/architecture.md#monitor-lesson-changes) after separate approval for the checkout and saved folder. Activity continues independently.
+
 ## Start automatic capture
 
 [Set up local project hooks](wiki/topics/automatic.md) once per approved checkout. After the client accepts the hooks, the first interactive prompt starts a separate timeline. The Brain viewer can stay closed. Filtered capture saves topic words, tool names and turn endings. Use an explicit handoff for decisions, evidence and next steps.

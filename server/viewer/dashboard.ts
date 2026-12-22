@@ -1,3 +1,4 @@
+import { lessonChanges } from "../lessons/changes.ts";
 import { lessonSummaries } from "../lessons/summaries.ts";
 import { permissionSummary } from "../projects/grants.ts";
 import { clientActivity } from "../retrieval/client-activity.ts";
@@ -91,27 +92,30 @@ function request(data: unknown, now?: number) {
     home,
     repo.project,
     (s) => {
-      const value = projection(
-        now === undefined ? { ...s, now: Date.now() } : s,
-        repo,
-        input,
-      );
+      const snapshot = now === undefined ? { ...s, now: Date.now() } : s;
+      const result =
+        action === "lessonChangesV1"
+          ? { summary: lessonChanges(snapshot, repo, input.since) }
+          : {
+              data: {
+                checkoutId,
+                revisionId,
+                stamp: current,
+                available: s.available,
+                events: policy(s).events === 1,
+                value: projection(snapshot, repo, input),
+              },
+            };
       if (checkoutIdentity(checkout).revisionId !== revisionId)
         throw Error("Checkout changed");
-      return {
-        checkoutId,
-        revisionId,
-        stamp: current,
-        available: s.available,
-        events: policy(s).events === 1,
-        value,
-      };
+      return result;
     },
     now,
   );
 }
 
 const errors = new Map([
+  ["Learning unavailable", "learning-unavailable"],
   ["Disabled project", "disabled"],
   ["Wrong project", "wrong-project"],
   ["Incompatible store", "incompatible"],
@@ -136,11 +140,11 @@ function failure(error: unknown) {
     : "unavailable";
 }
 type Reply =
-  | { ok: true; data: ReturnType<typeof request>; state?: never }
-  | { ok: false; state: string; data?: never };
+  | ({ ok: true; state?: never } & ReturnType<typeof request>)
+  | { ok: false; state: string; data?: never; summary?: never };
 export function dashboard(data: unknown, now?: number): Reply {
   try {
-    const reply: Reply = { ok: true, data: request(data, now) };
+    const reply: Reply = { ok: true, ...request(data, now) };
     if (Buffer.byteLength(JSON.stringify(reply)) > 1024 * 1024) throw Error();
     return reply;
   } catch (error) {
