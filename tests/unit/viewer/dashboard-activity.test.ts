@@ -123,6 +123,17 @@ test("timeline search, pages and details keep the same worktree, client and even
       { next: "Review" },
       start("item-" + i, "codex", "more-" + i),
     );
+  run(
+    "checkpoint",
+    { next: "Review sibling layout" },
+    start("mobile", "claude", "second-mobile", other),
+    other,
+  );
+  run(
+    "checkpoint",
+    { next: "Review alternate layout" },
+    start("item-0", "claude", "first-item"),
+  );
   for (let i = 0; i < 26; i++)
     run("checkpoint", { next: "Review responsive layout " + i });
   const ask = (action: string, opts = {}) =>
@@ -138,6 +149,27 @@ test("timeline search, pages and details keep the same worktree, client and even
     ?.value as typeof first;
   assert.equal(last.items.length, 1);
   assert(!last.more);
+  const expected = Array.from(
+    { length: 26 },
+    (_, i) => "Review responsive layout " + i,
+  );
+  assert.deepEqual(
+    [...first.items, ...last.items].map((item) => item.details.next).sort(),
+    expected.sort(),
+  );
+  const byAgent = (offset: number) =>
+    ask("records", { ...request, filter: { agent: "claude" }, offset }).data
+      ?.value as typeof first;
+  const all = byAgent(0),
+    rest = byAgent(25);
+  assert.equal(all.items.length, 25);
+  assert(all.more);
+  assert.equal(rest.items.length, 3);
+  assert(!rest.more);
+  assert.deepEqual(
+    [...all.items, ...rest.items].map((item) => item.details.next).sort(),
+    [...expected, "Review sibling layout", "Review alternate layout"].sort(),
+  );
   const id = first.items[0].id;
   const selected = { ...request, stamp: page.data.stamp, id };
   const reply = ask("record", selected);
@@ -165,10 +197,21 @@ test("timeline search, pages and details keep the same worktree, client and even
   }
   const graph = (offset: number) =>
     ask("explorer", { offset }).data?.value as ReturnType<typeof explorer>;
-  assert(graph(0).more);
-  assert(!graph(5).more);
-  assert.equal(graph(0).links.length + graph(5).links.length, 8);
-  assert.equal(graph(5).totals?.total, 33);
+  const top = graph(0),
+    bottom = graph(5);
+  assert(top.more);
+  assert(!bottom.more);
+  const links = [...top.links, ...bottom.links];
+  assert.equal(links.length, 10);
+  assert.equal(bottom.totals?.total, 35);
+  const mobile = links.find(
+    (link) =>
+      link.tree === repo.tree &&
+      link.task === "mobile" &&
+      link.agent === "claude",
+  );
+  assert.equal(mobile?.records, 26);
+  assert.equal(mobile.agentTotal, 28);
   run("forget", { id });
   assert.equal(ask("record", selected).state, "stale-selection");
 });

@@ -153,6 +153,9 @@ import WebKit
     try await capture("compact-activity")
     try await press("pane-1")
     try await capture("compact-timeline")
+    try await press("pane-0")
+    try await focusBadge("Claude Code", count: 6)
+    try await correctSearch()
     try await press("theme")
     try await verify("!document.body.classList.contains('light')")
     try await expect("Light mode")
@@ -170,6 +173,51 @@ import WebKit
     try await pipOptions()
     try await click("#close")
     try await screen("Overview")
+  }
+  static func focusEvents(_ client: String, count: Int) async throws {
+    try await verify(
+      """
+      document.querySelector('.scope').textContent.startsWith('Reminders / Focus / \(client) · ') &&
+      document.querySelectorAll('.event').length === \(count) &&
+      Array.from(document.querySelectorAll('.event')).every(row =>
+        row.querySelector('span:first-child small').textContent === '\(client)' &&
+        row.querySelector('span:nth-child(2) small').textContent === 'Reminders / Focus')
+      """)
+  }
+  static func focusBadge(_ client: String, count: Int) async throws {
+    let action = try await js(
+      """
+      Array.from(document.querySelectorAll('[data-action^=scope-agent]')).find(b =>
+        b.closest('.worktree').querySelector('[data-action^=scope-tree]').textContent.startsWith('Reminders') &&
+        b.closest('.membership').querySelector('[data-action^=scope-task]').textContent.startsWith('Focus') &&
+        b.firstChild.textContent === '\(client)' && b.querySelector('small').textContent === '\(count)'
+      )?.dataset.action
+      """)
+    try await press(action)
+    try await focusEvents(client, count: count)
+  }
+  static func correctSearch() async throws {
+    try await js("$('words').value='***'")
+    try await press("find")
+    try await focusEvents("Claude Code", count: 6)
+    try await verify(
+      """
+      $('words').value === '***' && $('words').getAttribute('aria-invalid') === 'true' &&
+      $('words').getAttribute('aria-describedby') === 'search-hint' &&
+      $('search-hint').textContent === 'Enter at least one letter or number.'
+      """)
+    try await capture("compact-search-hint")
+    try await verify(
+      """
+      [$('search-hint'), document.querySelector('.scope')].every(el =>
+        el.clientHeight > 0 && el.scrollWidth <= el.clientWidth &&
+        el.getBoundingClientRect().right <= innerWidth)
+      """)
+    try await js(
+      "$('words').value='focus',$('words').dispatchEvent(new Event('input',{bubbles:true}))")
+    try await verify("!$('words').hasAttribute('aria-invalid') && !$('search-hint').textContent")
+    try await press("find")
+    try await focusEvents("Claude Code", count: 4)
   }
   static func activityCheck() async throws {
     try await press("5")
@@ -194,15 +242,45 @@ import WebKit
       throw Refusal.invalid
     }
     try await press("graph-prev")
-    try await press("scope-agent-0")
+    try await verify(
+      """
+      snapshot.explorer.value.links.some(link => link.worktree === 'Reminders' &&
+        link.task === 'focus' && link.agent === 'claude' && link.agentTotal === 17)
+      """)
+    try await focusBadge("Claude Code", count: 6)
+    try await capture("client-timeline")
+    try await press("record-0")
+    try await expect("Reminders / Focus")
     try await expect("Claude Code")
-    guard try await js("document.querySelectorAll('.event').length") == "17" else {
-      throw Refusal.invalid
+    try await click(".panel [data-action='pane-1']")
+    try await focusEvents("Claude Code", count: 6)
+    try await click(".scope [data-action='pane-2']")
+    try await verify(
+      """
+      document.querySelector('.daily').previousElementSibling.textContent ===
+        'Reminders / Focus · All clients · Last 30 local days'
+      """)
+    for (result, count) in [("Prompts saved", 5), ("Skipped · Empty prompt", 2)] {
+      try await verify(
+        """
+        Array.from(document.querySelectorAll('.daily tbody tr'))
+          .filter(row => row.cells[2].textContent === '\(result)')
+          .reduce((total, row) => total + Number(row.cells[4].textContent), 0) === \(count)
+        """)
     }
+    try await capture("task-daily")
+    try await press("whole")
+    try await expect("All worktrees")
+    try await press("pane-0")
+    try await focusBadge("Codex", count: 5)
     try await press("pane-0")
     try await press("scope-tree-0")
     try await expect("Reminders")
     try await expect("Page 1")
+    try await verify("document.querySelectorAll('.event').length === 25")
+    try await press("records-next")
+    try await expect("Page 2")
+    try await verify("document.querySelectorAll('.event').length === 6")
     try await press("pane-0")
     try await press("scope-task-0")
     try await expect("Focus")
