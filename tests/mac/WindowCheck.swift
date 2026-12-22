@@ -115,7 +115,7 @@ import WebKit
     try await press("activity")
     try await capture("setup")
     try await press("6")
-    try await expect("Lesson status unknown")
+    try await expect("Private reports unsupported")
     try await press("0")
     try await expect("11 events")
     try await expect("2 clients")

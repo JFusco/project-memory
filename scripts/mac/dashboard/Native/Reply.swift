@@ -33,7 +33,7 @@ struct Reply {
       data = nil
       return
     }
-    guard let item = reply["data"] as? Object, item.count == 6,
+    guard let item = reply["data"] as? Object, item.count == (action == "lessons" ? 7 : 6),
       ["stamp", "checkoutId", "revisionId"].allSatisfy({ key in
         guard let token = item[key] as? String else { return false }
         return token.utf8.count == 64 && token.allSatisfy { $0.isASCII && $0.isHexDigit }
@@ -42,6 +42,11 @@ struct Reply {
       ["catalog", "baseline", "daily", "reasons"].allSatisfy({ flag(flags[$0]) != nil }),
       let value = item["value"], Self.valid(value, action)
     else { throw Refusal.invalid }
+    if action == "lessons" {
+      guard let label = item["treeLabel"] as? String, label.utf8.count == 12,
+        label.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
+      else { throw Refusal.invalid }
+    }
     state = nil
     data = item
   }

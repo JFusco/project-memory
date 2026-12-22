@@ -60,7 +60,7 @@ test("before choosing a project, each destination is usable and no data is read"
       "Setup",
       "Client health",
       "Activity",
-      "Lessons",
+      "Private reports",
     ].entries()) {
       for (const action of ["view", "refresh", "project"]) {
         await app.visit(action, action === "view" ? id : undefined);

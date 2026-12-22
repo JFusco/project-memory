@@ -1,4 +1,6 @@
 import { proofFixture } from "../unit/lessons/proof.ts";
+import { example as observation } from "../unit/lessons/fixture.ts";
+import { randomUUID } from "node:crypto";
 import { identity } from "../../server/projects/identity.ts";
 import { approve } from "../../server/baseline/approve.ts";
 import { fixture } from "../fixture.ts";
@@ -33,6 +35,30 @@ try {
   });
   if (example.submit() !== "candidate" || example.verify() !== "verified")
     throw Error("Synthetic lesson unavailable");
+  const writer = example.open();
+  const second = {
+    ...observation,
+    attemptId: randomUUID(),
+    failed: "The last row was missing without a line break",
+    resolution: "Read the final row at the end of the file",
+    reportedCheck: "All rows imported with and without a final line break",
+  };
+  const repeat = writer.session.call("autosave", {
+    title: "Import file rows",
+    receipt: writer.choose(writer.list().start).receipt,
+    failed: second.failed,
+    decision: second.resolution,
+    verification: second.reportedCheck,
+    next: "Compare the row count",
+  });
+  if (
+    example.submit(second, {
+      owner: writer.c,
+      task: writer.session.task,
+      version: repeat.version,
+    }) !== "candidate"
+  )
+    throw Error("Synthetic repeat unavailable");
   const project = f.init("Calendar");
   writeFileSync(
     join(project.root, "README.md"),
@@ -211,6 +237,7 @@ try {
       shots,
       example.repo.root,
       example.home,
+      example.repo.tree.slice(0, 12),
     ],
     {
       stdio: "inherit",

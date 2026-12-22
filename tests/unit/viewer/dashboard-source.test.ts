@@ -6,8 +6,32 @@ import { spawnSync } from "node:child_process";
 import { fixture } from "../../fixture.ts";
 import { dashboard } from "../../../server/viewer/dashboard.ts";
 import { configure } from "../../../server/projects/configure.ts";
+import { identity } from "../../../server/projects/identity.ts";
 import { access } from "../../../server/store/access.ts";
 import { setLearning } from "../../../server/projects/learning.ts";
+
+test("only private reports display the selected worktree prefix for same-name checkouts", (t) => {
+  const { repo, home, root, git } = fixture(t);
+  access(home, repo.project, (s) => setLearning(s, repo.project, true));
+  const other = join(root, "sibling", "demo");
+  git("-C", repo.root, "worktree", "add", "--detach", other);
+  const sibling = identity(other);
+  assert.equal(repo.name, sibling.name);
+  assert.notEqual(repo.tree, sibling.tree);
+  for (const here of [repo, sibling]) {
+    const input = { checkout: here.root, source: home };
+    const data = dashboard({ ...input, action: "lessons" }).data!;
+    assert.equal(data.treeLabel, here.tree.slice(0, 12));
+    assert.equal(JSON.stringify(data).includes(here.tree), false);
+    assert.equal(
+      Object.hasOwn(
+        dashboard({ ...input, action: "catalog" }).data!,
+        "treeLabel",
+      ),
+      false,
+    );
+  }
+});
 
 test("two homes can share a checkout without sharing a detail reference", (t) => {
   const { repo, home, root, git, init } = fixture(t);

@@ -205,6 +205,7 @@ const postMessage = input => { calls.push(input); return replies[input.action]; 
 const window = { webkit: { messageHandlers: { dashboard: { postMessage } } } };
 ${readFileSync(web + "filters.js", "utf8")}
 ${readFileSync(web + "loading.js", "utf8")}
+${readFileSync(web + "lesson-patterns.js", "utf8")}
 ${readFileSync(web + "lessons.js", "utf8")}
 ${readFileSync(web + "navigation.js", "utf8")}
 (async () => { ${scenario} })()
@@ -227,19 +228,28 @@ test("lesson reads require the saved source and drop replies across folder chang
   assert.match(screenRoot.innerHTML,/Choose a saved tasks folder/);
   assert.ok(!calls.some(c=>c.action==="lessons"));
   session.labels.saved="Approved";
-  const delayedRead=hold("lessons");
-  const first=visit("view",6);
-  await settle();
-  delayed("Loading lessons…");
-  assert.deepEqual(calls.at(-1),{action:"lessons",generation:1});
-  replies.saved={generation:2,labels:{project:"Calendar",saved:"Other"}};
-  replies.lessons={value:{learning:true,items:[],withheld:0}};
-  await visit("saved");
-  assert.match(screenRoot.innerHTML,/No retained reports/);
-  assert.match(screenRoot.innerHTML,/Other/);
-  delayedRead.resolve({state:"busy"});
-  await first;
-  assert.doesNotMatch(screenRoot.innerHTML,/Approved|busy|Collected/);
+  for(const stale of [
+    {state:"busy"},
+    {treeLabel:"a1a2a3a4a5a6",value:{learning:true,items:[],withheld:1}},
+  ]){
+    const delayedRead=hold("lessons");
+    const first=visit("view",6);
+    await settle();
+    assert.equal(labels.saved,"Approved");
+    assert.equal(generation,1);
+    delayed("Loading private reports…");
+    assert.deepEqual(calls.at(-1),{action:"lessons",generation:1});
+    replies.saved={generation:2,labels:{project:"Calendar",saved:"Other"}};
+    replies.lessons={treeLabel:"f001c0defeed",value:{learning:true,items:[],withheld:0}};
+    await visit("saved");
+    assert.equal(generation,2);
+    assert.match(screenRoot.innerHTML,/No retained reports/);
+    assert.match(screenRoot.innerHTML,/Other/);
+    delayedRead.resolve(stale);
+    await first;
+    assert.match(screenRoot.innerHTML,/f001c0defeed/);
+    assert.doesNotMatch(screenRoot.innerHTML,/Approved|busy|Collected|a1a2a3a4a5a6|1 report withheld/);
+  }
   const second=hold("lessons");
   const pending=visit("view",6);
   await settle();
@@ -248,7 +258,29 @@ test("lesson reads require the saved source and drop replies across folder chang
   second.resolve({state:"unsupported"});
   await pending;
   assert.match(screenRoot.innerHTML,/Choose project/);
-  assert.doesNotMatch(screenRoot.innerHTML,/Calendar|Other|Lesson status unknown/);
+  assert.doesNotMatch(screenRoot.innerHTML,/Calendar|Other|Private reports unsupported/);
+  `,
+  );
+});
+test("switching projects discards the old checkout label and counts", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  const prior=hold("lessons");
+  const pending=visit("view",6);
+  await settle();
+  assert.deepEqual(calls.at(-1),{action:"lessons",generation:1});
+  replies.project={generation:2,labels:{project:"Replacement"}};
+  await visit("project");
+  assert.equal(page,3);
+  assert.match(screenRoot.innerHTML,/Replacement/);
+  const before=screenRoot.innerHTML;
+  prior.resolve({treeLabel:"a1a2a3a4a5a6",value:{learning:true,items:[],withheld:1}});
+  await pending;
+  assert.equal(screenRoot.innerHTML,before);
+  assert.doesNotMatch(screenRoot.innerHTML,/Calendar|Approved|a1a2a3a4a5a6|1 report withheld/);
   `,
   );
 });
