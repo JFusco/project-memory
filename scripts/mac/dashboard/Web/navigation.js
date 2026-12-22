@@ -8,7 +8,7 @@ let labels = {},
 const side = $("side"),
   screenRoot = $("screen");
 document.querySelector(".brand").innerHTML = ico("mark") + "<b>Memory</b>";
-side.innerHTML = [0, 1, 5, 2, 4, 3]
+side.innerHTML = [0, 1, 5, 6, 2, 4, 3]
   .map((i) => btn(ico(screens[i][1]) + screens[i][0], i, "nav-item"))
   .join("");
 function picker() {
@@ -169,6 +169,7 @@ async function visit(action, where = page, index) {
       if (labels.project && page !== 3) {
         if (action !== "close") startLoading(id, change.route);
         const reads = page === 5 ? requests() : {};
+        if (page === 6) reads.lessons = query("lessons", "saved");
         if (page === 0 || page === 1) reads.catalog = query("catalog", "saved");
         if ([0, 2, 4].includes(page))
           reads.permissions = query("permissions", "saved");
@@ -207,7 +208,9 @@ async function visit(action, where = page, index) {
               ? tasks(next, index)
               : page === 5
                 ? dashboard(next)
-                : connections(next, page === 4);
+                : page === 6
+                  ? lessons(next.lessons)
+                  : connections(next, page === 4);
     render(html, epoch > 1, change);
     if (returning) restoreRecord(returning, next.records);
   } catch {

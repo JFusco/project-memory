@@ -10,6 +10,7 @@ const source = [
   "pages",
   "activity",
   "loading",
+  "lessons",
   "navigation",
 ]
   .map((part) => readFileSync(web + part + ".js", "utf8"))
@@ -53,7 +54,7 @@ async function dashboard() {
         return motion;
       }
     }
-    const buttons=[0,1,5,2,4,3].map((id,i)=>Object.assign(new Element(),{dataset:{action:String(id)},top:40*i}));
+    const buttons=[0,1,5,6,2,4,3].map((id,i)=>Object.assign(new Element(),{dataset:{action:String(id)},top:40*i}));
     const nav = new Element(), root = new Element(), workspace = new Element();
     nav.querySelectorAll=()=>buttons;
     nav.querySelector=()=>buttons.find(b=>b.current);
@@ -98,9 +99,9 @@ test("a delayed page cannot move the highlight or reverse the last visible direc
   assert.equal(app.current(), "3");
   assert.equal(app.root.firstElementChild, null);
   const first = app.marker();
-  assert.equal(first.frames.transform[0], "translateY(-200px)");
+  assert.equal(first.frames.transform[0], "translateY(-240px)");
   // Reverse while the glide is between rows, 108px below Overview.
-  first.el.shift = -92;
+  first.el.shift = -132;
   const departure = app.exit();
   departure.el.shift = 185;
   const fast = app.open(5);
@@ -162,6 +163,8 @@ test("main screens travel one viewport in sidebar order, including a mid-slide r
     [2, 0, -640, -185],
     [3, 2, 640, 0],
     [4, 5, -640, 0],
+    [5, 6, 640, 0],
+    [6, 2, 640, 0],
   ]) {
     app.root.firstElementChild.shift = from;
     const pending = app.open(id);

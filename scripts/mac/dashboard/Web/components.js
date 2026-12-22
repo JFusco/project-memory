@@ -8,6 +8,7 @@ const paths = {
   link: "m10 14 4-4m-6 2L5 15a4 4 0 005 6l4-4m2-5 3-3a4 4 0 00-5-6l-4 4",
   pause: "M8 5v14M16 5v14",
   play: "M7 4v16l12-8z",
+  book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   clock: "M21 12a9 9 0 11-18 0 9 9 0 1118 0M12 7v5l3 2",
   git: "M3 12h5m8 0h5M16 12a4 4 0 11-8 0 4 4 0 118 0",
   edit: "M5 4h9m-9 6h6m-6 6h3m4 3 1-4 7-7 3 3-7 7z",
@@ -40,6 +41,7 @@ const screens = [
   ["Setup", "shield"],
   ["Client health", "target"],
   ["Activity", "clock"],
+  ["Lessons", "book"],
 ];
 const row = (title, text, tag = "", style = "") =>
   '<div class="line row"><div><h3>' +

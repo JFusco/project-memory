@@ -2,7 +2,7 @@
 
 Pick up one task across coding agents on your Mac. Choose the repository, worktree and task explicitly. A checkpoint records what was tried, the decision, evidence, verification and the next step. Brain continues to serve published technical guidance independently.
 
-[Install Project Memory](wiki/topics/architecture.md#install-project-memory) to open saved tasks, client access and activity from Applications. The Mac app starts with no project selected. Opening it leaves recording settings unchanged. See the [wiki guides](wiki/INDEX.md#guides) for setup and client limits. For a disposable handoff, try the [terminal](wiki/topics/manual-handoffs.md) or [local IDE review](wiki/topics/ask-me.md). Reading a preview leaves the checkpoint available. Claiming it is a separate decision.
+[Install Project Memory](wiki/topics/architecture.md#install-project-memory) to open saved tasks, [private lessons](wiki/topics/architecture.md#inspect-private-lessons), client access and activity from Applications. The Mac app starts with no project selected. Opening it leaves recording settings unchanged. See the [wiki guides](wiki/INDEX.md#guides) for setup and client limits. For a disposable handoff, try the [terminal](wiki/topics/manual-handoffs.md) or [local IDE review](wiki/topics/ask-me.md). Reading a preview leaves the checkpoint available. Claiming it is a separate decision.
 
 ## Start automatic capture
 

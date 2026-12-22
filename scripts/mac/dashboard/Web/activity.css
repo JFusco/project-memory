@@ -1,6 +1,12 @@
 #side .nav-item {
   padding-block: 10px;
 }
+@media (max-height: 740px) {
+  /* Keep all seven destinations clear of Pip at its default position. */
+  #side .nav-item {
+    padding-block: 7px;
+  }
+}
 .sidebar .foot {
   margin-top: auto;
 }
