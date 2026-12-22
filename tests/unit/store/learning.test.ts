@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fixture } from "../../fixture.ts";
 import { access } from "../../../server/store/access.ts";
+import { read } from "../../../server/store/read.ts";
+import { hasInbox, initializeInbox } from "../../../server/store/inbox.ts";
 import {
   setLearning,
   learningEpoch,
@@ -20,6 +22,7 @@ test("only explicit learning opt-in extends supported layouts and preserves prio
       if (layout >= 3) save(s, repo, key, 0, { next: "Review totals" });
       if (layout === 4) setPermission(s, client, true);
       assert.equal(learningEpoch(s, id), undefined);
+      assert.throws(() => initializeInbox(s.db), /Inbox unavailable/);
       setLearning(s, id, false);
       assert.throws(() => setLearning(s, "foreign", true));
       assert.equal(
@@ -27,6 +30,13 @@ test("only explicit learning opt-in extends supported layouts and preserves prio
         layout,
       );
       return permission(s, client);
+    });
+    read(home, id, ({ db }) => {
+      assert.equal(
+        db.prepare("PRAGMA user_version").get()?.user_version,
+        layout,
+      );
+      assert.equal(hasInbox(db), false);
     });
     const first = access(home, id, (s) => {
       setLearning(s, id, true);
@@ -39,6 +49,7 @@ test("only explicit learning opt-in extends supported layouts and preserves prio
     });
     access(home, id, (s) => {
       assert.equal(s.db.prepare("PRAGMA user_version").get()?.user_version, 5);
+      assert.equal(hasInbox(s.db), false);
       assert.equal(permission(s, client), stamp);
       assert.equal(learningEpoch(s, id), first);
       setLearning(s, id, false);

@@ -1,6 +1,7 @@
 import { initializeShares } from "./sharing.ts";
 import { initializeProofs } from "./proof.ts";
 import { initializeLearning } from "./learning.ts";
+import { initializeInbox } from "./inbox.ts";
 import { initializeDiscovery } from "./discovery.ts";
 import { DatabaseSync } from "node:sqlite";
 import { initializeSelection, ensureSkipCounts, initialize } from "./schema.ts";
@@ -33,25 +34,32 @@ function supportedLayouts() {
         ),
       );
     }
+    const versions = new Map<number, string>();
+    const remember = (version: number) =>
+      versions.set(version, JSON.stringify(catalog(reference)));
     initializeSelection(reference);
-    const extended = JSON.stringify(catalog(reference));
+    remember(3);
     initializeDiscovery(reference);
-    const discovery = JSON.stringify(catalog(reference));
+    remember(4);
     initializeLearning(reference);
-    const learning = JSON.stringify(catalog(reference));
+    remember(5);
+    // Branch from the learning layout, then roll back all inbox DDL
+    // (including SQLite's sequence table) for the original proof path.
+    reference.exec("BEGIN");
+    initializeInbox(reference);
+    remember(8);
+    initializeProofs(reference);
+    remember(9);
+    initializeShares(reference);
+    remember(10);
+    reference.exec("ROLLBACK");
     reference.exec("BEGIN");
     initializeProofs(reference);
-    const proof = JSON.stringify(catalog(reference));
+    remember(6);
     initializeShares(reference);
+    remember(7);
     reference.exec("COMMIT");
-    return {
-      original: layouts,
-      extended,
-      discovery,
-      learning,
-      proof,
-      sharing: JSON.stringify(catalog(reference)),
-    };
+    return { original: layouts, versions };
   } finally {
     reference.close();
   }
@@ -78,17 +86,9 @@ export function checkCompatibility(
   layouts ??= supportedLayouts();
   const schema = JSON.stringify(catalog(db));
   if (
-    version === 7
-      ? schema !== layouts.sharing
-      : version === 6
-        ? schema !== layouts.proof
-        : version === 5
-          ? schema !== layouts.learning
-          : version === 4
-            ? schema !== layouts.discovery
-            : version === 3
-              ? schema !== layouts.extended
-              : version !== 1 || !layouts.original.has(schema)
+    version === 1
+      ? !layouts.original.has(schema)
+      : typeof version !== "number" || layouts.versions.get(version) !== schema
   )
     throw Error("Incompatible store");
   const rows = db.prepare("SELECT id FROM project LIMIT 2").all();

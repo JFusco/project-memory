@@ -3,7 +3,14 @@ import { initializeDiscovery } from "./discovery.ts";
 
 export function hasLearning(db: DatabaseSync) {
   const version = db.prepare("PRAGMA user_version").get()?.user_version;
-  return version === 5 || version === 6 || version === 7;
+  return (
+    version === 5 ||
+    version === 6 ||
+    version === 7 ||
+    version === 8 ||
+    version === 9 ||
+    version === 10
+  );
 }
 
 // Opt-in alone installs these tables. A candidate is a reference, never a
