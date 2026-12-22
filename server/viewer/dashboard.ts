@@ -1,3 +1,4 @@
+import { lessonSummaries } from "../lessons/summaries.ts";
 import { permissionSummary } from "../projects/grants.ts";
 import { clientActivity } from "../retrieval/client-activity.ts";
 import { dashboardRequest } from "./dashboard-request.ts";
@@ -31,6 +32,8 @@ function projection(
     task,
   } = input;
   switch (action) {
+    case "lessons":
+      return lessonSummaries(s, repo);
     case "permissions":
       return permissionSummary(s, repo);
     case "clientActivity":
@@ -73,7 +76,7 @@ function checkoutIdentity(root: string) {
   const revisionId = digest(JSON.stringify([checkoutId, repo.revision]));
   return { repo, checkoutId, revisionId };
 }
-function request(data: unknown, now: number) {
+function request(data: unknown, now?: number) {
   const { input, checkout, home, stamp, action } = dashboardRequest(data);
   const { repo, checkoutId, revisionId } = checkoutIdentity(checkout);
   const current = digest(JSON.stringify([revisionId, home]));
@@ -88,7 +91,11 @@ function request(data: unknown, now: number) {
     home,
     repo.project,
     (s) => {
-      const value = projection(s, repo, input);
+      const value = projection(
+        now === undefined ? { ...s, now: Date.now() } : s,
+        repo,
+        input,
+      );
       if (checkoutIdentity(checkout).revisionId !== revisionId)
         throw Error("Checkout changed");
       return {
@@ -131,7 +138,7 @@ function failure(error: unknown) {
 type Reply =
   | { ok: true; data: ReturnType<typeof request>; state?: never }
   | { ok: false; state: string; data?: never };
-export function dashboard(data: unknown, now = Date.now()): Reply {
+export function dashboard(data: unknown, now?: number): Reply {
   try {
     const reply: Reply = { ok: true, data: request(data, now) };
     if (Buffer.byteLength(JSON.stringify(reply)) > 1024 * 1024) throw Error();
