@@ -1,16 +1,15 @@
 import type { DatabaseSync } from "node:sqlite";
 
 export function hasShares(db: DatabaseSync) {
-  return db.prepare("PRAGMA user_version").get()?.user_version === 7;
+  const version = db.prepare("PRAGMA user_version").get()?.user_version;
+  return version === 7 || version === 10;
 }
 
 // Only the source of an explicit local decision needs this layout.
 export function initializeShares(db: DatabaseSync) {
   if (hasShares(db)) return;
-  if (
-    !db.isTransaction ||
-    db.prepare("PRAGMA user_version").get()?.user_version !== 6
-  )
+  const version = db.prepare("PRAGMA user_version").get()?.user_version;
+  if (!db.isTransaction || (version !== 6 && version !== 9))
     throw Error("Review unavailable");
   db.exec(`
  CREATE TABLE lesson_shares(
@@ -25,5 +24,5 @@ export function initializeShares(db: DatabaseSync) {
  CREATE TRIGGER lesson_revised BEFORE UPDATE ON lesson_proofs BEGIN
     DELETE FROM lesson_shares WHERE source=old.source;
  END;
- PRAGMA user_version=7;`);
+ PRAGMA user_version=${version === 6 ? 7 : 10};`);
 }

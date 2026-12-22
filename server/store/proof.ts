@@ -2,16 +2,14 @@ import type { DatabaseSync } from "node:sqlite";
 
 export function hasProofs(db: DatabaseSync) {
   const version = db.prepare("PRAGMA user_version").get()?.user_version;
-  return version === 6 || version === 7;
+  return version === 6 || version === 7 || version === 9 || version === 10;
 }
 
-// Only an independent result for a retained candidate may upgrade v5.
+// Only an independent result for a retained candidate may add proofs.
 export function initializeProofs(db: DatabaseSync) {
   if (hasProofs(db)) return;
-  if (
-    !db.isTransaction ||
-    db.prepare("PRAGMA user_version").get()?.user_version !== 5
-  )
+  const version = db.prepare("PRAGMA user_version").get()?.user_version;
+  if (!db.isTransaction || (version !== 5 && version !== 8))
     throw Error("Learning unavailable");
   db.exec(`
  CREATE TABLE lesson_proofs(
@@ -23,5 +21,5 @@ export function initializeProofs(db: DatabaseSync) {
  CREATE TRIGGER lesson_invalidated BEFORE DELETE ON lesson_candidates BEGIN
     DELETE FROM lesson_proofs WHERE source=old.source;
  END;
- PRAGMA user_version=6;`);
+ PRAGMA user_version=${version === 5 ? 6 : 9};`);
 }

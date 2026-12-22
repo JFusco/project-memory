@@ -11,7 +11,10 @@ function extended(db: DatabaseSync) {
     version === 4 ||
     version === 5 ||
     version === 6 ||
-    version === 7
+    version === 7 ||
+    version === 8 ||
+    version === 9 ||
+    version === 10
   );
 }
 
