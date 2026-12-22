@@ -6,6 +6,8 @@ import { spawnSync } from "node:child_process";
 import { fixture } from "../../fixture.ts";
 import { dashboard } from "../../../server/viewer/dashboard.ts";
 import { configure } from "../../../server/projects/configure.ts";
+import { access } from "../../../server/store/access.ts";
+import { setLearning } from "../../../server/projects/learning.ts";
 
 test("two homes can share a checkout without sharing a detail reference", (t) => {
   const { repo, home, root, git, init } = fixture(t);
@@ -47,22 +49,27 @@ test("the default activity location cannot act as a saved-task source even throu
   mkdirSync(parent, { recursive: true });
   const source = join(parent, "Project Memory");
   configure(source, repo);
+  access(source, repo.project, (s) => setLearning(s, repo.project, true));
   const alias = join(root, "alias");
   symlinkSync(parent, alias);
-  const read = (action: string, dir: string) => {
+  const read = (action: string, dir: string, home = root) => {
     const result = spawnSync(
       process.execPath,
       ["--disable-warning=ExperimentalWarning", "server/cli.ts", "dashboard"],
       {
         input: JSON.stringify({ action, checkout: repo.root, source: dir }),
         encoding: "utf8",
-        env: { PATH: process.env.PATH, HOME: root },
+        env: { PATH: process.env.PATH, HOME: home },
       },
     );
     assert.equal(result.status, 0);
     return JSON.parse(result.stdout).ok;
   };
+  const otherHome = join(root, "other-home");
+  mkdirSync(otherHome);
+  assert.equal(read("lessons", source, otherHome), true);
   assert.equal(read("explorer", "default"), true);
   for (const dir of ["default", source, join(alias, "Project Memory")])
-    assert.equal(read("catalog", dir), false);
+    for (const action of ["catalog", "lessons"])
+      assert.equal(read(action, dir), false);
 });

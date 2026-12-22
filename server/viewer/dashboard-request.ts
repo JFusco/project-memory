@@ -4,6 +4,7 @@ import { isolatedHome } from "../privacy/isolated.ts";
 import { defaultHome } from "../privacy/storage.ts";
 
 const operations = {
+  lessons: [],
   catalog: [],
   permissions: [],
   clientActivity: [],
@@ -35,7 +36,9 @@ export function dashboardRequest(data: unknown) {
     typeof source !== "string"
   )
     throw Error();
-  const manual = ["catalog", "handoff", "permissions"].includes(action);
+  const manual = ["catalog", "handoff", "permissions", "lessons"].includes(
+    action,
+  );
   if (!isAbsolute(source) && !(source === "default" && !manual)) throw Error();
   const home = manual
     ? isolatedHome(source)
