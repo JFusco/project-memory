@@ -1,13 +1,5 @@
 const availability = new Map([
   [
-    "codex-desktop",
-    [
-      "Reviewed saves",
-      "If you’ve already set up Project Memory in Codex Desktop, use Resume a saved task or Save a task. Review the project and changes in the Mac window.",
-      "A connection test for Codex Desktop isn’t available here yet.",
-    ],
-  ],
-  [
     "lm-studio",
     [
       "Local models",
@@ -85,11 +77,24 @@ function claudeCheck() {
     )
   );
 }
-function installationCard(id) {
+function desktopSteps() {
+  return (
+    row(
+      "$project-memory-resume",
+      "Choose Show tasks, select a task and click Preview. Send once shares the preview with this chat and its model.",
+    ) +
+    row(
+      "$project-memory-save",
+      "Update in the same chat. Review changes and removals on your Mac before saving locally. No reference to paste. If unconfirmed, resume in a new chat before retrying.",
+    ) +
+    row(
+      "Separate demo · $project-memory-demo",
+      "Uses fixed examples only. Requires separate setup with the Project Memory source code and the Project Memory Review app.",
+    )
+  );
+}
+function editorSteps(id) {
   const build = id === "grok-build";
-  const hint = build
-    ? "Looks for the Grok Build launcher without opening the app."
-    : "Looks for Cursor 3.35.11 in Applications.";
   const steps = build
     ? row(
         "Choose This Mac",
@@ -104,19 +109,25 @@ function installationCard(id) {
         "Check the model and use one local project folder. Global settings can still apply in a new folder. Cursor Agent, remote workspaces and the Grok Build Agents Window are separate.",
       );
   return (
+    steps +
+    row(
+      "Review a task",
+      "If your local chat already has an approved review, confirm the folder before choosing Show tasks. Cancel to keep the preview on this Mac.",
+    )
+  );
+}
+function installationCard(id) {
+  const { heading, hint } = installations.get(id);
+  return (
     panel(
-      build ? "Agents Window" : "Local editor",
+      heading,
       btn("Check installation", id + "-check", "btn main installation-check"),
       '<p id="' +
         id +
         '-result" role="status" class="installation-result">' +
         hint +
         "</p>" +
-        steps +
-        row(
-          "Review a task",
-          "If your local chat already has an approved review, confirm the folder before choosing Show tasks. Cancel to keep the preview on this Mac.",
-        ),
+        (id === "codex-desktop" ? desktopSteps() : editorSteps(id)),
     ) +
     note(
       "No connection tested. This check grants no project access and leaves recording and autosave unchanged.",
@@ -125,21 +136,24 @@ function installationCard(id) {
 }
 function clientDetails(id) {
   const terminal = id === "codex" || id === "grok";
-  const installation = id === "cursor" || id === "grok-build";
+  const subtitle =
+    id === "codex-desktop"
+      ? "Use only in an approved project. Cancel if the six-digit number or folder in the Mac window differs."
+      : id === "grok-build"
+        ? "Requires Cursor 3.35.11 in Applications."
+        : terminal || id === "cursor"
+          ? "This test uses no model and won’t open your projects."
+          : "No access granted here · Model service unknown";
   const intro = title(
     "Add client",
     appNames.get(id),
-    id === "grok-build"
-      ? "Requires Cursor 3.35.11 in Applications."
-      : terminal || id === "cursor"
-        ? "This test uses no model and won’t open your projects."
-        : "No access granted here · Model service unknown",
+    subtitle,
     '<div class="app-actions">' +
       btn("Back", "client-back") +
       btn("Done", "client-done") +
       "</div>",
   );
-  if (installation) return intro + installationCard(id);
+  if (installations.has(id)) return intro + installationCard(id);
   if (id === "claude") return intro + claudeCheck();
   if (terminal) return intro + terminalCheck(id);
   const [name, body, next] = availability.get(id);

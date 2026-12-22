@@ -1,10 +1,36 @@
 import AppKit
+import Synchronization
 import WebKit
+
+// Hold a reply until the test navigates away. No installed app is inspected.
+final class InstallationProbe: Sendable {
+  private let selection = Mutex(
+    (state: "verified", gate: Optional<DispatchSemaphore>.none, calls: 0))
+  var calls: Int { selection.withLock { $0.calls } }
+
+  func prepare(_ state: String, hold: Bool = false) {
+    selection.withLock {
+      $0.state = state
+      $0.gate = hold ? DispatchSemaphore(value: 0) : nil
+    }
+  }
+
+  func release() { _ = selection.withLock { $0.gate?.signal() } }
+
+  func check() -> String {
+    let (state, gate) = selection.withLock {
+      $0.calls += 1
+      return ($0.state, $0.gate)
+    }
+    if let gate, gate.wait(timeout: .now() + 20) == .timedOut { return "unverified" }
+    return state
+  }
+}
 
 extension Smoke {
   struct InstallationCard {
     let id, name, action: String
-    let fixture: CursorFixture
+    let fixture: InstallationProbe
     let initial, missing, unverified, found: String
   }
 
@@ -26,13 +52,13 @@ extension Smoke {
   }
 
   static func checkRejected(_ card: InstallationCard, _ fields: String) async throws {
-    let before = (editor.calls, buildLauncher.calls)
+    let before = installationCards.map { $0.fixture.calls }
     let result = try await host.web.callAsyncJavaScript(
       """
       try { await post('\(card.action)', {\(fields)}); return false; }
       catch { return true; }
       """, arguments: [:], in: nil, contentWorld: .page)
-    guard result as? Bool == true, (editor.calls, buildLauncher.calls) == before else {
+    guard result as? Bool == true, installationCards.map({ $0.fixture.calls }) == before else {
       throw Refusal.invalid
     }
   }

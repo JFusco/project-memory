@@ -9,21 +9,39 @@ extension Smoke {
     initial: "Looks for the Grok Build launcher without opening the app",
     missing: "Cursor wasn’t found in Applications",
     unverified: "Couldn’t verify the Grok Build launcher", found: "Grok Build launcher found")
-  static let installationCards = [cursor, grokBuild]
+  private static let desktop = InstallationCard(
+    id: "codex-desktop", name: "Codex Desktop", action: "codexDesktopInstallation",
+    fixture: codexDesktop, initial: "Looks for ChatGPT 26.1215.61830 in Applications",
+    missing: "ChatGPT wasn’t found in Applications",
+    unverified: "Couldn’t verify ChatGPT 26.1215.61830", found: "ChatGPT 26.1215.61830 found")
+  static let installationCards = [cursor, grokBuild, desktop]
 
   static func installationsBeforeProject() async throws {
     try await click("#screen [data-action=add-client]")
     try await screen("Add client", selected: "Connections")
+    try await searchClients("ChatGPT", matches: ["codex-desktop"])
+    try await searchClients("Reviewed saves", matches: ["codex-desktop"])
     for card in installationCards {
       try await searchClients(card.name, matches: [card.id])
       try await chooseWithKeyboard(card)
       try await installationStatus(card, card.initial)
-      if card.id == "cursor" {
+      switch card.id {
+      case "cursor":
         try await expect("Grok Build Agents Window")
-      } else {
+      case "grok-build":
         try await expect("Requires Cursor 3.35.11 in Applications")
         try await expect("Choose This Mac")
         try await expect("Available Tools")
+      case "codex-desktop":
+        try await expect("six-digit number")
+        try await expect("$project-memory-resume")
+        try await expect("Show tasks")
+        try await expect("Send once")
+        try await expect("$project-memory-save")
+        try await expect("resume in a new chat")
+        try await expect("$project-memory-demo")
+        try await expect("fixed examples")
+      default: throw Refusal.invalid
       }
       try await expect("No connection tested")
       try await checkRejected(card, "generation: generation - 1")
@@ -47,9 +65,29 @@ extension Smoke {
       try await press("client-back")
       try await verify("document.activeElement.dataset.action === 'client-\(card.id)'")
     }
-    try await searchClients("Check installation", matches: ["cursor", "grok-build"])
-    try await switchInstallations(from: cursor, to: grokBuild)
-    try await switchInstallations(from: grokBuild, to: cursor)
+    try await searchClients(
+      "Check installation", matches: ["cursor", "grok-build", "codex-desktop"])
+    for old in installationCards {
+      for next in installationCards where old.id != next.id {
+        try await switchInstallations(from: old, to: next)
+      }
+    }
+    try await switchToCodexCLI()
+  }
+
+  private static func switchToCodexCLI() async throws {
+    try await searchClients("Codex", matches: ["codex", "codex-desktop"])
+    try await press("client-codex-desktop")
+    try await startInstallationCheck(desktop)
+    try await press("client-back")
+    try await press("client-codex")
+    try await screen("Codex CLI", selected: "Connections")
+    desktop.fixture.release()
+    try await pause()
+    try await verify(
+      "!$('codex-desktop-result') && !document.body.innerText.includes('\(desktop.found)')")
+    try await verify("$('client-command').innerText.includes('check-codex.command')")
+    try await press("client-back")
   }
 
   private static func switchInstallations(from old: InstallationCard, to next: InstallationCard)

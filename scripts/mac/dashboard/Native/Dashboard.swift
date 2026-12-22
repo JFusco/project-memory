@@ -16,6 +16,7 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
   var picker: @MainActor (String) -> URL? = Dashboard.choose
   var cursorInstallation: @Sendable () -> String = { CursorInstallation.check() }
   var grokBuildInstallation: @Sendable () -> String = { CursorInstallation.check(.grokBuild) }
+  var codexDesktopInstallation: @Sendable () -> String = { CodexDesktopInstallation.check() }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -65,7 +66,9 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     let handler = Bridge(
       contents: contents, choose: picker,
       installationChecks: [
-        "cursorInstallation": cursorInstallation, "grokBuildInstallation": grokBuildInstallation,
+        "cursorInstallation": cursorInstallation,
+        "grokBuildInstallation": grokBuildInstallation,
+        "codexDesktopInstallation": codexDesktopInstallation,
       ])
     bridge = handler
     cfg.userContentController.addScriptMessageHandler(
