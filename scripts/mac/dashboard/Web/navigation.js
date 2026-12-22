@@ -39,18 +39,62 @@ document.addEventListener("keydown", (e) => {
     $("picker").focus();
   }
 });
-function render(html, move = false) {
-  const before = takePosition();
+let clientReturn, timelineReturn;
+function begin(action, kind = "list", index) {
+  const route = {
+    action,
+    page,
+    kind,
+    index,
+    tab: page === 5 ? activity.tab : 0,
+  };
   side.querySelectorAll("button").forEach((b) => {
     const current = page === Number(b.dataset.action);
     b.classList.toggle("on", current);
     if (current) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
+  return { route, before: takePosition(route) };
+}
+// Client cards and Back replace the sheet synchronously, without a bridge read.
+function clientTransition() {
+  const fromList = $("client-search");
+  return begin("client", fromList ? (clientReturn ? "card" : "list") : "apps");
+}
+function render(html, move = false, change = clientTransition()) {
+  const { route, before } = change;
   screenRoot.innerHTML = '<div class="sheet">' + html + "</div>";
-  screenRoot.parentElement.scrollTop = 0;
-  showMotion(before, String(page));
+  const scroll = screenRoot.parentElement;
+  scroll.scrollTop = 0;
+  if (route.action === "client") {
+    if (screenRoot.querySelector('[data-action="client-back"]'))
+      route.kind = "card";
+    else {
+      const field = $("client-search"),
+        prior = clientReturn;
+      clientReturn = undefined;
+      route.kind = field ? "apps" : "list";
+      if (field && prior) {
+        Promise.resolve().then(() => {
+          if ($("client-search") !== field) return;
+          const choice = screenRoot.querySelector(
+            '[data-action="client-' + prior.key + '"]',
+          );
+          if (choice && !choice.hidden) scroll.scrollTop = prior.top;
+        });
+      }
+    }
+  }
+  showMotion(before, route);
   if (move) screenRoot.querySelector("h1")?.focus({ preventScroll: true });
+}
+function restoreRecord(prior, records) {
+  const i = records?.value?.items.findIndex((row) => row.id === prior.id);
+  if (i == null || i < 0) return;
+  screenRoot.parentElement.scrollTop = prior.top;
+  screenRoot
+    .querySelector('[data-action="record-' + i + '"]')
+    ?.focus({ preventScroll: true });
 }
 async function query(action, key, extra = {}) {
   if (!labels[key]) return { state: "missing" };
@@ -61,12 +105,15 @@ async function query(action, key, extra = {}) {
   }
 }
 function failed(error) {
+  stopMotion();
+  clientReturn = timelineReturn = undefined;
   snapshot = {};
   $("privacy").textContent = "Read stopped";
   render(
     heading(screens[page][0], "", btn("Setup", "3")) +
       panel("Couldn’t load this view", "", issue(error)),
     true,
+    begin("error"),
   );
 }
 async function visit(action, where = page, index) {
@@ -74,16 +121,24 @@ async function visit(action, where = page, index) {
   const id = ++epoch,
     previous = snapshot;
   const clientView =
-    action === "project" && page === 2 &&
+    action === "project" &&
+    page === 2 &&
     screenRoot.querySelector('[data-action="client-done"]')
       ? screenRoot.firstElementChild
       : null;
   const scrollTop = screenRoot.parentElement.scrollTop;
+  if (!clientView) clientReturn = undefined;
+  const returning =
+    action === "view" && where === 5 && activity.tab === 1 && previous.record
+      ? timelineReturn
+      : undefined;
+  const row = action === "record" && previous.records?.value?.items[index];
+  timelineReturn = row?.id ? { id: row.id, top: scrollTop } : undefined;
   snapshot = {};
   if (where !== 5 || page !== 5 || action === "close") activity = initial();
   if (action === "refresh") activity = { ...initial(), tab: activity.tab };
   page = where;
-  stopMotion();
+  let change = begin(action, index === undefined ? "list" : action, index);
   $("privacy").textContent = "Loading…";
   screenRoot.replaceChildren();
   try {
@@ -101,9 +156,12 @@ async function visit(action, where = page, index) {
         $("picker").focus();
         return;
       }
+      clientReturn = undefined;
+      if (response.cancelled) change.route.action = "cancelled";
       if (action === "project" && labels.project && !response.cancelled) {
         page = 3;
         activity = initial();
+        change = begin(action);
       }
       if (labels.project && page !== 3) {
         const reads = page === 5 ? requests() : {};
@@ -146,7 +204,8 @@ async function visit(action, where = page, index) {
               : page === 5
                 ? dashboard(next)
                 : connections(next, page === 4);
-    render(html, epoch > 1);
+    render(html, epoch > 1, change);
+    if (returning) restoreRecord(returning, next.records);
   } catch {
     if (epoch === id) failed({ state: "unavailable" });
   }
@@ -155,6 +214,13 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-action]");
   if (!b) return;
   const a = b.dataset.action;
+  if (
+    page === 2 &&
+    b.classList.contains("app-choice") &&
+    appNames.has(a.slice(7))
+  ) {
+    clientReturn = { key: a.slice(7), top: screenRoot.parentElement.scrollTop };
+  }
   if (a === "theme") {
     b.textContent = document.body.classList.toggle("light")
       ? "Dark mode"

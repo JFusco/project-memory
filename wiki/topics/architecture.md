@@ -61,6 +61,8 @@ The [project timeline](../../server/retrieval/project.ts) includes retained acti
 
 The [Mac window](../../scripts/mac/dashboard/Native/Dashboard.swift) starts with no project. Its [bridge](../../scripts/mac/dashboard/Native/Bridge.swift) keeps folder paths in native memory and accepts commands only from the bundled main page. The [reader](../../scripts/mac/dashboard/Native/Reader.swift) starts a short-lived copy of the packaged engine. Changing projects or sources cancels old reads. Close project to discard the selection. The separate approval window still owns consent.
 
+[Mac navigation](../journal/2026-12-21-smooth-navigation.md) highlights the requested screen immediately. Only the latest request can display its result. The app discards private text and controls before a transition and uses empty panel shapes for the exit. Reduce Motion skips the animations.
+
 ### Build the Mac window
 
 Use Apple silicon, macOS 15 or later and the Xcode command line tools. Start from a clean commit with Node 24.14 or later and pnpm 12.26.0. Run `pnpm install --frozen-lockfile` first so the production packages are cached. Download the [official Darwin arm64 archive](https://nodejs.org/dist/v24.14.0/node-v24.14.0-darwin-arm64.tar.gz). The build checks the pinned SHA-256, stages only the production packages and signs the helper before signing the app.

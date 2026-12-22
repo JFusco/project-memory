@@ -1,99 +1,221 @@
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const ease = [0.16, 1, 0.3, 1];
-const tabGroups = ["#side", ".subnav"];
 const canMove = () =>
   !reduced.matches &&
   !document.hidden &&
   typeof Element.prototype.animate === "function";
-let runningMotions = [],
-  lastView = "";
-function stopMotion() {
-  for (const anim of runningMotions) anim.cancel();
-  runningMotions = [];
-  document.querySelectorAll("#screen > .exiting").forEach((el) => el.remove());
-}
-const runMotion = (el, props, opts) => {
-  if (!el || !canMove()) return;
-  const handle = el.animate(props, {
-    duration: opts.duration * 1000,
-    delay: (opts.delay || 0) * 1000,
-    easing: "cubic-bezier(" + opts.ease.join(",") + ")",
+const glide = document.createElement("i");
+glide.className = "glide";
+glide.setAttribute("aria-hidden", "true");
+const sheetMotions = new Set();
+let displayed, currentMotion, markerFlight;
+const travel = (y) => "translateY(" + y + "px)";
+
+function animatePart(
+  el,
+  frames,
+  duration,
+  { delay = 0, cleanup, main = false } = {},
+) {
+  const handle = el.animate(frames, {
+    duration,
+    delay,
+    fill: "backwards",
+    easing: main
+      ? "cubic-bezier(0.25, 0.75, 0.3, 1)"
+      : "cubic-bezier(0.16, 1, 0.3, 1)",
   });
-  runningMotions.push(handle);
-  return handle;
-};
-function takePosition() {
-  const marks = tabGroups.map((q) =>
-    document.querySelector(q + " .glide")?.getBoundingClientRect(),
-  );
-  stopMotion();
-  return { marks };
+  if (el === glide) markerFlight = handle;
+  else sheetMotions.add(handle);
+  function done() {
+    // A cancelled departure may already have been retargeted on the same layer.
+    if (sheetMotions.delete(handle)) cleanup?.();
+    if (handle === markerFlight) markerFlight = undefined;
+  }
+  handle.finished.then(done, done);
 }
-function showMotion(before, view) {
-  const scope = $("screen");
-  tabGroups.forEach((q, i) => {
-    const group = document.querySelector(q),
-      target = group?.querySelector("button.on");
-    group
-      ?.querySelectorAll("button.nav-item,.subnav button")
-      .forEach((b) => b.setAttribute("aria-pressed", String(b === target)));
-    group?.querySelectorAll(".glide").forEach((el) => el.remove());
-    if (!target) return;
-    const marker = document.createElement("i");
-    marker.className = "glide";
-    marker.setAttribute("aria-hidden", "true");
-    target.append(marker);
-    const from = before.marks[i],
-      to = marker.getBoundingClientRect();
-    if (
-      !from?.width ||
-      !to.width ||
-      !to.height ||
-      Math.abs(from.x - to.x) +
-        Math.abs(from.y - to.y) +
-        Math.abs(from.width - to.width) <
-        1
-    )
-      return;
-    const start =
-      "translate(" +
-      (from.x - to.x) +
-      "px," +
-      (from.y - to.y) +
-      "px) scale(" +
-      from.width / to.width +
-      "," +
-      from.height / to.height +
-      ")";
-    runMotion(
-      marker,
-      { transform: [start, "translate(0px,0px) scale(1,1)"] },
-      { duration: 0.18, ease },
+function stopSheet(keepDeparture = false) {
+  for (const handle of sheetMotions) handle.cancel();
+  sheetMotions.clear();
+  if (!keepDeparture)
+    document.querySelector("#workspace > .departure")?.remove();
+}
+function stopMotion() {
+  stopSheet();
+  markerFlight?.cancel();
+  if (currentMotion) currentMotion.enabled = false;
+}
+function retarget(enabled) {
+  const target = side.querySelector("button.nav-item.on");
+  if (!target || glide.parentElement === target) return;
+  // Sample the moving marker before its previous effect is cancelled.
+  const from = glide.getBoundingClientRect();
+  markerFlight?.cancel();
+  target.append(glide);
+  if (!from.width || !enabled) return;
+  const y = from.top - glide.getBoundingClientRect().top;
+  if (Math.abs(y) >= 0.5)
+    animatePart(glide, { transform: [travel(y), travel(0)] }, 180);
+}
+
+function direction(route) {
+  if (!displayed) return 1;
+  if (route.page !== displayed.page) {
+    const order = [...side.querySelectorAll("button.nav-item")].map((button) =>
+      Number(button.dataset.action),
+    );
+    return Math.sign(order.indexOf(route.page) - order.indexOf(displayed.page));
+  }
+  const depth = { list: 0, apps: 1, card: 2, task: 1, record: 1 };
+  return Math.sign(
+    route.tab - displayed.tab ||
+      depth[route.kind] - depth[displayed.kind] ||
+      (route.index ?? 0) - (displayed.index ?? 0),
+  );
+}
+function visible(rect, port) {
+  return (
+    rect.width &&
+    rect.height &&
+    rect.top < port.bottom &&
+    rect.bottom > port.top &&
+    rect.left < port.right &&
+    rect.right > port.left
+  );
+}
+function placeBox(el, rect, base) {
+  Object.assign(el.style, {
+    left: rect.left - base.left + "px",
+    top: rect.top - base.top + "px",
+    width: rect.width + "px",
+    height: rect.height + "px",
+  });
+}
+function depart(sheet, dir, main, from) {
+  const host = $("workspace");
+  const port = screenRoot.parentElement.getBoundingClientRect();
+  const boxes = [...sheet.querySelectorAll(".panel,.app-choice")]
+    .map((el) => el.getBoundingClientRect())
+    .filter((rect) => visible(rect, port))
+    .slice(0, 6);
+  if (!boxes.length) {
+    const bounds = sheet.getBoundingClientRect();
+    if (!visible(bounds, port)) return;
+    boxes.push(bounds);
+  }
+  // Draw only empty surfaces outside the live sheet. Never retain its content.
+  const layer = document.createElement("div");
+  layer.inert = true;
+  layer.setAttribute("aria-hidden", "true");
+  layer.className = "departure";
+  placeBox(layer, port, host.getBoundingClientRect());
+  const surface = document.createElement("div");
+  surface.className = "departure-surface";
+  for (const rect of boxes) {
+    const shape = document.createElement("i");
+    placeBox(shape, rect, port);
+    surface.append(shape);
+  }
+  layer.append(surface);
+  host.append(layer);
+  moveDeparture(layer, dir, main, from);
+}
+function moveDeparture(layer, dir, main, from) {
+  animatePart(
+    layer.firstElementChild,
+    {
+      transform: [
+        travel(from),
+        travel(dir * (main ? screenRoot.parentElement.clientHeight : 12)),
+      ],
+      opacity: [1, main ? 0.8 : 0],
+    },
+    main ? 260 : 135,
+    { cleanup: () => layer.remove(), main },
+  );
+}
+const changesView = (action) =>
+  ["view", "task", "record", "client"].includes(action);
+function takePosition(route) {
+  const enabled = canMove();
+  const main =
+    route.action === "view" && !!displayed && displayed.page !== route.page;
+  const sheet = screenRoot.firstElementChild;
+  const layer =
+    enabled && !sheet && route.action === "view" && currentMotion?.mainDeparture
+      ? document.querySelector("#workspace > .departure")
+      : null;
+  // Sample the moving surface before cancellation resets its layout position.
+  const moving = layer?.firstElementChild || (main && enabled ? sheet : null);
+  const top = moving?.getBoundingClientRect().top;
+  stopSheet(!!layer);
+  const from = moving ? top - moving.getBoundingClientRect().top : 0;
+  currentMotion = { enabled, main, mainDeparture: main || !!layer };
+  retarget(enabled && route.action !== "error");
+  const dir = direction(route);
+  if (layer) {
+    moveDeparture(layer, main ? dir : 0, true, from);
+  } else if (enabled && sheet && dir && changesView(route.action)) {
+    depart(sheet, dir, main, from);
+  }
+  return currentMotion;
+}
+function enter(el, y, duration, delay) {
+  animatePart(
+    el,
+    { transform: [travel(y), travel(0)], opacity: [0.5, 1] },
+    duration,
+    { delay },
+  );
+}
+function stagger(sheet, kind, dir) {
+  const scope =
+    kind === "task"
+      ? sheet.querySelector(".task-grid > .panel:nth-child(2)")
+      : sheet;
+  if (!scope) return;
+  const port = screenRoot.parentElement.getBoundingClientRect();
+  const matches = scope.querySelectorAll(
+    ".panel,.event,.task,.line:not(.head),.app-choice",
+  );
+  const items = [...matches].filter((el) =>
+    visible(el.getBoundingClientRect(), port),
+  );
+  items
+    .filter((el) => !items.some((other) => other !== el && el.contains(other)))
+    .slice(0, 6)
+    .forEach((el, i) => enter(el, -5 * dir, 150, 12 * i));
+}
+function showMotion(before, route) {
+  if (before !== currentMotion) return;
+  const changedProject = route.action === "project" || route.action === "close";
+  const dir = direction(route) || (changedProject ? 1 : 0);
+  displayed = route;
+  const sheet = screenRoot.firstElementChild;
+  if (!sheet || !dir || !before.enabled || !canMove()) return;
+  if (!changedProject && !changesView(route.action)) return;
+  Promise.resolve().then(() => {
+    if (before !== currentMotion || !before.enabled || !canMove()) return;
+    if (sheet !== screenRoot.firstElementChild) return;
+    // Measure at rest. A full slide starts with all incoming rows outside the viewport.
+    stagger(sheet, route.kind, dir);
+    if (!before.main) return enter(sheet, -12 * dir, 200);
+    const scroll = screenRoot.parentElement;
+    const port = scroll.getBoundingClientRect();
+    const bounds = sheet.getBoundingClientRect();
+    const above = Math.max(0, port.top - bounds.top);
+    const below = Math.max(0, bounds.bottom - port.bottom);
+    const clip = "inset(" + above + "px 0 " + below + "px 0)";
+    animatePart(
+      sheet,
+      {
+        transform: [travel(-dir * scroll.clientHeight), travel(0)],
+        opacity: [0.8, 1],
+        clipPath: [clip, clip],
+      },
+      260,
+      { main: true },
     );
   });
-  const last = lastView;
-  lastView = view;
-  if (!canMove() || view === last) return;
-  const stage = scope.firstElementChild;
-  runMotion(
-    stage,
-    { transform: ["translateX(-100%)", "translateX(0%)"] },
-    { duration: 0.26, ease },
-  );
-  const tiles = [
-    ...stage.querySelectorAll(".panel,.stripe:not(.panel .stripe),.bar"),
-  ].slice(0, 8);
-  const parts =
-    tiles.length > 1
-      ? tiles
-      : [...stage.querySelectorAll(".line:not(.head),.step")].slice(0, 8);
-  parts.forEach((el, i) =>
-    runMotion(
-      el,
-      { opacity: [0, 1], transform: ["translateY(6px)", "translateY(0px)"] },
-      { duration: 0.18, ease, delay: i * 0.018 },
-    ),
-  );
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopMotion();
