@@ -67,6 +67,25 @@ esac
     Reply.valid(["items":[row],"learning":learning,"withheld":withheld] as Object,"lessons")
   }
   precondition(lessons(report,withheld:199))
+  let token=String(repeating:"a",count:64)
+  func reply(_ label:Any?, action:String="lessons") throws -> Bool {
+    var data:Object=["checkoutId":token,"revisionId":token,"stamp":token,"events":true,
+      "available":["catalog":true,"baseline":true,"daily":true,"reasons":true],
+      "value":["learning":true,"withheld":0,"items":[report]] as Object]
+    data["treeLabel"]=label
+    if action=="catalog" { data["value"]=[Object]() }
+    let bytes=try JSONSerialization.data(withJSONObject:["ok":true,"data":data] as Object)
+    return (try? Reply(bytes,action:action)) != nil
+  }
+  let tag="abcd1234ef00"
+  let accepted=try reply(tag)
+  let catalog=try reply(nil,action:"catalog")
+  let wrongAction=try reply(tag,action:"catalog")
+  precondition(accepted && catalog && !wrongAction)
+  for invalid:Any? in [nil,token,"abcd1234ef0","abcd1234ef0/","abcD1234ef00",123] {
+    let accepted=try reply(invalid)
+    precondition(!accepted)
+  }
   precondition(!lessons(report,learning:false) && !lessons(report,withheld:200))
   let invalid: [(String,Any)] = [("task","extra"),("checked",9),("checked",NSNull()),
     ("sameRevision",1),("evidence","disputed"),("agent","unsupported"),("symptom","other"),

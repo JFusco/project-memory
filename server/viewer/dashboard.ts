@@ -99,6 +99,9 @@ function request(data: unknown, now?: number) {
           : {
               data: {
                 checkoutId,
+                ...(action === "lessons"
+                  ? { treeLabel: repo.tree.slice(0, 12) }
+                  : {}),
                 revisionId,
                 stamp: current,
                 available: s.available,

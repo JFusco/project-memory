@@ -43,7 +43,7 @@ extension Smoke {
     try await ready()
     for (action, name) in [
       ("1", "Saved tasks"), ("2", "Connections"), ("4", "Client health"),
-      ("3", "Setup"), ("0", "Overview"), ("6", "Lessons"), ("5", "Activity"),
+      ("3", "Setup"), ("0", "Overview"), ("6", "Private reports"), ("5", "Activity"),
     ] {
       try await click("#side [data-action='\(action)']")
       try await screen(name)
@@ -69,7 +69,12 @@ extension Smoke {
     try await click("#picker")
     try await press("saved")
     try await press("6")
-    try await screen("Lessons")
+    try await screen("Private reports")
+    try await verify("getComputedStyle(document.querySelector('.lesson-checkout')).textTransform === 'none'")
+    try await expect("demo · " + args[6])
+    try await expect("2 reports")
+    try await expect("2 of 2 visible")
+    try await expect("The last row was missing without a line break")
     try await expect("Checked the first page only")
     try await expect("Read every page")
     try await expect("Reconciled both batches")
@@ -81,9 +86,21 @@ extension Smoke {
     host.window.setContentSize(NSSize(width: 1190, height: 780))
     if try await js("document.body.classList.contains('light')") == "true" { try await press("theme") }
     try await capture("lessons-dark")
+    try await js("$('lesson-evidence').focus(),$('lesson-evidence').value='verified',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
+    try await expect("2 reports")
+    try await expect("1 of 2 visible")
+    try await verify("document.querySelectorAll('.lesson-card').length===1 && !$('lesson-results').innerText.includes('last row')")
+    try await verify("document.activeElement === $('lesson-evidence')")
+    try await capture("verified-dark")
+    try await js("$('lesson-evidence').value='',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
+    try await expect("2 of 2 visible")
     try await press("theme")
     try await capture("lessons-light")
     try await js("$('lesson-evidence').focus(),$('lesson-evidence').value='reported',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
+    try await expect("The last row was missing without a line break")
+    try await verify("!$('lesson-results').innerText.includes('Read every page')")
+    try await js("$('lesson-evidence').value='disputed',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
+    try await expect("2 reports")
     try await expect("No matching reports")
     try await verify("document.activeElement === $('lesson-evidence')")
     try await press("refresh")

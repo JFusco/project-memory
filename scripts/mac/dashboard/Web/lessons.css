@@ -1,3 +1,7 @@
+.lesson-checkout {
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
 .lesson-source,
 .lesson-filters,
 .lesson-card .row,
@@ -22,6 +26,46 @@
 }
 .lesson-source .ico {
   color: var(--mint);
+}
+.lesson-patterns,
+.lesson-single,
+.lesson-withheld {
+  margin-bottom: 16px;
+}
+.lesson-patterns {
+  background: color-mix(in srgb, var(--mint) 7%, transparent);
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--mint);
+  border-radius: 10px;
+}
+.lesson-patterns ul {
+  padding: 0;
+  margin: 8px 0;
+  list-style: none;
+}
+.lesson-patterns li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 4px 0;
+}
+.lesson-patterns p,
+.lesson-single {
+  font-size: 13px;
+}
+.lesson-limits summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--mint);
+}
+.lesson-limits summary:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+.lesson-limits[open] p {
+  margin-top: 8px;
 }
 .lesson-filters label {
   display: grid;

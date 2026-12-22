@@ -142,7 +142,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       selection.entries = entries
       return ["value": entries.compactMap { $0["title"] as? String }]
     }
-    return ["value": data["value"]!, "available": data["available"]!]
+    var result: Object = ["value": data["value"]!, "available": data["available"]!]
+    if action == "lessons" { result["treeLabel"] = data["treeLabel"] }
+    return result
   }
 
   private func changed() -> Object {

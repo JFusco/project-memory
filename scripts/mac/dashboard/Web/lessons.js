@@ -35,7 +35,7 @@ function lessonCard(item) {
         : "Different commit";
   const fields = [
     ["Problem", item.failed],
-    ["Fix", item.resolution],
+    ["Fix tried", item.resolution],
     ["Reported check", item.reportedCheck],
   ];
   const check =
@@ -91,11 +91,12 @@ function lessonBody(result) {
     );
   if (result.state === "unsupported")
     return panel(
-      "Lesson status unknown",
+      "Private reports unsupported",
       btn("Setup", "3"),
-      "<p>This saved folder doesn’t support lesson reports for this project. Check the selected folder in Setup.</p>",
+      "<p>This saved folder doesn’t support private reports for this project. Check the selected folder in Setup.</p>",
     );
-  if (!result.value) return panel("Lessons unavailable", "", issue(result));
+  if (!result.value)
+    return panel("Private reports unavailable", "", issue(result));
   const { learning, withheld, items } = result.value;
   if (!learning)
     return panel(
@@ -112,10 +113,10 @@ function lessonBody(result) {
       : panel(
           "No retained reports",
           "",
-          "<p>No lesson reports were found for this checkout in the last 30 days.</p>",
+          "<p>No private reports were found for this checkout in the last 30 days.</p>",
         );
   const operations = [...new Set(items.map((item) => item.operation))].sort();
-  return `<div class="lesson-filters">
+  return `${warning}${lessonPatterns(items)}<div class="lesson-filters">
     ${lessonSelect(
       "operation",
       "Operation",
@@ -128,16 +129,23 @@ function lessonBody(result) {
       "All evidence",
       Object.entries(lessonEvidence).map(([key, [name]]) => [key, name]),
     )}
-    </div>${warning}<div id="lesson-results">${lessonResults(items)}</div>
-    <p class="lesson-limits">Counts exclude revoked or replaced approvals. A retained record may no longer apply. Check permission separately before sharing.</p>`;
+    </div><div id="lesson-results">${lessonResults(items)}</div>
+    <p class="lesson-limits">Independent verification does not grant permission to share. Approval counts exclude revoked or replaced approvals. A retained record may no longer apply.</p>`;
 }
 
 function lessons(result) {
+  const checkout = `Checkout · <bdi>${escapeText(labels.project)}</bdi>`;
+  const tag = result.treeLabel ? " · " + escapeText(result.treeLabel) : "";
   return (
-    heading("Lessons", "Private Project Memory reports", btn("Setup", "3")) +
+    title(
+      `<span class="lesson-checkout">${checkout}${tag}</span>`,
+      "Private reports",
+      "Problems, fixes and independent checks on this Mac",
+      btn("Setup", "3"),
+    ) +
     `<div class="lesson-source">${ico("folder")}<span>Saved tasks · ${sourceName("saved")}</span><span>Last 30 days</span></div>` +
     lessonBody(result) +
-    '<p class="lesson-limits">These reports are separate from Activity events, Office guidance and published Brain knowledge.</p>'
+    '<details class="lesson-limits"><summary>Why can the counts differ?</summary><p>Activity counts client events. A saved task alone doesn’t create a report. Office guidance comes from team work. Publishing to Brain is separate.</p></details>'
   );
 }
 
