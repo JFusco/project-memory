@@ -48,6 +48,17 @@ const matching =
   scopedWriters +
   ")";
 
+// Include hidden and future copies even when no card can be displayed.
+export function awaitingReview(
+  { db, now }: Store,
+  { epoch, tree, root }: InboxScope,
+  key: string,
+) {
+  return !!db
+    .prepare("SELECT 1 FROM lesson_pending" + matching + " LIMIT 1")
+    .get(key, cutoff(now), epoch, tree, root);
+}
+
 // A read may still see rows awaiting ordinary expiry. Ignore those, but
 // include future and invalid peers when comparing live group membership.
 export function completeGroup(

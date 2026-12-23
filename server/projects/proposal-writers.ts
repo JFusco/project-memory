@@ -44,22 +44,39 @@ export function initialWriters(
   roster: ProposalRoster,
   deadline?: number,
 ): () => void {
-  const { project, epoch, home } = origin;
+  if (
+    !current(s, origin) ||
+    roster.home !== origin.home ||
+    roster.project !== origin.project ||
+    roster.epoch !== origin.epoch
+  )
+    throw Error("Approval unavailable");
+  return prepareWriters(s, roster, origin, deadline);
+}
+
+// A human decision can initialize an empty roster without becoming a writer.
+export function prepareWriters(
+  s: Store,
+  { home, project, epoch, writers: entries }: ProposalRoster,
+  origin?: ProposalOrigin,
+  deadline?: number,
+) {
+  const path = s.db.location();
   if (
     hasInbox(s.db) ||
-    !current(s, origin) ||
-    roster.home !== home ||
-    roster.project !== project ||
-    roster.epoch !== epoch ||
-    !Array.isArray(roster.writers)
+    !path ||
+    dirname(path) !== home ||
+    !epoch ||
+    learningEpoch(s, project) !== epoch ||
+    !Array.isArray(entries)
   )
     throw Error("Approval unavailable");
   const seen = new Set<string>(),
     stamps = new Set<string>();
   const writers: ProposalWriter[] = [];
-  const expected = JSON.stringify(recipientKey(origin));
-  let match = false;
-  for (const { tree, root, agent, provider, stamp } of roster.writers) {
+  const expected = origin && JSON.stringify(recipientKey(origin));
+  let match = !origin;
+  for (const { tree, root, agent, provider, stamp } of entries) {
     const writer = Object.freeze({ tree, root, agent, provider, stamp });
     const id = JSON.stringify(recipientKey(writer));
     if (
@@ -74,6 +91,7 @@ export function initialWriters(
     stamps.add(stamp);
     const revision = checkoutRevision(project, writer, deadline);
     if (
+      origin &&
       stamp === origin.stamp &&
       id === expected &&
       origin.revision === revision

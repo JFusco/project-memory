@@ -14,6 +14,8 @@ The [local preview](../../server/lessons/inbox/preview.ts) rechecks stored field
 
 An explicit [save](../../server/lessons/inbox/save.ts) consumes the original copies and suppresses that original from all writers across commits in this checkout, even after edits. It does not silently suppress different wording. Read the private version in **Saved**. Confirm [Forget](../../server/retention/lesson-saved.ts) to allow a new proposal. A corrupt save is withheld. Turning learning off clears withheld entries along with every other private save for the project.
 
+The [internal confirmation operation](../../server/lessons/inbox/confirm.ts) supports an unassigned draft when a person confirms the destination and text together. This operation is separate from the available app controls. It leaves matching pending copies intact and refuses a duplicate. A human save alone grants no client approval, proof, recall or sharing rights.
+
 If a result is unknown, refresh both collections before making another decision. A lost acknowledgment does not prove that the write failed. Follow the [recovery guidance](../../README.md#if-a-store-is-unavailable) before changing versions.
 
 ### Check test file selection

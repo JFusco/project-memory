@@ -65,8 +65,22 @@ export function saveReviewed(
   )
     return false;
   if (!completeGroup(s, scope, group)) return false;
+  const token = insertPrivateLesson(s, scope, group.key, card);
+  if (claim) recordProvenance(s, scope, token, claim, group.members);
+  consumeCopies(s, scope, group);
+  return true;
+}
+
+// Only called after validating the appropriate human decision.
+export function insertPrivateLesson(
+  s: Store,
+  scope: InboxScope,
+  key: string,
+  card: LessonDraft["card"],
+) {
+  if (!s.db.isTransaction) throw Error("Save unavailable");
   const { epoch, tree, root } = scope;
-  const id = savedId(scope, group.key);
+  const id = savedId(scope, key);
   const token = savedToken(scope, id, s.now, card, randomUUID());
   const saved = s.db
     .prepare(
@@ -89,7 +103,5 @@ export function saveReviewed(
       card.check,
     );
   if (saved.changes !== 1) throw Error("Save unavailable");
-  if (claim) recordProvenance(s, scope, token, claim, group.members);
-  consumeCopies(s, scope, group);
-  return true;
+  return token;
 }
