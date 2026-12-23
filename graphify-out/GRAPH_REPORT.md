@@ -1,39 +1,39 @@
 # Graph Report - project-memory  (2026-12-23)
 
 ## Corpus Check
-- 236 files · ~70,147 words
+- 266 files · ~84,592 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: .command 3, .plist 1)
 
 ## Summary
-- 1474 nodes · 4333 edges · 85 communities (59 shown, 26 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 167 edges (avg confidence: 0.85)
+- 1749 nodes · 5140 edges · 86 communities (66 shown, 20 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 227 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6c7ad66f`
+- Built from commit: `39ab67ff`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - validate.ts
-- storeFile
-- agents/connection.ts
-- Store
-- Selection
-- publish-refresh.cjs
-- cli.ts
-- save-request.ts
+- ProposalSettings
+- LessonChannel
+- bind.ts
+- Folder
+- refresh.cjs
+- filter.ts
+- saveRequest
 - ref_node_child_process
 - Panel
 - validate_pr_body.cjs
 - build-review.sh
-- Bridge
+- eligible.ts
 - ref_node_fs
 - validate_wiki_pr_body.cjs
 - add-client.js
 - mcp/serve.ts
-- filter.ts
+- identity.ts
 - Dashboard
 - digest
 - pages.js
@@ -42,124 +42,127 @@
 - transitions.js
 - AppKit
 - LocalWebView
-- LocalAssets
+- Dashboard
+- contract.ts
 - pip.js
-- render
+- ProposalClient
 - clients.js
+- ProposalProcess
 - build-dashboard.sh
-- ref_node_path
+- check-grok.mjs
 - activity.js
 - ask/review.ts
 - client-details.js
-- identity
+- cli.ts
 - SignedInstallation
 - pilot.ts
 - install-dashboard.sh
-- .directory
-- codex/terminal.ts
+- FileIdentity
+- validTurn
 - filters.js
 - desktop-resume.ts
-- save-proposal.ts
-- Surface
-- Activity
-- LessonChannel
-- CodexDesktopInstallation
+- save-request.ts
+- publish-refresh.cjs
+- verify.ts
+- .exchange
+- components.js
 - Foundation
-- Reader
-- integer
-- FileIdentity
+- ProposalSettingsView
+- Bridge
+- ProposalSeal
 - lessons.js
 - LessonPanelText
-- Selection.swift
-- access.ts
-- changed.mjs
+- LessonWorkspace
+- .relay
+- LessonPanelPicker
 - LessonPanelInput
 - installation.js
 - loading.js
+- ProposalInstallation
 - LessonPanelButton
-- identity.ts
+- identity
 - LessonPanelController
-- LessonPanelLayout
-- observe.ts
+- LessonPanelSurface
+- access.ts
 - .permitted
-- viewer/activity.ts
-- lesson-worker.ts
+- dashboard.ts
+- proposal-protocol.ts
 - LessonPanelColors
 - inbox.js
-- access
-- conversation
+- recall.ts
+- attempt.ts
 - check-codex.mjs
 - LessonLocation
 - .init
-- reply.ts
-- grants.ts
+- .permits
+- lessons/source.ts
 - open
-- architecture.mjs
+- detail-html.cjs
 
 ## God Nodes (most connected - your core abstractions)
-1. `identity()` - 79 edges
-2. `Store` - 63 edges
-3. `digest()` - 48 edges
-4. `access()` - 44 edges
-5. `policy()` - 38 edges
-6. `learningEpoch()` - 37 edges
+1. `identity()` - 78 edges
+2. `Store` - 66 edges
+3. `digest()` - 53 edges
+4. `access()` - 47 edges
+5. `learningEpoch()` - 41 edges
+6. `policy()` - 40 edges
 7. `fields()` - 35 edges
 8. `Identity` - 33 edges
 9. `LessonPanelText` - 30 edges
-10. `run()` - 29 edges
+10. `run()` - 30 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `.values` --references--> `LessonPanelText`  [INFERRED]
-  scripts/mac/dashboard/Native/LessonPanel.swift → scripts/mac/dashboard/Native/LessonPanelText.swift
+- `publish()` --indirect_call--> `title()`  [INFERRED]
+  scripts/graphify/publish-refresh.cjs → scripts/mac/dashboard/Web/components.js
 - `call()` --indirect_call--> `stamp()`  [INFERRED]
   server/sessions/conversation.ts → scripts/mac/dashboard/connection-sample.mjs
 - `context()` --indirect_call--> `stamp()`  [INFERRED]
   server/sessions/conversation.ts → scripts/mac/dashboard/connection-sample.mjs
 - `transaction()` --indirect_call--> `stamp()`  [INFERRED]
   server/sessions/conversation.ts → scripts/mac/dashboard/connection-sample.mjs
-- `publish()` --indirect_call--> `title()`  [INFERRED]
-  scripts/graphify/publish-refresh.cjs → scripts/mac/dashboard/Web/components.js
+- `verifyBase()` --indirect_call--> `isMapInput()`  [INFERRED]
+  scripts/graphify/publish-refresh.cjs → scripts/graphify/map-files.cjs
 
 ## Import Cycles
 - None detected.
 
-## Communities (85 total, 26 thin omitted)
+## Communities (86 total, 20 thin omitted)
 
 ### Community 0 - "validate.ts"
-Cohesion: 0.05
-Nodes (86): lessonCall(), run(), attemptKey(), recordCandidate(), skipped, compare(), DraftProposal, draftSchema (+78 more)
+Cohesion: 0.17
+Nodes (21): lessonCall(), run(), recordCandidate(), skipped, observationSchema, signalSchema, source(), ajv (+13 more)
 
-### Community 1 - "storeFile"
-Cohesion: 0.80
-Nodes (5): owned(), checkSidecars(), stat(), storeFile(), verify()
+### Community 1 - "ProposalSettings"
+Cohesion: 0.19
+Nodes (4): ProposalSettings, .live, .report, .agents
 
-### Community 2 - "agents/connection.ts"
-Cohesion: 0.23
-Nodes (14): Approval, connect(), check(), disconnect(), verifySource(), ended(), inspect(), owners (+6 more)
+### Community 2 - "LessonChannel"
+Cohesion: 0.18
+Nodes (3): LessonChannel, .current, ProposalEnrollment
 
-### Community 3 - "Store"
-Cohesion: 0.21
-Nodes (28): record(), checkpoint(), details(), correct(), claim(), current(), resume(), resumeFor() (+20 more)
+### Community 3 - "bind.ts"
+Cohesion: 0.26
+Nodes (21): checkpoint(), details(), correct(), claim(), current(), resume(), save(), saveFor() (+13 more)
 
-### Community 4 - "Selection"
-Cohesion: 0.23
-Nodes (4): Folder, .current, Selection, .labels
+### Community 4 - "Folder"
+Cohesion: 0.11
+Nodes (13): Folder, .current, Refusal, invalid, Selection, .enrollment, .labels, Problem (+5 more)
 
-### Community 5 - "publish-refresh.cjs"
-Cohesion: 0.07
-Nodes (34): detailHtml(), { readFileSync, writeFileSync }, replaceOnce(), writeDetailHtml(), createDetailIndex(), changedPaths(), { execFileSync }, files (+26 more)
+### Community 5 - "refresh.cjs"
+Cohesion: 0.24
+Nodes (13): writeDetailHtml(), changedPaths(), { execFileSync }, files, isMapInput(), mapOnly(), { appendFileSync, readFileSync }, { execFileSync } (+5 more)
 
-### Community 6 - "cli.ts"
-Cohesion: 0.14
-Nodes (20): args, autoSettings(), baselineConfig(), configuration(), file, settings(), terminal(), clients (+12 more)
+### Community 6 - "filter.ts"
+Cohesion: 0.52
+Nodes (4): clean(), hasCredentialAssignment(), lessonText(), configure()
 
-### Community 7 - "save-request.ts"
-Cohesion: 0.16
-Nodes (22): record(), turnId(), validTurn(), address(), Frame, inputSchema, resumeRequest(), fresh() (+14 more)
+### Community 7 - "saveRequest"
+Cohesion: 0.27
+Nodes (9): address(), reply(), saveRequest(), abort(), close(), consume(), prepare(), request() (+1 more)
 
 ### Community 8 - "ref_node_child_process"
-Cohesion: 0.21
-Nodes (6): foregroundMode(), blockedModes, Host, launcher(), codexHost(), excludedModes()
+Cohesion: 0.16
+Nodes (8): all, changes, sha, foregroundMode(), blockedModes, Host, codexHost(), excludedModes()
 
 ### Community 9 - "Panel"
 Cohesion: 0.48
@@ -169,9 +172,13 @@ Nodes (3): Panel, reviewText(), show()
 Cohesion: 0.39
 Nodes (8): fs, main(), readableText(), REQUIRED_CHECKS, REQUIRED_SECTIONS, sections(), validatePullRequestBody(), withoutComments()
 
+### Community 12 - "eligible.ts"
+Cohesion: 0.23
+Nodes (15): reader(), recordProof(), Card, eligible(), Project, Proposal, withSource(), approveShare() (+7 more)
+
 ### Community 13 - "ref_node_fs"
-Cohesion: 0.19
-Nodes (12): skill, isolatedHome(), defaultHome(), dashboardRequest(), operations, Approval, Baseline, directory() (+4 more)
+Cohesion: 0.06
+Nodes (80): verify(), visit(), skill, input, web, exchange(), proposalExchange(), proposalSubmission() (+72 more)
 
 ### Community 14 - "validate_wiki_pr_body.cjs"
 Cohesion: 0.25
@@ -182,16 +189,16 @@ Cohesion: 0.39
 Nodes (8): appNames, clientAction(), clientList(), clientOptions, filterClients(), matchesApp(), showApps(), showClient()
 
 ### Community 16 - "mcp/serve.ts"
-Cohesion: 0.24
-Nodes (9): desktopSignal(), signal, lessonMessage(), respond(), chatTools, discoveryTools, manualTools, string (+1 more)
+Cohesion: 0.18
+Nodes (11): desktopSignal(), signal, manual(), respond(), serve(), chatTools, discoveryTools, manualTools (+3 more)
 
-### Community 17 - "filter.ts"
-Cohesion: 0.23
-Nodes (19): approve(), evidence(), note(), section(), sections, readBaseline(), viewBaseline(), pending() (+11 more)
+### Community 17 - "identity.ts"
+Cohesion: 0.30
+Nodes (14): approve(), evidence(), note(), section(), sections, readBaseline(), pending(), refresh() (+6 more)
 
 ### Community 19 - "digest"
 Cohesion: 0.06
-Nodes (92): panelChoice(), PanelItem, fingerprint(), lessonSelection(), failures, reviewOnMac(), lessonChanges(), time() (+84 more)
+Nodes (91): panelChoice(), PanelItem, fingerprint(), lessonSelection(), failures, reviewOnMac(), lessonChanges(), time() (+83 more)
 
 ### Community 20 - "pages.js"
 Cohesion: 0.33
@@ -210,176 +217,200 @@ Cohesion: 0.22
 Nodes (19): animatePart(), canMove(), changesView(), depart(), direction(), enter(), glide, moveDeparture() (+11 more)
 
 ### Community 24 - "AppKit"
-Cohesion: 0.22
-Nodes (3): AppKit, Launch, WebKit
+Cohesion: 0.14
+Nodes (3): AppKit, render(), WebKit
+
+### Community 25 - "LocalWebView"
+Cohesion: 0.12
+Nodes (4): LocalAssets, LocalWebView, .acceptsFirstResponder, .canBecomeKeyView
+
+### Community 27 - "contract.ts"
+Cohesion: 0.16
+Nodes (14): Field, guidanceSchema, narrative, Observation, Receipt, receiptSchema, Shape, Signal (+6 more)
 
 ### Community 28 - "pip.js"
 Cohesion: 0.40
 Nodes (4): fitPip(), opts, pal, place()
 
+### Community 29 - "ProposalClient"
+Cohesion: 0.18
+Nodes (5): .value, ProposalAncestry, ProposalClient, .checkout, ProposalExchange
+
 ### Community 30 - "clients.js"
 Cohesion: 0.50
 Nodes (3): clientName(), clients, connections()
 
-### Community 34 - "ref_node_path"
-Cohesion: 0.20
-Nodes (11): environment(), sample(), check(), supported(), check(), checkGrok(), healthy(), output() (+3 more)
+### Community 34 - "check-grok.mjs"
+Cohesion: 0.19
+Nodes (12): environment(), sample(), check(), supported(), check(), checkGrok(), healthy(), output() (+4 more)
 
 ### Community 35 - "activity.js"
 Cohesion: 0.21
 Nodes (11): activity, client(), dashboard(), displayTask(), eventNames, explore(), omitLabels, pageControls() (+3 more)
 
 ### Community 36 - "ask/review.ts"
-Cohesion: 0.18
-Nodes (18): ask(), Panel, Show, replacement(), reviewText(), savedTime(), transfer(), resumeSaved() (+10 more)
+Cohesion: 0.25
+Nodes (13): ask(), Show, replacement(), reviewText(), savedTime(), transfer(), resumeSaved(), comparison() (+5 more)
 
 ### Community 37 - "client-details.js"
 Cohesion: 0.42
 Nodes (8): availability, claudeCheck(), clientDetails(), desktopSteps(), editorSteps(), installationCard(), terminalCheck(), terminalCommand()
 
-### Community 38 - "identity"
-Cohesion: 0.12
-Nodes (22): automated(), claude, correlate(), Correlation, delegated(), missingEvidence, report(), sameChat() (+14 more)
+### Community 38 - "cli.ts"
+Cohesion: 0.09
+Nodes (31): claude, codex, args, autoSettings(), baselineConfig(), configuration(), file, settings() (+23 more)
 
 ### Community 39 - "SignedInstallation"
-Cohesion: 0.20
-Nodes (8): Kind, directory, executable, file, Resource, executable, file, SignedInstallation
+Cohesion: 0.07
+Nodes (14): CodexDesktopInstallation, CursorInstallation, Surface, editor, grokBuild, Kind, directory, executable (+6 more)
 
 ### Community 40 - "pilot.ts"
-Cohesion: 0.16
-Nodes (13): desktopPilot(), advance(), finish(), hostTurn(), request(), Launch, Peer, Verify (+5 more)
+Cohesion: 0.20
+Nodes (11): desktopPilot(), advance(), finish(), hostTurn(), request(), Launch, Peer, Verify (+3 more)
 
-### Community 44 - "codex/terminal.ts"
-Cohesion: 0.33
-Nodes (8): dynamicTools(), names, refusal(), registration(), Peer, Submission, terminal(), learningTools
+### Community 42 - "FileIdentity"
+Cohesion: 0.13
+Nodes (5): FileIdentity, Receipt, verifiedHash(), DashboardExchange, InstallDashboard
+
+### Community 44 - "validTurn"
+Cohesion: 0.17
+Nodes (20): automated(), correlate(), Correlation, delegated(), missingEvidence, report(), sameChat(), sameCheckout() (+12 more)
 
 ### Community 46 - "desktop-resume.ts"
 Cohesion: 0.13
-Nodes (15): demo, choice(), macPanel(), reviewPanel(), windowPath, desktopHost(), desktopReview(), examples (+7 more)
+Nodes (16): demo, choice(), macPanel(), reviewPanel(), windowPath, Panel, desktopHost(), desktopReview() (+8 more)
 
-### Community 47 - "save-proposal.ts"
+### Community 47 - "save-request.ts"
+Cohesion: 0.16
+Nodes (15): destination, flat, grouped, note, properties, replacement, saveProposal(), saveTools (+7 more)
+
+### Community 48 - "publish-refresh.cjs"
 Cohesion: 0.22
-Nodes (8): destination, flat, grouped, note, properties, replacement, text, textLimit
+Nodes (8): { execFileSync }, git(), publish(), { setTimeout: delay }, verifyBase(), readRefreshPR(), mergeCheckState(), required
 
-### Community 48 - "Surface"
-Cohesion: 0.26
-Nodes (4): CursorInstallation, Surface, editor, grokBuild
+### Community 49 - "verify.ts"
+Cohesion: 0.24
+Nodes (12): attemptKey(), compare(), bucket(), counters(), Grade, Sequence, series, tally() (+4 more)
 
-### Community 50 - "LessonChannel"
-Cohesion: 0.08
-Nodes (6): LessonChannel, .current, LessonReceipt, .waiting, LessonReview, LessonWorkspace
+### Community 50 - ".exchange"
+Cohesion: 0.14
+Nodes (3): LessonReceipt, .waiting, LessonReview
+
+### Community 51 - "components.js"
+Cohesion: 0.20
+Nodes (10): group(), ico(), icon(), metric(), paths, pill(), row(), screens (+2 more)
 
 ### Community 52 - "Foundation"
-Cohesion: 0.13
-Nodes (8): CryptoKit, Darwin, Foundation, InstallationError, recoveryRequired, refused, InstallDashboard, Security
+Cohesion: 0.22
+Nodes (4): CryptoKit, Darwin, Foundation, Security
 
-### Community 54 - "integer"
-Cohesion: 0.17
-Nodes (4): Lessons, flag(), integer(), Reply
+### Community 53 - "ProposalSettingsView"
+Cohesion: 0.23
+Nodes (4): ClientChoice, .acceptsFirstResponder, .canBecomeKeyView, ProposalSettingsView
 
-### Community 55 - "FileIdentity"
-Cohesion: 0.18
-Nodes (3): Stamp, FileIdentity, Receipt
+### Community 54 - "Bridge"
+Cohesion: 0.06
+Nodes (10): Activity, Bridge, .enrollmentSelection, .mayEnroll, Lessons, Reader, .stopped, flag() (+2 more)
+
+### Community 55 - "ProposalSeal"
+Cohesion: 0.26
+Nodes (3): hex(), ProposalImage, ProposalSeal
 
 ### Community 56 - "lessons.js"
 Cohesion: 0.39
 Nodes (8): lessonBody(), lessonCard(), lessonClients, lessonEvidence, lessonLabel(), lessonReports(), lessonResults(), lessonSelect()
 
 ### Community 57 - "LessonPanelText"
-Cohesion: 0.07
-Nodes (9): LessonPanelField, .isFlipped, LessonPanelPicker, .acceptsFirstResponder, .canBecomeKeyView, .value, LessonPanelText, .undoManager (+1 more)
+Cohesion: 0.08
+Nodes (7): .values, LessonPanelPath, LessonPanelField, .isFlipped, LessonPanelText, .undoManager, .writablePasteboardTypes
 
-### Community 58 - "Selection.swift"
-Cohesion: 0.29
-Nodes (5): Refusal, invalid, Problem, invalid, missing
-
-### Community 59 - "access.ts"
-Cohesion: 0.14
-Nodes (24): reasons, checkoutName(), lessonCheckouts(), storage(), disable(), automatic(), Policy, policy() (+16 more)
-
-### Community 60 - "changed.mjs"
-Cohesion: 0.50
-Nodes (3): all, changes, sha
+### Community 60 - "LessonPanelPicker"
+Cohesion: 0.21
+Nodes (3): LessonPanelPicker, .acceptsFirstResponder, .canBecomeKeyView
 
 ### Community 61 - "LessonPanelInput"
 Cohesion: 0.12
 Nodes (15): Correction, check, distinct, fix, .index, .message, problem, substantive (+7 more)
 
 ### Community 66 - "LessonPanelButton"
-Cohesion: 0.09
-Nodes (6): LessonPanelActions, LessonPanelButton, .acceptsFirstResponder, .canBecomeKeyView, .focusRingMaskBounds, LessonPanelPath
+Cohesion: 0.20
+Nodes (4): LessonPanelButton, .acceptsFirstResponder, .canBecomeKeyView, .focusRingMaskBounds
 
-### Community 67 - "identity.ts"
-Cohesion: 0.26
-Nodes (13): Identity, autosave(), Binding, catalog(), choices(), choose(), assign(), Connection (+5 more)
+### Community 67 - "identity"
+Cohesion: 0.07
+Nodes (77): stamp(), registration(), Peer, Submission, terminal(), approved(), Approval, connect() (+69 more)
 
 ### Community 68 - "LessonPanelController"
+Cohesion: 0.11
+Nodes (5): LessonPanelController, .editors, .remaining, LessonPanelActions, LessonPanelLayout
+
+### Community 69 - "LessonPanelSurface"
+Cohesion: 0.10
+Nodes (6): LessonPanelSurface, .headingY, .inset, .isFlipped, .small, .top
+
+### Community 70 - "access.ts"
 Cohesion: 0.14
-Nodes (4): LessonPanelController, .editors, .remaining, .values
+Nodes (23): countActivity(), lengthBand(), context(), cues, observe(), bands, collector, promptLimit (+15 more)
 
-### Community 70 - "observe.ts"
-Cohesion: 0.20
-Nodes (15): countActivity(), lengthBand(), context(), cues, observe(), bands, collector, promptLimit (+7 more)
+### Community 72 - "dashboard.ts"
+Cohesion: 0.17
+Nodes (24): viewBaseline(), fields(), slug(), disable(), localDay(), clientActivity(), display(), projectRecords() (+16 more)
 
-### Community 72 - "viewer/activity.ts"
-Cohesion: 0.24
-Nodes (13): slug(), localDay(), clientActivity(), display(), projectRecords(), eligible, searchTerms(), visible() (+5 more)
-
-### Community 73 - "lesson-worker.ts"
-Cohesion: 0.26
-Nodes (11): lessonCommand(), accept(), cancel(), display(), finish(), write(), authorizedLessonHost(), accept() (+3 more)
+### Community 73 - "proposal-protocol.ts"
+Cohesion: 0.06
+Nodes (47): lessonCommand(), accept(), cancel(), display(), finish(), write(), authorizedLessonHost(), accept() (+39 more)
 
 ### Community 74 - "LessonPanelColors"
-Cohesion: 0.26
-Nodes (8): LessonPanelColors, .bright, .error, .field, .inputBorder, .line, .mint, .muted
+Cohesion: 0.14
+Nodes (13): LessonPanelColors, .badge, .badgeText, .bar, .bright, .canvas, .error, .field (+5 more)
 
 ### Community 75 - "inbox.js"
 Cohesion: 0.18
 Nodes (9): inboxBody(), inboxCard(), inboxPreview(), inboxSource(), lessons(), problemPreview(), lessonOutcomes, lessonRead() (+1 more)
 
-### Community 76 - "access"
-Cohesion: 0.37
-Nodes (15): owner(), key(), requireConnection(), reserve(), retire(), localReview(), available(), close() (+7 more)
+### Community 76 - "recall.ts"
+Cohesion: 0.35
+Nodes (9): matches(), localHints(), recall(), retained(), Selection, readShare(), query, signal() (+1 more)
 
-### Community 77 - "conversation"
-Cohesion: 0.28
-Nodes (12): stamp(), attempt(), close(), finish(), method(), forProject(), conversation(), call() (+4 more)
+### Community 77 - "attempt.ts"
+Cohesion: 0.19
+Nodes (11): Guidance, attempt(), close(), finish(), method(), Notice, Probe, Sample (+3 more)
 
 ### Community 78 - "check-codex.mjs"
-Cohesion: 0.29
-Nodes (8): check(), checkCodex(), settings(), discover(), receive(), send(), matches(), offline()
+Cohesion: 0.33
+Nodes (7): check(), checkCodex(), settings(), discover(), receive(), send(), matches()
 
-### Community 81 - "reply.ts"
-Cohesion: 0.39
-Nodes (8): desktopTitles(), approved(), timely(), Invocation, keyOf(), matches(), phases, present()
-
-### Community 82 - "grants.ts"
-Cohesion: 0.47
-Nodes (8): clearGrants(), key(), permission(), permissionSummary(), Recipient, setPermission(), unresolvedDesktopSelection(), hasDiscoveryLayout()
+### Community 82 - "lessons/source.ts"
+Cohesion: 0.57
+Nodes (5): Source, advance(), extended(), Selection, selection()
 
 ### Community 83 - "open"
-Cohesion: 0.54
-Nodes (8): approved(), open(), begin(), check(), end(), request(), stop(), verify()
+Cohesion: 0.67
+Nodes (7): open(), begin(), check(), end(), request(), stop(), verify()
+
+### Community 84 - "detail-html.cjs"
+Cohesion: 0.38
+Nodes (4): detailHtml(), { readFileSync, writeFileSync }, replaceOnce(), createDetailIndex()
 
 ## Knowledge Gaps
-- **38 isolated node(s):** `refused`, `recoveryRequired`, `LC_ALL`, `editor`, `grokBuild` (+33 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 339 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **26 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **52 isolated node(s):** `refused`, `recoveryRequired`, `LC_ALL`, `.mayEnroll`, `.enrollmentSelection` (+47 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 395 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `identity()` connect `identity` to `validate.ts`, `agents/connection.ts`, `Store`, `cli.ts`, `save-request.ts`, `ref_node_fs`, `filter.ts`, `digest`, `ask/review.ts`, `pilot.ts`, `codex/terminal.ts`, `desktop-resume.ts`, `access.ts`, `identity.ts`, `viewer/activity.ts`, `access`, `conversation`, `grants.ts`, `open`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Why does `Foundation` connect `Foundation` to `LessonChannel`, `Folder`, `SignedInstallation`, `.init`, `.exchange`, `Bridge`, `LessonPanelInput`?**
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **What connects `refused`, `recoveryRequired`, `LC_ALL` to the rest of the system?**
-  _38 weakly-connected nodes found - possible missing edges._
-- **Should `validate.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.051675094816687736 - nodes in this community are weakly interconnected._
-- **Why does `Foundation` connect `Foundation` to `Selection.swift`, `CodexDesktopInstallation`, `integer`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
-- **Should `publish-refresh.cjs` be split into smaller, more focused modules?**
-  _Cohesion score 0.06901960784313725 - nodes in this community are weakly interconnected._
-- **Why does `Dashboard` connect `Dashboard` to `.choose`, `Bridge`, `LessonChannel`, `AppKit`, `LocalWebView`, `.webView`, `LocalAssets`, `.applicationShouldTerminateAfterLastWindowClosed`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
-- **Should `cli.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.14333333333333334 - nodes in this community are weakly interconnected._
+  _52 weakly-connected nodes found - possible missing edges._
+- **Should `Folder` be split into smaller, more focused modules?**
+  _Cohesion score 0.11264367816091954 - nodes in this community are weakly interconnected._
+- **Why does `LessonPanelInput` connect `LessonPanelInput` to `ProposalSettings`, `LessonPanelController`, `LessonPanelSurface`, `ProposalSettingsView`, `LessonWorkspace`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+- **Should `ref_node_fs` be split into smaller, more focused modules?**
+  _Cohesion score 0.05662805662805663 - nodes in this community are weakly interconnected._
+- **Why does `LessonChannel` connect `LessonChannel` to `ProposalSettings`, `.exchange`, `Foundation`, `ProposalSeal`, `LessonWorkspace`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Should `Dashboard` be split into smaller, more focused modules?**
+  _Cohesion score 0.1323529411764706 - nodes in this community are weakly interconnected._
