@@ -7,6 +7,7 @@ import {
   membershipView,
 } from "./proposal-membership.ts";
 import { liveCheckout, type Registration } from "./proposal-registry.ts";
+import { missingDestination } from "./proposal-missing.ts";
 import type { EnrollmentRequest } from "./proposal-routes.ts";
 export type EnrollmentView = {
   token: string;
@@ -32,7 +33,7 @@ export function selection(
   const at = (path: string) => list.find((e) => e.root === path);
   const registered = at(setup);
   if (registered?.active.length && registered.home !== home)
-    throw Error("Ambiguous destination");
+    return missingDestination(registered, input, projectPin);
   const anchor = registered?.home === home ? registered : undefined;
   // Pin the selected directory separately from the previous installation.
   // A new checkout can revoke the old permission, never inherit it.
@@ -85,7 +86,7 @@ export function inspect(
   if (policy(s).enabled !== 1) throw Error("Selection changed");
   const epoch = learningEpoch(s, project) ?? "";
   const staleStore = prior.some(
-    (e) => e.physical !== physical && e.active.length,
+    (e) => (e.home !== home || e.physical !== physical) && e.active.length,
   );
   // Empty entries retain the exact denied address if a deletion was
   // interrupted, even when the operator restored the project store.
@@ -93,7 +94,7 @@ export function inspect(
     (e) => !e.active.length || (e.physical === physical && e.epoch === epoch),
   );
   const staleEpoch =
-    !live && !!selected.known?.active.length && selected.known.epoch !== epoch;
+    !!selected.known?.active.length && selected.known.epoch !== epoch;
   const installationOnly = staleStore || staleEpoch;
   const approvals = installationOnly ? prior : group;
   const known = approvals.find((e) => e.root === checkout);

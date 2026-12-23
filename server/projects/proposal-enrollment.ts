@@ -107,7 +107,8 @@ export function manageWriters(
     // A changed store or obsolete learning period may contain unrelated data.
     // Remove only installation approval, without project maintenance.
     if (
-      (!selected.live && selected.known?.active.length) ||
+      ((!selected.live || action === "revoke") &&
+        selected.known?.active.length) ||
       selected.group.some(
         (e) => e.physical !== target.physical && e.active.length,
       )

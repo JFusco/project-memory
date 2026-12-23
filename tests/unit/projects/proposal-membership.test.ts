@@ -307,3 +307,77 @@ test("a restored store allows roster-only revocation without inheriting or delet
   connect()(raw, yes, yes);
   assert.equal(stored().copies.length, 2);
 });
+test("only the same checkout can revoke a missing saved folder and cannot transfer approval", (t) => {
+  const { home, repo, directory, root, change, builds, connect, raw, stored } =
+    enrollment(t);
+  change("apply", ["claude", "grok"]);
+  const old = connect();
+  old(raw, yes, yes);
+  const initial = stored();
+  const other = join(root, "new-store"),
+    moved = join(root, "moved-store");
+  configure(other, repo);
+  access(other, repo.project, (s) => setLearning(s, repo.project, true));
+  const file = join(other, repo.project + ".sqlite"),
+    untouched = readFileSync(file);
+  const request = { home: other, checkout: repo.root, builds };
+  const preview = () =>
+    manageWriters(directory, { ...request, action: "status", agents: [] }, yes);
+  const revoke = (expected: string, agent: string) =>
+    manageWriters(
+      directory,
+      { ...request, action: "revoke", agents: [agent], expected },
+      yes,
+    );
+  assert.throws(preview, /Ambiguous destination/);
+  renameSync(home, moved);
+  const view = preview();
+  assert.equal(view.state, "store-changed");
+  assert.equal(view.denialOnly, true);
+  assert.deepEqual(view.active, ["claude", "grok"]);
+  assert.throws(
+    () =>
+      manageWriters(
+        directory,
+        {
+          ...request,
+          action: "apply",
+          agents: ["claude"],
+          expected: view.token,
+        },
+        yes,
+      ),
+    /Ambiguous destination/,
+  );
+  assert.throws(() => revoke("0".repeat(64), "claude"), /Stale preview/);
+  assert.throws(
+    () =>
+      manageWriters(
+        directory,
+        { ...request, action: "status", agents: [], setupId: "0".repeat(64) },
+        yes,
+      ),
+    /Ambiguous destination/,
+  );
+  renameSync(moved, home);
+  assert.throws(() => revoke(view.token, "claude"), /Ambiguous destination/);
+  assert.deepEqual(stored(), initial);
+  renameSync(home, moved);
+  const partial = revoke(preview().token, "claude");
+  assert.deepEqual(partial.active, ["grok"]);
+  assert.throws(() => revoke(view.token, "grok"), /Stale preview/);
+  const fresh = revoke(partial.token, "grok");
+  assert.deepEqual(fresh.active, []);
+  assert.deepEqual(readFileSync(file), untouched);
+  assert.throws(() => connect(), /Writer unavailable/);
+  renameSync(moved, home);
+  assert.deepEqual(stored(), initial);
+  manageWriters(
+    directory,
+    { ...request, action: "apply", agents: ["claude"], expected: fresh.token },
+    yes,
+  );
+  assert.throws(() => old(raw, yes, yes));
+  connect()(raw, yes, yes);
+  assert.deepEqual(stored(), initial);
+});

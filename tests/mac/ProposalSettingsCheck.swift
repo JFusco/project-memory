@@ -34,13 +34,15 @@ extension Smoke {
         ready == expected
       else { throw Refusal.invalid }
     }
-    view.operation.selectItem(at: 5)
+    view.operation.selectItem(at: 0)
     panel.reset()
+    guard !view.clients[0].isEnabled, view.clients[4].isEnabled else { throw Refusal.invalid }
     space.layoutSubtreeIfNeeded()
     host.window.makeKeyAndOrderFront(nil)
     try await pause()
     view.operation.selectItem(at: 2)
     panel.reset()
+    guard view.clients[0].isEnabled, !view.clients[4].isEnabled else { throw Refusal.invalid }
     view.clients[0].state = .on
     panel.render()
     guard view.primary.isEnabled else { throw Refusal.invalid }

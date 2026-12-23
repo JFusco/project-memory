@@ -87,7 +87,7 @@ extension ProposalSettings {
       box.isEnabled = editing && !global && allows(choice.name)
         && (report?.learning == true || ["store-changed", "learning-changed"].contains(report?.state ?? ""))
         && (choice.name == "reconcile" ? affected : (choice.name == "revoke" ? active
-          : available && (choice.name == "apply" || active)))
+          : available && (choice.name == "apply" ? !active : active)))
       box.setAccessibilityHelp(label.stringValue)
       view.inactive[index].isHidden = box.isEnabled
       box.attributedTitle = NSAttributedString(string: box.isEnabled ? view.inactive[index].stringValue : "",

@@ -504,3 +504,80 @@ test("a related checkout reused by another project cannot redirect the original 
   );
   assert.ok(status().learning);
 });
+for (const renew of [false, true])
+  test(
+    "revoke an obsolete live approval with learning " +
+      (renew ? "restarted" : "off"),
+    (t) => {
+      const {
+        home,
+        root,
+        repo,
+        status,
+        change,
+        connect,
+        raw,
+        directory,
+        builds,
+      } = enrollment(t);
+      change("apply", ["claude"]);
+      const old = connect();
+      old(raw, yes, yes);
+      const epoch = access(home, repo.project, (s) => {
+        setLearning(s, repo.project, false);
+        if (renew) setLearning(s, repo.project, true);
+        return learningEpoch(s, repo.project);
+      });
+      const before = readFileSync(join(home, repo.project + ".sqlite"));
+      const view = status();
+      assert.equal(view.state, "learning-changed");
+      assert.equal(view.learning, renew);
+      assert.deepEqual(view.active, ["claude"]);
+      assert.equal(view.denialOnly, true);
+      // A refusal after the private epoch check is deliberately silent.
+      let reservations = 0;
+      old(raw, yes, () => {
+        reservations++;
+        return true;
+      });
+      assert.equal(reservations, 0);
+      assert.deepEqual(
+        readFileSync(join(home, repo.project + ".sqlite")),
+        before,
+      );
+      const after = change("revoke", ["claude"]);
+      assert.deepEqual(after.active, []);
+      assert.equal(after.learning, renew);
+      assert.deepEqual(
+        readFileSync(join(home, repo.project + ".sqlite")),
+        before,
+      );
+      assert.equal(
+        read(home, repo.project, (s) => learningEpoch(s, repo.project)),
+        epoch,
+      );
+      const other = join(root, "other");
+      configure(other, repo);
+      access(other, repo.project, (s) => setLearning(s, repo.project, true));
+      const request = { home: other, checkout: repo.root, builds };
+      const preview = manageWriters(
+        directory,
+        { ...request, action: "status", agents: [] },
+        yes,
+      );
+      assert.deepEqual(preview.active, []);
+      const fresh = manageWriters(
+        directory,
+        {
+          ...request,
+          action: "apply",
+          agents: ["claude"],
+          expected: preview.token,
+        },
+        yes,
+      );
+      assert.deepEqual(fresh.active, ["claude"]);
+      assert.throws(() => old(raw, yes, yes));
+      connect()(raw, yes, yes);
+    },
+  );

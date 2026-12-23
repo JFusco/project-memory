@@ -407,3 +407,28 @@ test("a vanished first-publication orphan can be reconciled only from its surviv
   assert.equal(stored().copies.length, 2);
   assert.deepEqual(stored().writers, before.writers);
 });
+test("a restored roster cannot supply authority and can be set aside for explicit reconciliation", (t) => {
+  const { directory, status, change, connect, raw, stored } = enrollment(t);
+  change("apply", ["claude"]);
+  const old = connect();
+  old(raw, yes, yes);
+  const [file] = readdirSync(directory);
+  const path = join(directory, file);
+  renameSync(path, path + ".prior");
+  copyFileSync(path + ".prior", path);
+  assert.throws(status, /Roster unavailable/);
+  assert.throws(() => connect(), /Roster unavailable/);
+  renameSync(path, path + ".restored");
+  const missing = status();
+  assert.equal(missing.state, "enrollment-incomplete");
+  assert.deepEqual(missing.affected, ["claude"]);
+  assert.deepEqual(missing.active, []);
+  assert.equal(stored().copies.length, 1);
+  assert.throws(() => change("apply", ["claude"]));
+  assert.equal(change("reconcile", ["claude"]).state, "ready");
+  assert.equal(stored().copies.length, 0);
+  assert.deepEqual(change("apply", ["claude"]).active, ["claude"]);
+  assert.throws(() => old(raw, yes, yes));
+  connect()(raw, yes, yes);
+  assert.equal(stored().copies.length, 1);
+});
