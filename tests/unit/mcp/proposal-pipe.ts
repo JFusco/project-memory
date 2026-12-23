@@ -41,7 +41,7 @@ export function pipe(
     until?: number,
   ) => Promise<void | boolean> = async () => {},
   deliver: (send: () => void) => void = (send) => send(),
-  recallOnly = false,
+  mode: Parameters<typeof serveSuggestions>[3] = false,
 ) {
   const input = new PassThrough();
   const replies: string[] = [];
@@ -60,7 +60,7 @@ export function pipe(
       submitted.push(raw);
       return submit(raw, signal, until);
     },
-    recallOnly,
+    mode,
   );
   t.after(async () => {
     input.end();

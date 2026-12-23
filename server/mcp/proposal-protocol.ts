@@ -1,6 +1,10 @@
 import { capabilities, client, version } from "./proposal-handshake.ts";
 import { only, record, requestId } from "./proposal-frame.ts";
-import type { DraftProposal } from "../lessons/contract.ts";
+import {
+  desktopDraft,
+  desktopCall,
+  type WorkspaceFilter,
+} from "./desktop-draft.ts";
 import { suggestion, suggestionCall } from "./suggestion.ts";
 import { hintContent, inventoryHint } from "./inventory-hint.ts";
 
@@ -14,22 +18,25 @@ const invalid = { code: -32602, message: "Invalid params" };
 const badRequest = { code: -32600, message: "Invalid request" };
 
 type Id = string | number;
+export type ProposalMode = boolean | WorkspaceFilter;
 export type ProposalReply = {
   id: Id | null;
   error?: object;
   result?: object;
-  proposal?: DraftProposal | null;
+  proposal?:
+    | ReturnType<typeof suggestionCall>["proposal"]
+    | ReturnType<typeof desktopCall>["proposal"];
   lookup?: boolean;
 };
 export function proposalProtocol(
   busy: (id: Id) => boolean,
   cancel: (id: Id) => void,
-  recallOnly = false,
+  mode: ProposalMode = false,
 ) {
-  const tool = recallOnly ? inventoryHint : suggestion;
-  const name = recallOnly
-    ? "project_memory_recall"
-    : "project_memory_proposals";
+  const desktop = typeof mode === "function" ? mode : undefined;
+  const tool = desktop ? desktopDraft : mode ? inventoryHint : suggestion;
+  const role = desktop ? "drafts" : mode ? "recall" : "proposals";
+  const name = "project_memory_" + role;
   const serverInfo = { name, version: "0.1.0" };
   const discovery = {
     capabilities: { tools: {} },
@@ -153,8 +160,12 @@ export function proposalProtocol(
         params.name !== tool.name
       )
         return fail;
-      if (!recallOnly)
-        return { id, ...suggestionCall(params.arguments, complete) };
+      if (desktop)
+        return {
+          id,
+          ...desktopCall(params.arguments, complete, desktop(meta)),
+        };
+      if (!mode) return { id, ...suggestionCall(params.arguments, complete) };
       const { arguments: args = {} } = params;
       if (!record(args) || !only(args)) return fail;
       return {

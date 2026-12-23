@@ -31,16 +31,29 @@ struct ProposalEnrollment: Decodable, Sendable {
       }
   }
 
+  @MainActor static func exchange(
+    _ channel: LessonChannel, _ request: Object, limit: Int, current: () -> Bool,
+    maySend: () -> Bool = { true }
+  ) async throws -> Data {
+    guard let hello = await channel.receive(),
+      let greeting = try JSONSerialization.jsonObject(with: hello) as? Object,
+      greeting.count == 2, integer(greeting["version"]) == 1,
+      let nonce = greeting["challenge"] as? String, UUID(uuidString: nonce) != nil,
+      current(), maySend()
+    else { throw Refusal.invalid }
+    let frame: Object = ["version": 1, "challenge": nonce, "request": request]
+    try await channel.send(JSONSerialization.data(withJSONObject: frame))
+    guard let data = await channel.receive(), data.count <= limit, await channel.finished(), current()
+    else { throw Refusal.invalid }
+    return data
+  }
+
   @MainActor static func request(
     _ channel: LessonChannel, home: String, checkout: String, builds: [String: String],
     setup: String, setupId: String?, action: String, agents: [String], expected: String?, current: () -> Bool
   ) async throws -> Self {
     defer { channel.cancel() }
-    guard let hello = await channel.receive(),
-      let greeting = try JSONSerialization.jsonObject(with: hello) as? Object,
-      greeting.count == 2, integer(greeting["version"]) == 1,
-      let nonce = greeting["challenge"] as? String, UUID(uuidString: nonce) != nil,
-      current(), safe(home), safe(checkout), safe(setup), (action == "status") == (expected == nil)
+    guard safe(home), safe(checkout), safe(setup), (action == "status") == (expected == nil)
     else { throw Refusal.invalid }
     var request: Object = [
       "home": home, "checkout": checkout, "setup": setup, "builds": builds,
@@ -48,10 +61,7 @@ struct ProposalEnrollment: Decodable, Sendable {
     ]
     if let setupId { request["setupId"] = setupId }
     if let expected { request["expected"] = expected }
-    let frame: Object = ["version": 1, "challenge": nonce, "request": request]
-    try await channel.send(JSONSerialization.data(withJSONObject: frame))
-    guard let data = await channel.receive(), data.count <= 65536, await channel.finished(), current()
-    else { throw Refusal.invalid }
+    let data = try await exchange(channel, request, limit: 65536, current: current)
     let reply = try JSONDecoder().decode(Self.self, from: data)
     guard reply.token.count == 64, reply.token.allSatisfy({ $0.isHexDigit }),
       reply.setupId.count == 64, reply.setupId.allSatisfy({ $0.isHexDigit }),

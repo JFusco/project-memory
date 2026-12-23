@@ -32,6 +32,17 @@ enum ProposalLaunch {
     }
   }
 
+  static func desktopMode(_ arguments: [String]) -> Bool {
+    arguments.count == 2 && arguments[1] == "--desktop-drafts"
+  }
+
+  // A shared Desktop host never establishes a workspace via its cwd.
+  static func runDesktop(_ authenticate: () -> ProposalExchange?) -> Bool {
+    guard installed(), let sender = authenticate(), sender.mode == .desktop,
+      sender.agent == "codex-desktop" else { return false }
+    return relay(sender, directory: "/")
+  }
+
   static func run(recall: Bool) -> Bool {
     guard installed(), let client = ProposalClient.capture() else { return false }
     return relay(client, recall: recall)
@@ -48,6 +59,13 @@ enum ProposalLaunch {
       let folder = try? Folder(URL(fileURLWithPath: FileManager.default.currentDirectoryPath)),
       let physical = checkoutPath(folder, expected: client.checkout),
       client.stillRunning() else { return false }
+    let sender = ProposalExchange(
+      agent: client.agent, build: client.build, mode: recall ? .recall : .proposals,
+      stillRunning: { folder.current && client.stillRunning() }, current: client.current)
+    return relay(sender, directory: physical)
+  }
+
+  private static func relay(_ sender: ProposalExchange, directory: String) -> Bool {
     var pair = [Int32](repeating: -1, count: 2)
     guard socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0 else { return false }
     let control = FileHandle(fileDescriptor: pair[0], closeOnDealloc: true)
@@ -57,10 +75,10 @@ enum ProposalLaunch {
     guard pair[0] >= 3, pair[1] > 3,
       fcntl(pair[0], F_SETNOSIGPIPE, 1) == 0,
       setsockopt(pair[1], SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size)) == 0,
-      let pid = launch(input.fileDescriptor, checkout: physical)
+      let pid = launch(input.fileDescriptor, directory: directory, mode: sender.mode)
     else { return false }
     try? input.close()
-    let result = ProposalExchange.serve(control, client: client, checkout: folder, recall: recall)
+    let result = sender.serve(control)
     _ = shutdown(control.fileDescriptor, SHUT_RDWR)
     var status: Int32 = 0
     if !result { _ = kill(pid, SIGTERM) }
@@ -72,7 +90,9 @@ enum ProposalLaunch {
 
   // fd 0 is the private socket. Only fd 3 carries client input. The engine
   // authenticates fd 0 before using either the registration or client stream.
-  private static func launch(_ socket: Int32, checkout: String) -> pid_t? {
+  private static func launch(_ socket: Int32, directory: String, mode: ProposalExchange.Mode)
+    -> pid_t?
+  {
     var actions: posix_spawn_file_actions_t?
     var attr: posix_spawnattr_t?
     guard posix_spawn_file_actions_init(&actions) == 0 else { return nil }
@@ -84,11 +104,12 @@ enum ProposalLaunch {
       posix_spawn_file_actions_adddup2(&actions, socket, STDIN_FILENO) == 0,
       posix_spawn_file_actions_addinherit_np(&actions, STDOUT_FILENO) == 0,
       posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) == 0,
-      posix_spawn_file_actions_addchdir_np(&actions, checkout) == 0,
+      posix_spawn_file_actions_addchdir_np(&actions, directory) == 0,
       let account = getpwuid(geteuid()), let home = String(validatingCString: account.pointee.pw_dir)
     else { return nil }
     let args = [node, "--disable-sigusr1", "--disable-warning=ExperimentalWarning",
-      contents + "/Resources/engine/server/cli.ts", "lesson-proposals"]
+      contents + "/Resources/engine/server/cli.ts",
+      mode == .desktop ? "desktop-drafts" : "lesson-proposals"]
     var argv = args.map { strdup($0) } + [nil]
     let environment = ["PATH=/usr/bin:/bin", "HOME=" + home]
     var env = environment.map { strdup($0) } + [nil]

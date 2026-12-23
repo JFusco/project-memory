@@ -20,7 +20,7 @@ extension ProposalSettings {
     (name: "enable", title: "Enable learning",
      detail: "Enable learning for this entire project. This may upgrade the saved folder. Clients need separate approval."),
     (name: "withdraw", title: "Withdraw learning",
-     detail: "Permanently delete project lesson data, including drafts and saved lessons across all checkouts. Remove every approval."),
+     detail: "Permanently delete all project lessons, drafts and CLI approvals. Revoke Desktop approvals separately to delete unassigned drafts."),
   ]
 
   func populate(_ value: ProposalEnrollment) {
@@ -64,6 +64,7 @@ extension ProposalSettings {
     view.target.isHidden = view.target.numberOfItems < 2
     view.needsLayout = true
     view.back.isEnabled = !busy
+    view.desktop.isEnabled = !busy && !confirming
     view.cancel.isHidden = !confirming
     view.cancel.isEnabled = !busy
     view.refresh.isEnabled = !busy && !confirming && live
@@ -83,6 +84,7 @@ extension ProposalSettings {
       label.stringValue = report == nil ? "Unknown" : affected ? "Incomplete permission" : active
         ? (paused ? "Approval paused" : "Approved")
         : (available ? "Installed" : "Unavailable")
+      if agent == "codex-desktop" && !affected && !active { label.stringValue = "See Desktop drafts" }
       let box = view.clients[index]
       let eligible = !global && allows(choice.name)
         && (report?.learning == true || ["store-changed", "learning-changed"].contains(report?.state ?? ""))
@@ -111,7 +113,7 @@ extension ProposalSettings {
     view.status.textColor = confirming && ["withdraw", "revoke", "reconcile"].contains(choice.name)
       ? view.colors.error : view.colors.muted
     view.status.stringValue = confirming ? detail
-      : reason + "   ·   Use a standalone Terminal session in this checkout. Desktop apps can’t confirm the project yet."
+      : reason + "   ·   Use a standalone Terminal here. Manage Codex Desktop separately in Desktop drafts."
     let names = agents.compactMap { LessonPanelInput.clients[$0] }.joined(separator: ", ")
     let selected = choice.title + "   ·   " + (global ? "Entire project" : names)
     var locations = [String]()
@@ -146,7 +148,7 @@ extension ProposalSettings {
   }
 
   @objc func advance() {
-    guard !busy, let app, app.sources === self, !app.closed, let window = view.window, window === app.window,
+    guard desktop == nil, !busy, let app, app.sources === self, !app.closed, let window = view.window, window === app.window,
       window.isKeyWindow, window.isVisible, window.attachedSheet == nil,
       window.occlusionState.contains(.visible), view.primary.isEnabled, report != nil,
       Self.actions.indices.contains(view.operation.indexOfSelectedItem) else { return }
@@ -161,7 +163,7 @@ extension ProposalSettings {
   }
 
   @objc func commitChoice() {
-    guard confirming, !busy, let app, app.sources === self, !app.closed, let window = view.window, window === app.window,
+    guard desktop == nil, confirming, !busy, let app, app.sources === self, !app.closed, let window = view.window, window === app.window,
       window.isKeyWindow, window.isVisible, window.attachedSheet == nil,
       window.occlusionState.contains(.visible), view.confirm.isEnabled, !view.confirm.isHidden,
       window.firstResponder !== view.primary, report != nil,

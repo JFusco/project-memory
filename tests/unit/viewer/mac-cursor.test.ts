@@ -83,7 +83,7 @@ async function card(id: string) {
 const checks = [
   ["cursor", "cursorInstallation", "Cursor 3.35.11"],
   ["grok-build", "grokBuildInstallation", "Grok Build launcher"],
-  ["codex-desktop", "codexDesktopInstallation", "ChatGPT 26.1215.61830"],
+  ["codex-desktop", "codexDesktopInstallation", "ChatGPT 26.1218.51550"],
 ];
 for (const [id, action, name] of checks) {
   const build = id === "grok-build";

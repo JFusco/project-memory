@@ -6,6 +6,7 @@ import AppKit
   private(set) var editor: LessonPanelController?
 
   private(set) weak var sourceView: ProposalSettingsView?
+  private weak var desktopView: DesktopSettingsView?
   private let shield = NSView()
   private var automatic = true
 
@@ -25,6 +26,25 @@ import AppKit
     window.makeFirstResponder(view.back)
   }
 
+  // Keep sourceView attached while its Desktop page is open. This also
+  // keeps WebKit and the script bridge outside the native permission flow.
+  func showDesktop(_ page: DesktopSettingsView) {
+    sourceView?.isHidden = true
+    desktopView = page
+    addSubview(page, positioned: .above, relativeTo: shield)
+    needsLayout = true
+    layoutSubtreeIfNeeded()
+    page.configureFocus()
+    window?.makeFirstResponder(page.back)
+  }
+
+  func hideDesktop() {
+    desktopView?.removeFromSuperview()
+    desktopView = nil
+    sourceView?.isHidden = false
+    window?.makeFirstResponder(sourceView?.desktop)
+  }
+
   func hideSources() {
     window?.autorecalculatesKeyViewLoop = automatic
     shield.removeFromSuperview()
@@ -39,6 +59,7 @@ import AppKit
     editor?.view.frame = content
     shield.frame = bounds
     sourceView?.frame = content
+    desktopView?.frame = content
   }
 
   func hideEditor() {

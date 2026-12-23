@@ -16,6 +16,7 @@ import AppKit
   var changedLessons = false
   var busy = false, confirming = false
   var job: LessonChannel?
+  var desktop: DesktopSettings?
   var live: Bool {
     guard let app, app.sources === self, !app.closed, view.window === app.window,
       let selection = app.bridge?.enrollmentSelection,
@@ -42,10 +43,11 @@ import AppKit
     super.init()
     view.paths(setupPath ?? "", saved?.path ?? "")
     view.operation.addItems(withTitles: Self.actions.map { $0.title })
-    for control in [view.back, view.cancel, view.primary, view.refresh, view.confirm] {
+    for control in [view.back, view.cancel, view.primary, view.refresh, view.confirm, view.desktop] {
       control.target = self
     }
     view.back.action = #selector(detach)
+    view.desktop.action = #selector(openDesktop)
     view.cancel.action = #selector(reset)
     view.primary.action = #selector(advance)
     view.confirm.action = #selector(commitChoice)
@@ -60,7 +62,8 @@ import AppKit
   @objc func detach() {
     guard let app, app.sources === self else { return }
     job?.cancel()
-    for button in [view.back, view.primary, view.refresh, view.cancel, view.confirm] { button.invalidate() }
+    desktop?.detach()
+    for button in [view.back, view.primary, view.refresh, view.cancel, view.confirm, view.desktop] { button.invalidate() }
     if changedLessons { app.web?.isHidden = true }
     (view.superview as? LessonWorkspace)?.hideSources()
     view.removeFromSuperview()
@@ -86,7 +89,7 @@ import AppKit
   }
 
   @objc func refresh() {
-    guard !busy else { return }
+    guard desktop == nil, !busy else { return }
     guard let checkout, let setupPath, let saved, live, ProposalEnrollment.safe(setupPath),
       let home = try? ProposalEnrollment.path(saved.path) else {
       unavailable(Self.setupHelp)
@@ -125,7 +128,7 @@ import AppKit
   }
 
   func performChange(_ action: String, agents: [String]) {
-    guard !busy, let app, let setupPath, validatePreview() else { return }
+    guard desktop == nil, !busy, let app, let setupPath, validatePreview() else { return }
     guard allows(action) else {
       unavailable("The checkout changed. Refresh before choosing a new action.")
       return
@@ -140,7 +143,7 @@ import AppKit
       do {
         let found = await Task.detached { ProposalClient.builds() }.value
         guard self.live, self.allows(action), !write || self.builds == found else { throw Refusal.invalid }
-        let connection = try LessonChannel(contents: app.contents, opening: true, enrollment: true)
+        let connection = try LessonChannel(contents: app.contents, opening: true, enrollment: .proposals)
         self.job = connection
         if write { self.changedLessons = true }
         let value = try await ProposalEnrollment.request(connection, home: self.source,

@@ -97,6 +97,12 @@ The problem, fix and reported check come from a private report. Independent veri
 
 For a [linked test file check](lessons.md#check-test-file-selection), the [private save](../../server/lessons/inbox/provenance.ts) binds the final card to its contributors and checkout. On open, [inspection](../../server/agents/lesson-inspection.ts) reads the installation approvals before the project and releases both databases before [comparing file selection](../../server/lessons/inventory/measure.ts). The [binding](../../server/lessons/inbox/measurement.ts) must still match after the comparison. Only the native [reader](../../scripts/mac/dashboard/Native/LessonMeasurement.swift) receives the result. Opening a saved lesson cannot record a task proof or publish advice.
 
+### Stage a Desktop draft
+
+The signed [Desktop launcher](../../scripts/mac/dashboard/Native/DesktopDraftClient.swift) verifies the running installation and its ancestry. The [stdio worker](../../server/agents/proposal-stream.ts) recognizes a [single eligible workspace](../../server/agents/codex/draft-workspace.ts) without passing the rest of the metadata to storage. The [admission check](../../server/lessons/desktop/admit.ts) pins the approved build, checkout and learning period. It takes a read snapshot of the project before reserving the [installation queue](../../server/store/desktop-queue.ts). Intake can write only to that queue.
+
+[Native Lesson Sources](../../scripts/mac/dashboard/Native/DesktopSettings.swift) sends previewed changes through a separate authenticated channel to [Desktop enrollment](../../server/projects/desktop-enrollment.ts). [Clock recovery](../../server/retention/desktop.ts) runs under a queue-only lock. The [operator guide](lessons.md#codex-desktop-drafts) explains limits, withdrawal and expiry. Neither the CLI roster nor the WebKit bridge carries unassigned text.
+
 ### Recall a committed test regression
 
 The [native launcher](../../scripts/mac/dashboard/Native/main.swift) accepts a separate `--lesson-recall` mode. Only the [private join](../../scripts/mac/dashboard/Native/ProposalExchange.swift) can select it. [The session](../../server/agents/proposal-session.ts) binds the sender and dispatches either the existing write-only proposal operation or the read-only lookup. [MCP](../../server/mcp/proposal-protocol.ts) advertises just the selected tool. The client cannot switch modes. An ordinary submission receives the same receipt as before.

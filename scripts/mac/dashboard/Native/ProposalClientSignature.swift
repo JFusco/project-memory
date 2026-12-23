@@ -30,6 +30,10 @@ struct ProposalImage: Equatable, Sendable {
   }
 
   func stamp() -> [String]? {
+    Self.executableStamp(path, allowOwner: team != nil)
+  }
+
+  static func executableStamp(_ path: String, allowOwner: Bool) -> [String]? {
     guard Self.resolve(path)?.utf8.elementsEqual(path.utf8) == true else { return nil }
     let fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW_ANY)
     guard fd >= 0 else { return nil }
@@ -39,7 +43,7 @@ struct ProposalImage: Equatable, Sendable {
     guard fstat(fd, &file) == 0, fstatfs(fd, &volume) == 0,
       volume.f_flags & UInt32(MNT_LOCAL) != 0, file.st_mode & S_IFMT == S_IFREG,
       file.st_nlink == 1, file.st_size > 0, file.st_mode & 0o111 != 0,
-      file.st_mode & 0o022 == 0, file.st_uid == 0 || (team != nil && file.st_uid == getuid())
+      file.st_mode & 0o022 == 0, file.st_uid == 0 || (allowOwner && file.st_uid == getuid())
     else { return nil }
     return [
       String(file.st_dev), String(file.st_ino), String(file.st_size),
@@ -89,11 +93,11 @@ struct ProposalSeal: Equatable, Sendable {
 
   // Include both the signed image and the physical installation. Replacing the
   // executable with a different copy of the same signed build needs fresh consent.
-  static func build(_ agent: String, _ images: [Self]) -> String {
+  static func build(_ agent: String, _ images: [Self], resources: [String] = []) -> String {
     let fields = images.flatMap {
       [$0.image.path, $0.image.team ?? "apple", $0.image.identifier, $0.hash] + $0.stamp
     }
-    let bytes = (["proposal-client-1", agent] + fields).joined(separator: "\u{0}")
+    let bytes = (["proposal-client-1", agent] + fields + resources).joined(separator: "\u{0}")
     return hex(SHA256.hash(data: Data(bytes.utf8)))
   }
 }

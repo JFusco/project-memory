@@ -11,9 +11,9 @@ extension Smoke {
     unverified: "Couldn’t verify the Grok Build launcher", found: "Grok Build launcher found")
   private static let desktop = InstallationCard(
     id: "codex-desktop", name: "Codex Desktop", action: "codexDesktopInstallation",
-    fixture: codexDesktop, initial: "Looks for ChatGPT 26.1215.61830 in Applications",
+    fixture: codexDesktop, initial: "Looks for ChatGPT 26.1218.51550 in Applications",
     missing: "ChatGPT wasn’t found in Applications",
-    unverified: "Couldn’t verify ChatGPT 26.1215.61830", found: "ChatGPT 26.1215.61830 found")
+    unverified: "Couldn’t verify ChatGPT 26.1218.51550", found: "ChatGPT 26.1218.51550 found")
   static let installationCards = [cursor, grokBuild, desktop]
 
   static func installationsBeforeProject() async throws {
