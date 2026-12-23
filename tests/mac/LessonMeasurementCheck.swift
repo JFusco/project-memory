@@ -54,7 +54,14 @@ enum LessonMeasurementCheck {
     do {
       let panel = open(card())
       defer { panel.detach() }
+      let claim = panel.view.claim
+      panel.view.isHidden = true
+      claim.state = .on
+      guard claim.sendAction(claim.action, to: claim.target), claim.state == .off
+      else { throw Failure.association }
+      panel.view.isHidden = false
       panel.view.claim.performClick(nil)
+      guard claim.state == .on else { throw Failure.association }
       panel.view.claim.state = .off
       try checkSave(panel.view, linked: false)
     }

@@ -149,6 +149,21 @@ test("two searches on one commit do not verify a historical repair or unlinked p
   assert.equal(await second.read(), "unassociated");
 });
 
+test("a late authorization recheck cannot endorse the result", async (t) => {
+  const { request, read, directory } = await pending(t);
+  assert.deepEqual(await reviewOnMac(request, () => save), { state: "saved" });
+  let reads = 0;
+  t.mock.method(performance, "now", () => (reads < 2 ? 0 : 2000));
+  assert.equal(
+    await read(() => {
+      reads++;
+      return directory;
+    }),
+    "unavailable",
+  );
+  assert.equal(reads, 2);
+});
+
 test("durable denial between measurement and display wins even with both grant rows intact", async (t) => {
   const { request, open, read, directory, stored } = await pending(t);
   assert.deepEqual(await reviewOnMac(request, () => save), { state: "saved" });

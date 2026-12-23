@@ -82,7 +82,9 @@ export function measureSaved(
 ): Measurement {
   if (binding === undefined) return "unassociated";
   if (!binding || !active()) return "unavailable";
-  const result = measureInventory(root, revision, active);
-  if (!active() || recheck() !== binding || !active()) return "unavailable";
+  const deadline = performance.now() + 2000;
+  const live = () => active() && performance.now() < deadline;
+  const result = measureInventory(root, revision, live);
+  if (!live() || recheck() !== binding || !live()) return "unavailable";
   return result;
 }

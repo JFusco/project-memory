@@ -13,6 +13,7 @@ const active = () => true;
 test("a quoted Node test selector skips node_modules even if the path glob matches", (t) => {
   const { root, write, commit } = repository(t);
   write("tests/unit/top.test.ts");
+  write("tests/unit/nested/included.test.ts");
   write("tests/unit/fixtures/node_modules/skipped.test.ts");
   commit(shallow);
   const id = commit(recursive);

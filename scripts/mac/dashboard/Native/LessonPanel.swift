@@ -148,8 +148,10 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
   }
 
   @objc private func associate(_ sender: NSButton) {
-    guard active, sender === view.claim, actions.allows(sender, in: view) else { return }
-    confirmedText = view.claim.state == .on ? values : nil
+    guard sender === view.claim else { return }
+    let allowed = active && actions.allows(sender, in: view)
+    confirmedText = allowed && sender.state == .on ? values : nil
+    if !allowed { sender.state = .off }
     update()
   }
 
