@@ -31,32 +31,34 @@ export function submitProposal(
     if (!result) return "unavailable";
     const { key, card } = result;
     const { project, epoch, tree, root, revision, stamp } = origin;
+    let install: (() => void) | undefined;
+    let refused = false;
+    function expected() {
+      if (refused) throw Error("Approval unavailable");
+      refused = true;
+      if (
+        host.relatedCurrent?.() === false ||
+        !attested(origin, () => host.current(), host.checkoutId, host.deadline)
+      )
+        throw Error("Approval unavailable");
+      refused = false;
+    }
     return access(
       selected(origin),
       project,
       (s) => {
         const { db } = s;
-        if (
-          learningEpoch(s, project) !== epoch ||
-          !attested(origin, host.current())
-        )
-          return "unavailable";
-        let now;
-        if (!hasInbox(db)) {
-          // The configuration owner must serialize its complete approval snapshot
-          // with this first write. Once installed, even an empty roster is final.
-          const roster = host.initial();
-          if (!roster) return "unavailable";
-          const installWriters = initialWriters(s, origin, roster);
-          if (!attested(origin, host.current())) return "unavailable";
-          now = decisionTime(s, clock);
+        expected();
+        if (learningEpoch(s, project) !== epoch) throw Error("Learning off");
+        const now = decisionTime(s, clock);
+        if (install) {
+          expected();
           initializeInbox(db);
-          installWriters();
+          install();
           if (!writerSerial(s, origin)) throw Error("Writer unavailable");
         } else {
           const serial = writerSerial(s, origin);
-          if (!serial) return "unavailable";
-          now = decisionTime(s, clock);
+          if (!serial) throw Error("Writer unavailable");
           if (
             alreadySaved(s, origin, key) ||
             db
@@ -74,6 +76,7 @@ export function submitProposal(
             return "accepted";
           if (inboxFull(db, now)) return "full";
         }
+        expected();
         const write = db
           .prepare(
             `INSERT INTO lesson_pending
@@ -98,6 +101,22 @@ export function submitProposal(
       },
       false,
       sample(clock),
+      expected,
+      (s) => {
+        if (!epoch || learningEpoch(s, project) !== epoch)
+          throw Error("Learning off");
+        if (hasInbox(s.db)) {
+          if (!writerSerial(s, origin)) throw Error("Writer unavailable");
+        } else {
+          const roster = host.initial();
+          if (!roster) throw Error("Approval unavailable");
+          install = initialWriters(s, origin, roster, host.deadline);
+        }
+        expected();
+        if (host.reserve && !host.reserve(s))
+          throw Error("Approval unavailable");
+      },
+      host.deadline,
     );
   } catch {
     return "unavailable";

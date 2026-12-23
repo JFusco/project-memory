@@ -23,6 +23,12 @@ const ico = (k) =>
   '"/></svg>';
 const pill = (s, c = "") =>
   '<span class="pill ' + c + '"><i class="dot"></i>' + s + "</span>";
+
+// Keep the platform's menu, form semantics and keyboard handling.
+function selectField(id, options, name = "") {
+  const label = name ? ` aria-label="${escapeText(name)}"` : "";
+  return `<span class="select-field"><select id="${escapeText(id)}"${label}>${options}</select>${ico("down")}</span>`;
+}
 const icon = (k, c = "") =>
   '<span class="icon ' + c + '">' + ico(k) + "</span>";
 const btn = (label, k, style = "btn") =>

@@ -1,0 +1,11 @@
+@theme static {
+  --spacing: 0.25rem;
+  --spacing-tight: 6px;
+  --spacing-row: 8px;
+  --spacing-control-height: 38px;
+  --spacing-control-inset: 10px;
+  --spacing-control-end: 32px;
+  --spacing-control-icon: 18px;
+  --spacing-panel: 16px;
+  --spacing-section: 24px;
+}

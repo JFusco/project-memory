@@ -10,6 +10,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   let review: LessonReview
   private var checkingInstallation = false
   private var selection = Selection()
+  private var mayEnroll: Bool { !review.presenting && !review.receipt.waiting }
+  var enrollmentSelection: Selection? { mayEnroll ? selection.enrollment : nil }
+  func rememberEnrollment(_ id: String) -> Bool { mayEnroll && selection.rememberEnrollment(id) }
   private var timeline = Activity()
   private var generation = 0
   private var jobs = [String: Reader]()
@@ -59,7 +62,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   }
 
   func handle(_ input: Object) async throws -> Object {
-    guard owner != nil, let action = input["action"] as? String else { throw Refusal.invalid }
+    guard let pane = review.workspace, owner?.superview === pane, pane.sourceView == nil, let action = input["action"] as? String else { throw Refusal.invalid }
     if ["view", "refresh", "project", "saved", "activity", "default", "same", "close"].contains(
       action)
     {

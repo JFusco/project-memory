@@ -56,15 +56,32 @@ done
 install -m 644 "$mac/dashboard/connection-sample.mjs" "$resources/connection-sample.mjs"
 install -m 644 "$mac/dashboard/codex-discovery.mjs" "$resources/codex-discovery.mjs"
 mkdir "$resources/Web"
-cp "$mac"/dashboard/Web/*.{html,js,css} "$resources/Web/"
-# Compile Activity's input tokens into the signed native palette.
-for mode in Dark Light; do
-    style="$resources/Web/pilot.css"
-    if test "$mode" = Light; then style="$resources/Web/app.css"; fi
-    for token in soft mint; do
-        hex=$(awk -v key="--$token:" '$1==key {print substr($2,2,6)}' "$style")
-        [[ "$hex" =~ ^[[:xdigit:]]{6}$ ]]
-        /usr/bin/plutil -insert "Input$mode$token" -integer "$((16#$hex))" "$bundle/Info.plist"
+cp "$mac"/dashboard/Web/*.{html,js} "$resources/Web/"
+# Compile shared controls separately. Only CSS and its license ship.
+mkdir -p "$work/styles/Web"
+cp package.json pnpm-lock.yaml "$mac/dashboard/compile-styles.mjs" "$work/styles/"
+cp -R "$mac"/dashboard/Web/{style.css,tokens,ui} "$work/styles/Web/"
+(
+    cd "$work/styles"
+    pnpm install --dev --offline --frozen-lockfile --ignore-scripts
+    "$node" compile-styles.mjs > "$resources/Web/style.css"
+    cp node_modules/tailwindcss/LICENSE "$resources/Tailwind-LICENSE"
+)
+for token in spacing-control-height spacing-control-inset spacing-control-end spacing-control-icon radius-control text-control; do
+    size=$(awk -v key="--$token:" '$1==key {print $2}' "$resources/Web/style.css")
+    [[ "$size" =~ ^[1-9][0-9]?px\;$ ]]
+    /usr/bin/plutil -insert "Input-$token" -integer "${size%px;}" "$bundle/Info.plist"
+done
+# Compile the same theme colors into the signed native palette.
+for token in edge accent field ink muted canvas bar divider badge badge-text on-accent error; do
+    for mode in Dark Light; do
+        hex=$(awk -v key="--color-$token:" -v mode="$mode" '
+            BEGIN {scheme = "Dark"}
+            /^body[.]light [{]$/ {scheme = "Light"}
+            $1 == key && scheme == mode {print $2}
+        ' "$resources/Web/style.css")
+        [[ "$hex" =~ ^#[[:xdigit:]]{6}\;$ ]]
+        /usr/bin/plutil -insert "Input$mode$token" -integer "$((16#${hex:1:6}))" "$bundle/Info.plist"
     done
 done
 xcrun swift "$mac/ReviewIcon.swift" "$mac/ReviewIcon.svg" "$work/Review.iconset"

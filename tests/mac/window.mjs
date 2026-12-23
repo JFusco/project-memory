@@ -1,6 +1,7 @@
 import { signDriver } from "./lesson-driver.mjs";
 import { verifyLessonLocation } from "./lesson-location.mjs";
 import { seedReview } from "./lesson-fixture.mjs";
+import { proposalDriver } from "./proposal-driver.mjs";
 import { verifyLessonChild } from "./lesson-child.mjs";
 import { proofFixture } from "../unit/lessons/proof.ts";
 import { example as observation } from "../unit/lessons/fixture.ts";
@@ -72,7 +73,7 @@ try {
     }) !== "candidate"
   )
     throw Error("Synthetic repeat unavailable");
-  await seedReview(example);
+  await seedReview(example, await proposalDriver(bundle, f.root, example));
   const project = f.init("Calendar");
   writeFileSync(
     join(project.root, "README.md"),
@@ -208,6 +209,25 @@ try {
     });
   }
   writeFileSync(join(f.root, "purpose"), "Project Memory Mac window tests");
+  const clientCheck = join(f.root, "proposal-client-check");
+  execFileSync(
+    "xcrun",
+    [
+      "swiftc",
+      "-parse-as-library",
+      "-target",
+      "arm64-apple-macosx15.0",
+      ...["", "Installation", "Mode", "Process", "Signature"].map(
+        (name) =>
+          "scripts/mac/dashboard/Native/ProposalClient" + name + ".swift",
+      ),
+      "tests/mac/ProposalClientCheck.swift",
+      "-o",
+      clientCheck,
+    ],
+    { timeout: 360000 },
+  );
+  execFileSync(clientCheck, [], { timeout: 30000, stdio: "inherit" });
   const app = join(f.root, "probe", "Project Memory.app");
   cpSync(realpathSync(bundle), app, {
     recursive: true,
@@ -238,6 +258,8 @@ try {
         "LessonLocation",
         "LessonReceipt",
         "LessonPanelInput",
+        "LessonPanelPicker",
+        "LessonPanelSurface",
         "LessonPanelLayout",
         "LessonPanelText",
         "LessonReview",
@@ -245,6 +267,17 @@ try {
         "LessonWorkspace",
         "LessonChannel",
         "LessonPeer",
+        "ProposalClient",
+        "ProposalClientInstallation",
+        "ProposalClientMode",
+        "ProposalClientProcess",
+        "ProposalClientSignature",
+        "ProposalEnrollment",
+        "ProposalExchange",
+        "ProposalLaunch",
+        "ProposalSettings",
+        "ProposalSettingsActions",
+        "ProposalSettingsView",
         "Selection",
         "SignedInstallation",
         "Window",
@@ -252,6 +285,7 @@ try {
       "scripts/mac/DashboardBundle.swift",
       "tests/mac/DriverIdentity.swift",
       "tests/mac/WindowCheck.swift",
+      "tests/mac/ProposalSettingsCheck.swift",
       "tests/mac/LessonPanelCheck.swift",
       "tests/mac/LessonReviewCheck.swift",
       "tests/mac/LessonChannelCheck.swift",

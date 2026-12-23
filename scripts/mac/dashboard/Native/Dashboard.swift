@@ -9,6 +9,7 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
   var web: LocalWebView!
   var opening = false
   var bridge: Bridge?
+  var sources: ProposalSettings?
   let lessonReceipt = LessonReceipt()
   var closed = false
   // Finder can launch the same app from /private/var or /var. Resolve only
@@ -91,5 +92,25 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     window.contentView = workspace
     opening = true
     web.load(URLRequest(url: LocalAssets.entry))
+  }
+}
+
+extension Dashboard {
+  @objc func openLessonSources() {
+    guard sources == nil, web?.isHidden == false, let workspace = window.contentView as? LessonWorkspace,
+      workspace.editor == nil, !lessonReceipt.waiting, bridge?.review.presenting == false,
+      window.attachedSheet == nil, !closed else { return }
+    // Only the theme comes from the page. The menu and all approvals stay native.
+    web.evaluateJavaScript("!document.body.classList.contains('light')") { [weak self, weak workspace] value, _ in
+      guard let self, let workspace,
+        self.window.contentView === workspace, self.sources == nil, self.web?.isHidden == false,
+        workspace.editor == nil, !self.lessonReceipt.waiting, self.bridge?.review.presenting == false,
+        self.window.attachedSheet == nil, !self.closed else { return }
+      let dark = value as? Bool ?? (self.window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
+      let panel = ProposalSettings(self, frame: workspace.bounds, dark: dark)
+      self.sources = panel
+      workspace.showSources(panel.view)
+      panel.refresh()
+    }
   }
 }

@@ -1,0 +1,123 @@
+#pal {
+  position: fixed;
+  left: max(83px, calc((100vw - 1200px) / 2 + 73px));
+  top: min(66vh, 590px);
+  z-index: 8;
+  width: 99px;
+  height: 98px;
+  touch-action: none;
+  border-radius: 45%;
+  padding: 0;
+  cursor: grab;
+  background: none;
+  filter: drop-shadow(var(--drop-shadow-pip));
+}
+#pal:active {
+  cursor: grabbing;
+}
+#pal:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+#pal svg {
+  overflow: visible;
+  width: 100%;
+  animation: float 4.2s ease-in-out infinite;
+}
+#pal .w {
+  transform-origin: 25px 56px;
+  animation: flit 0.68s ease-in-out infinite alternate;
+}
+#pal .eyes {
+  transform-origin: 50px 47px;
+  animation: blink 5s infinite;
+}
+#pal .star {
+  transform-origin: 83px 17px;
+  animation: twinkle 3s ease-in-out infinite;
+}
+#pal .smile,
+#pal .eyes {
+  display: block;
+}
+#pal .sleep {
+  display: none;
+}
+#pal[data-rest="true"] .eyes,
+#pal[data-rest="true"] .smile,
+#pal[data-rest="true"] .star {
+  display: none;
+}
+#pal[data-rest="true"] .sleep {
+  display: block;
+}
+#pal[data-rest="true"] .w {
+  animation: none;
+}
+#pal[data-rest="true"] svg {
+  animation-duration: 7s;
+}
+#palopts {
+  position: fixed;
+  z-index: 9;
+  background: var(--color-pip-menu);
+  border-radius: 15px;
+  padding: 14px 16px;
+  width: min(260px, 90vw);
+  border: 1px solid var(--color-pip-edge);
+  box-shadow: var(--shadow-popover);
+}
+#palopts p {
+  font-size: var(--text-label);
+  margin: 5px 0 12px;
+}
+#palopts .btn {
+  width: 100%;
+  margin-top: 6px;
+}
+#pal.still * {
+  animation: none !important;
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translate(-4px, -5px) rotate(-3deg);
+  }
+  48% {
+    transform: translate(6px, 4px) rotate(3deg);
+  }
+}
+@keyframes flit {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(17deg);
+  }
+}
+@keyframes blink {
+  0%,
+  92%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.06);
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.65);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pal * {
+    animation: none !important;
+  }
+}

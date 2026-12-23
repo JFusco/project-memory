@@ -12,7 +12,7 @@ final class LessonChannel: @unchecked Sendable {
   private var stop: TimeInterval?
   private let interactive: Bool
 
-  init(contents: URL, opening: Bool) throws {
+  init(contents: URL, opening: Bool, enrollment: Bool = false) throws {
     end = ProcessInfo.processInfo.systemUptime + (opening ? 660 : 60)
     interactive = opening
     var pair = [Int32](repeating: -1, count: 2)
@@ -31,7 +31,8 @@ final class LessonChannel: @unchecked Sendable {
     process.executableURL = contents.appendingPathComponent("Helpers/node")
     process.arguments = [
       "--disable-sigusr1", "--disable-warning=ExperimentalWarning",
-      contents.appendingPathComponent("Resources/engine/server/cli.ts").path, "lesson-review",
+      contents.appendingPathComponent("Resources/engine/server/cli.ts").path,
+      enrollment ? "lesson-enrollment" : "lesson-review",
     ]
     process.currentDirectoryURL = URL(fileURLWithPath: "/")
     process.environment = ["PATH": "/usr/bin:/bin", "HOME": NSHomeDirectory()]

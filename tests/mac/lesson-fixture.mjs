@@ -6,7 +6,7 @@ import { read } from "../../server/store/read.ts";
 
 // Disposable proofFixture only. The fake panel is a test dependency, never
 // a CLI argument or an option supplied by the WebView.
-export async function seedReview({ home, repo }) {
+export async function seedReview({ home, repo }, relay) {
   const { project, tree, root, revision } = repo;
   const epoch = read(home, project, (s) => learningEpoch(s, project));
   const writers = ["codex-desktop", "claude"].map((agent) => ({
@@ -17,6 +17,7 @@ export async function seedReview({ home, repo }) {
     stamp: randomUUID(),
   }));
   function submit(i, raw) {
+    if (relay) return relay(i, raw);
     const origin = { home, project, epoch, revision, ...writers[i] };
     const host = {
       current: () => origin,
@@ -53,7 +54,7 @@ export async function seedReview({ home, repo }) {
         "Changed each filter with the keyboard and checked the active control.",
     },
   ];
-  submit(0, cards[2]);
+  await submit(0, cards[2]);
   const request = {
     action: "list",
     checkout: root,
@@ -83,7 +84,7 @@ export async function seedReview({ home, repo }) {
     }),
   );
   if (state !== "saved") throw Error("Synthetic decision unavailable");
-  submit(0, cards[0]);
-  submit(1, cards[0]);
-  submit(1, cards[1]);
+  await submit(0, cards[0]);
+  await submit(1, cards[0]);
+  await submit(1, cards[1]);
 }

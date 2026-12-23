@@ -1,0 +1,86 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  background: var(--color-canvas);
+  margin: 0;
+  color: var(--color-body);
+  font: var(--text-control)/1.48 var(--font-sans);
+  min-height: 100vh;
+}
+header,
+.row,
+nav,
+.tabs,
+footer,
+.metric,
+.right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.row,
+header,
+footer {
+  justify-content: space-between;
+}
+button,
+select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+button {
+  transition: background 0.12s;
+}
+button:hover {
+  background: var(--color-button-over);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: var(--text-title);
+  letter-spacing: -0.85px;
+  font-weight: 610;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.35px;
+}
+h3 {
+  font-size: 15px;
+  font-weight: 570;
+}
+small,
+p,
+.muted {
+  color: var(--color-edge);
+}
+small {
+  font-size: var(--text-caption);
+}
+svg {
+  flex-shrink: 0;
+  display: block;
+}
+.ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}

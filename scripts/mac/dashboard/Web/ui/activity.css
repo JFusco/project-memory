@@ -34,7 +34,7 @@
   line-height: 1.35;
 }
 .counts div + div {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--color-line);
   padding-left: 16px;
 }
 .sections,
@@ -44,43 +44,43 @@
   flex-wrap: wrap;
 }
 .sections {
-  gap: 6px;
+  gap: var(--spacing-tight);
   margin-bottom: 14px;
 }
 .sections button {
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   padding: 8px 13px;
-  font-size: 13px;
-  font-weight: 550;
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-label);
 }
 .sections button[aria-pressed="true"],
 .pick:hover,
 .event:hover {
-  background: #80e7c617;
-  color: var(--mint);
+  background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+  color: var(--color-accent);
 }
 .sections button:hover {
-  color: var(--mint);
+  color: var(--color-accent);
 }
 .map-head {
   margin-top: 16px;
   grid-template-columns: 23% 40% 1fr;
   gap: 0;
   padding: 9px 0;
-  font-size: 12px;
-  color: var(--soft);
+  font-size: var(--text-caption);
+  color: var(--color-edge);
 }
 .worktree {
   grid-template-columns: 23% minmax(0, 1fr);
   gap: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
 }
 .membership {
   grid-template-columns: 52% minmax(0, 1fr);
   gap: 0;
 }
 .membership + .membership {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
 }
 .membership > div {
   min-width: 0;
@@ -94,22 +94,22 @@
   content: "";
   height: 1px;
   width: 16px;
-  background: var(--soft);
+  background: var(--color-edge);
   position: absolute;
   left: 0;
   top: 50%;
 }
 .pick {
   max-width: 100%;
-  font-size: 13px;
-  font-weight: 550;
-  border-radius: 8px;
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-label);
+  border-radius: var(--radius-control);
   padding: 6px 8px;
   vertical-align: middle;
   overflow-wrap: anywhere;
 }
 .worktree > div > .pick {
-  color: var(--mint);
+  color: var(--color-accent);
   padding-left: 0;
 }
 .pick .ico {
@@ -124,8 +124,8 @@
   font-weight: 400;
 }
 .membership > div + div .pick {
-  background: #80e7c611;
-  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+  border: 1px solid var(--color-line);
   margin: 3px;
 }
 .membership > div + div small {
@@ -134,56 +134,55 @@
 }
 .paging {
   justify-content: center;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
   padding-top: 12px;
-  font-size: 13px;
+  font-size: var(--text-label);
 }
 details.block {
   margin-top: 12px;
 }
 details.block summary {
   cursor: pointer;
-  font-weight: 550;
+  font-weight: var(--font-weight-label);
 }
 .scope {
   justify-content: space-between;
-  font-size: 13px;
+  font-size: var(--text-label);
   margin: 10px 0 0;
 }
 .search {
   grid-template-columns: minmax(0, 1fr) 150px auto auto;
-  gap: 8px;
+  gap: var(--spacing-row);
 }
-.search input,
-.search select {
+.search input {
   color: inherit;
   background: transparent;
-  border: 1px solid var(--soft);
-  border-radius: 8px;
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-control);
   font: inherit;
   padding: 8px 10px;
   min-width: 0;
   width: 100%;
-  height: 38px;
+  height: var(--spacing-control-height);
 }
 .search input::placeholder {
-  color: var(--soft);
+  color: var(--color-edge);
 }
 .search input:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 .event {
   width: 100%;
-  font-size: 13px;
+  font-size: var(--text-label);
   grid-template-columns: 18% minmax(0, 1fr) 27% 20px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
   padding: 12px 3px;
   overflow-wrap: anywhere;
 }
 .event .ico {
-  color: var(--mint);
+  color: var(--color-accent);
 }
 .sheet .daily {
   margin: 14px 0;
@@ -200,7 +199,7 @@ summary:focus-visible {
 @media (max-width: 980px) {
   .counts {
     padding: 13px;
-    gap: 6px;
+    gap: var(--spacing-tight);
   }
   .counts div + div {
     padding-left: 8px;
@@ -209,7 +208,7 @@ summary:focus-visible {
     font-size: 11px;
   }
   .pick {
-    font-size: 12px;
+    font-size: var(--text-caption);
   }
   .membership > div {
     padding-left: 12px;

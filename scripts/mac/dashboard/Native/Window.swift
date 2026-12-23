@@ -9,6 +9,10 @@ extension Dashboard {
       withTitle: "About Project Memory",
       action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
     app.addItem(.separator())
+    let sources = app.addItem(withTitle: "Lesson Sources…",
+      action: #selector(openLessonSources), keyEquivalent: ",")
+    sources.target = self
+    app.addItem(.separator())
     app.addItem(
       withTitle: "Hide Project Memory", action: #selector(NSApplication.hide(_:)),
       keyEquivalent: "h")
@@ -53,6 +57,7 @@ extension Dashboard {
   func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { false }
   func windowWillClose(_ notification: Notification) {
     closed = true
+    sources?.detach()
     bridge?.close()
     bridge = nil
   }
@@ -71,6 +76,7 @@ extension Dashboard {
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     guard webView === web else { return }
+    sources?.detach()
     let previous = bridge
     previous?.close()
     window.contentView = nil

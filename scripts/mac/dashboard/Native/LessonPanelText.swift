@@ -127,19 +127,7 @@ final class LessonPanelField: NSView {
 
   override func draw(_ dirtyRect: NSRect) {
     let box = bounds.divided(atDistance: 23, from: .minYEdge).remainder.insetBy(dx: 4.5, dy: 4.5)
-    let path = NSBezierPath(roundedRect: box, xRadius: 8, yRadius: 8)
-    colors.field.setFill()
-    path.fill()
-    let invalid = LessonPanelInput.tooLong(text.string)
-    (invalid ? colors.error : colors.inputBorder).setStroke()
-    path.lineWidth = 1
-    path.stroke()
-    if focused {
-      let ring = NSBezierPath(roundedRect: box.insetBy(dx: -3.5, dy: -3.5), xRadius: 11.5, yRadius: 11.5)
-      (invalid ? colors.error : colors.mint).setStroke()
-      ring.lineWidth = 2
-      ring.stroke()
-    }
+    colors.drawInput(box, focused: focused, invalid: LessonPanelInput.tooLong(text.string))
   }
 
   override func layout() {
@@ -152,24 +140,5 @@ final class LessonPanelField: NSView {
     text.minSize = NSSize(width: 0, height: scroll.contentSize.height)
     text.setFrameSize(scroll.contentSize)
     text.sizeToFit()
-  }
-}
-
-@MainActor
-final class LessonPanelPicker: NSPopUpButton {
-  override var acceptsFirstResponder: Bool { isEnabled }
-  override var canBecomeKeyView: Bool { isEnabled && !isHiddenOrHasHiddenAncestor }
-  private var choices = [String]()
-  var value: String? {
-    guard choices.indices.contains(indexOfSelectedItem) else { return nil }
-    return choices[indexOfSelectedItem]
-  }
-
-  func configure(_ name: String, _ values: [String], _ selected: String) {
-    choices = values
-    addItems(withTitles: values.map(LessonPanelInput.label))
-    selectItem(withTitle: LessonPanelInput.label(selected))
-    setAccessibilityLabel(name)
-    controlSize = .large
   }
 }

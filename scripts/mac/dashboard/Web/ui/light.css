@@ -1,0 +1,68 @@
+body.light {
+  background: var(--color-command);
+  color: var(--color-body);
+  color-scheme: light;
+}
+.light
+  :is(
+    #workspace,
+    .sidebar,
+    .panel,
+    .notice,
+    #projects,
+    #palopts,
+    .sheet .note,
+    .btn,
+    .pill.dim
+  ) {
+  background: var(--color-panel);
+  color: var(--color-panel-text);
+  border-color: var(--color-line);
+}
+.light #workspace {
+  background: var(--color-canvas);
+}
+.light
+  :is(
+    .brand b,
+    .sidebar button,
+    .sidebar .foot button,
+    .notice span:first-child,
+    .sidebar .section,
+    .foot p,
+    .sidebar button.on .ico,
+    .link
+  ) {
+  color: var(--color-accent);
+}
+.light #side .on,
+.light .sidebar button:hover,
+.light .glide,
+.light .btn:hover {
+  background: var(--color-hover);
+  color: var(--color-selected-text);
+  border-color: var(--color-selected-edge);
+}
+.light :is(.btn.main, .pill, .icon) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.light :is(.note.amber, .pill.warn) {
+  color: var(--color-caution-text);
+  background: var(--color-caution);
+}
+.light :focus-visible {
+  outline-color: var(--color-focus);
+}
+.light .metric strong,
+.light h1,
+.light h2,
+.light h3 {
+  color: var(--color-ink);
+}
+.light :is(small, p, td) {
+  color: var(--color-badge-text);
+}
+.light .sheet .band .metric + .metric {
+  border-color: var(--color-line);
+}

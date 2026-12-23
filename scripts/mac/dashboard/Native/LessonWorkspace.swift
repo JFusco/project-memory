@@ -5,10 +5,40 @@ import AppKit
 @MainActor final class LessonWorkspace: NSView {
   private(set) var editor: LessonPanelController?
 
+  private(set) weak var sourceView: ProposalSettingsView?
+  private let shield = NSView()
+  private var automatic = true
+
+  func showSources(_ view: ProposalSettingsView) {
+    subviews.first?.setAccessibilityHidden(true)
+    shield.wantsLayer = true
+    shield.layer?.backgroundColor = view.colors.canvas.withAlphaComponent(0.30).cgColor
+    addSubview(shield)
+    sourceView = view
+    addSubview(view, positioned: .above, relativeTo: shield)
+    needsLayout = true
+    layoutSubtreeIfNeeded()
+    guard let window else { return }
+    automatic = window.autorecalculatesKeyViewLoop
+    window.autorecalculatesKeyViewLoop = false
+    view.configureFocus()
+    window.makeFirstResponder(view.back)
+  }
+
+  func hideSources() {
+    window?.autorecalculatesKeyViewLoop = automatic
+    shield.removeFromSuperview()
+    sourceView = nil
+    subviews.first?.setAccessibilityHidden(false)
+  }
+
   override func layout() {
     super.layout()
     let rail: CGFloat = bounds.width > 1080 ? 212 : 188
-    editor?.view.frame = NSRect(x: rail, y: 0, width: max(0, bounds.width - rail), height: bounds.height)
+    let content = NSRect(x: rail, y: 0, width: max(0, bounds.width - rail), height: bounds.height)
+    editor?.view.frame = content
+    shield.frame = bounds
+    sourceView?.frame = content
   }
 
   func hideEditor() {

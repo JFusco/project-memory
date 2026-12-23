@@ -1,6 +1,29 @@
 import AppKit
 
 extension Smoke {
+  // Compare rendered web controls with the signed AppKit metrics in both themes.
+  static func checkSelects(_ count: Int) async throws {
+    let height = Int(LessonPanelColors.height), radius = Int(LessonPanelColors.radius)
+    let font = Int(LessonPanelColors.size), icon = Int(LessonPanelColors.icon)
+    try await verify("""
+      (() => {
+        const picker = $('picker'), fields = [...document.querySelectorAll('#screen select')];
+        if (fields.length !== \(count)) return false;
+        const base = getComputedStyle(picker);
+        return [picker,...fields].every(field => {
+          const css = getComputedStyle(field);
+          const group = field === picker ? picker : field.closest('.select-field');
+          const arrow = group?.querySelector('.ico:last-child');
+          return !!arrow && getComputedStyle(arrow).width === '\(icon)px' &&
+            css.height === '\(height)px' && css.borderRadius === '\(radius)px' &&
+            css.fontSize === '\(font)px' && css.appearance === 'none' &&
+            ['paddingLeft','paddingRight','borderColor','backgroundColor','fontWeight','color']
+              .every(prop => css[prop] === base[prop]);
+        });
+      })()
+    """)
+  }
+
   static func verify(_ expression: String) async throws {
     guard try await js(expression) == "true" else {
       print("Navigation check failed")
@@ -107,6 +130,7 @@ extension Smoke {
     host.window.setContentSize(NSSize(width: 1190, height: 780))
     if try await js("document.body.classList.contains('light')") == "true" { try await press("theme") }
     try await capture("lessons-dark")
+    try await checkSelects(2)
     try await js("$('lesson-evidence').focus(),$('lesson-evidence').value='verified',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
     try await expect("2 reports")
     try await expect("1 of 2 visible")
@@ -117,6 +141,7 @@ extension Smoke {
     try await expect("2 of 2 visible")
     try await press("theme")
     try await capture("lessons-light")
+    try await checkSelects(2)
     try await js("$('lesson-evidence').focus(),$('lesson-evidence').value='reported',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
     try await expect("The last row was missing without a line break")
     try await verify("!$('lesson-results').innerText.includes('Read every page')")

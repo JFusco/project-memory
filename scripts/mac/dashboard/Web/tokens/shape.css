@@ -1,0 +1,8 @@
+@theme static {
+  --radius-control: 8px;
+  --radius-action: 9px;
+  --radius-panel: 12px;
+  --shadow-menu: 0 12px 24px #0007;
+  --shadow-popover: 0 12px 35px #0008;
+  --drop-shadow-pip: 0 9px 8px #040f20a6;
+}
