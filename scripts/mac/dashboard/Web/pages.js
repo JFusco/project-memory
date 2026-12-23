@@ -88,7 +88,7 @@ function welcome(page) {
     2: "Try a connection without sharing a project.",
     4: "Check saved access and recorded activity for each client.",
     5: "Browse recorded work by task, client or date.",
-    6: "See reported fixes and their independent checks for one checkout.",
+    6: "Review suggestions, revisit saved lessons and check private reports.",
   };
   const folder =
     page === 1 || page === 6
@@ -213,7 +213,7 @@ function setup() {
           pick(
             "saved",
             "Saved tasks",
-            "Use the separate folder for approved saves and access.",
+            "Use the folder for saved tasks, lessons and access.",
           ) +
             pick(
               "activity",
@@ -228,7 +228,7 @@ function setup() {
         )
       : "") +
     note(
-      "Project Memory only reads these folders. Closing the project clears your choices.",
+      "Browsing is read-only. In Lessons you choose what to save, dismiss or forget. Closing the project clears your folder choices.",
     )
   );
 }

@@ -7,6 +7,7 @@ import {
 } from "../../projects/proposal-writers.ts";
 import { access } from "../../store/access.ts";
 import { hasInbox, initializeInbox } from "../../store/inbox.ts";
+import { alreadySaved } from "./save.ts";
 import { inboxFull } from "./capacity.ts";
 import { inboxCard } from "./card.ts";
 import {
@@ -57,6 +58,7 @@ export function submitProposal(
           if (!serial) return "unavailable";
           now = decisionTime(s, clock);
           if (
+            alreadySaved(s, origin, key) ||
             db
               .prepare(
                 `SELECT 1 FROM lesson_dismissals WHERE epoch=? AND tree=? AND root=?

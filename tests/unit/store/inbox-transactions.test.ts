@@ -5,6 +5,12 @@ import { join } from "node:path";
 import { DatabaseSync, StatementSync } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import { Worker } from "node:worker_threads";
+import {
+  decideLesson,
+  type LessonChoice,
+} from "../../../server/lessons/inbox/decide.ts";
+import { reviewPage } from "../../../server/lessons/inbox/review.ts";
+import { storeFile } from "../../../server/store/file.ts";
 import { dismissProposal } from "../../../server/lessons/inbox/dismiss.ts";
 import { submitProposal } from "../../../server/lessons/inbox/submit.ts";
 import { access } from "../../../server/store/access.ts";
@@ -39,6 +45,12 @@ function setup(t: TestContext, version = 5) {
       pending: hasInbox(db)
         ? db.prepare("SELECT * FROM lesson_pending ORDER BY token").all()
         : [],
+      saved: hasInbox(db)
+        ? db.prepare("SELECT * FROM lesson_saved ORDER BY id").all()
+        : [],
+      sentinel: !!db
+        .prepare("SELECT 1 FROM deliveries WHERE key='sentinel'")
+        .get(),
       markers: hasInbox(db)
         ? db
             .prepare("SELECT * FROM lesson_dismissals ORDER BY duplicate_key")
@@ -52,7 +64,7 @@ function setup(t: TestContext, version = 5) {
 
 // Interrupt only after SQLite has performed the real write. The operation
 // savepoint must undo it, including any earlier schema and roster changes.
-function interruptInsert<T>(t: TestContext, table: string, operation: () => T) {
+function interruptWrite<T>(t: TestContext, prefix: string, operation: () => T) {
   const run = StatementSync.prototype.run;
   let interrupted = false;
   const mock = t.mock.method(
@@ -60,7 +72,7 @@ function interruptInsert<T>(t: TestContext, table: string, operation: () => T) {
     "run",
     function (this: StatementSync, ...args: unknown[]) {
       const result = Reflect.apply(run, this, args);
-      if (this.sourceSQL.startsWith("INSERT INTO " + table)) {
+      if (this.sourceSQL.startsWith(prefix)) {
         interrupted = true;
         throw Error("Interrupted write");
       }
@@ -163,7 +175,10 @@ for (const version of [5, 6, 7]) {
       "unavailable",
     );
     assert.deepEqual(snapshot(), before);
-    assert.equal(interruptInsert(t, "lesson_pending", submit), "unavailable");
+    assert.equal(
+      interruptWrite(t, "INSERT INTO lesson_pending", submit),
+      "unavailable",
+    );
     assert.deepEqual(snapshot(), before);
     assert.equal(submit(), "accepted");
     const installed = snapshot();
@@ -198,7 +213,10 @@ test("maintenance commits while an interrupted dismissal restores live rows", (t
   });
   assert.equal(snapshot().pending.length, 2);
   const dismiss = () => dismissProposal(origin, token);
-  assert.equal(interruptInsert(t, "lesson_dismissals", dismiss), false);
+  assert.equal(
+    interruptWrite(t, "INSERT INTO lesson_dismissals", dismiss),
+    false,
+  );
   assert.deepEqual(snapshot(), live);
   assert.ok(dismiss());
 });
@@ -237,4 +255,127 @@ test("a reader blocking final commit prevents success and partial writes", (t) =
     ],
   );
   assert.ok(dismiss());
+});
+
+function review(t: TestContext) {
+  const fixture = setup(t);
+  const { origin, host, raw } = fixture;
+  const { home, project, revision } = origin;
+  assert.equal(submitProposal(origin, raw, host), "accepted");
+  const { verify } = storeFile(home, project, false);
+  const item = (kind: "pending" | "saved") =>
+    read(
+      home,
+      project,
+      (s) => reviewPage(s, origin, revision, kind, 0).items[0],
+    );
+  const { ref, problem, fix, check } = item("pending");
+  const save: LessonChoice = { action: "save", problem, fix, check };
+  const decide = (choice: LessonChoice, reference = ref) =>
+    access(
+      home,
+      project,
+      (s) => {
+        s.db.exec("PRAGMA busy_timeout=0");
+        return decideLesson(
+          s,
+          origin,
+          revision,
+          choice.action === "forget" ? "saved" : "pending",
+          0,
+          reference,
+          choice,
+        );
+      },
+      false,
+      Date.now(),
+      verify,
+    );
+  return { ...fixture, item, ref, save, decide };
+}
+
+test("competing Save and Dismiss clicks consume one group exactly once", async (t) => {
+  const { origin, ref, save, snapshot } = review(t);
+  const barrier = new SharedArrayBuffer(8);
+  const workers = [save, { action: "dismiss" }].map(
+    (choice) =>
+      new Worker(new URL("./inbox-transaction-worker.ts", import.meta.url), {
+        workerData: { origin, choice, ref, barrier },
+      }),
+  );
+  try {
+    const results = await Promise.all(
+      workers.map((worker) => once(worker, "message")),
+    );
+    const [saved, dismissed] = results.map(([status]) => status);
+    assert.deepEqual([saved, dismissed].sort(), ["done", "stale"]);
+    const after = snapshot();
+    assert.equal(after.pending.length, 0);
+    assert.equal(after.saved.length, Number(saved === "done"));
+    assert.equal(after.markers.length, Number(dismissed === "done"));
+  } finally {
+    await Promise.all(workers.map((worker) => worker.terminate()));
+  }
+});
+
+for (const prefix of [
+  "INSERT INTO lesson_saved",
+  "DELETE FROM lesson_pending WHERE duplicate_key",
+  "DELETE FROM lesson_saved",
+]) {
+  test(
+    "interruption after " +
+      prefix +
+      " preserves maintenance but a blocked commit preserves neither change",
+    (t) => {
+      const { snapshot, origin, item, save, decide } = review(t);
+      const { home, project } = origin;
+      const forget = prefix === "DELETE FROM lesson_saved";
+      if (forget) assert.equal(decide(save), "done");
+      const reference = item(forget ? "saved" : "pending").ref;
+      const operation = () =>
+        decide(forget ? { action: "forget" } : save, reference);
+      const before = snapshot();
+      access(home, project, ({ db }) =>
+        db.exec("INSERT INTO deliveries VALUES('sentinel',1)"),
+      );
+      const expired = snapshot();
+      assert.ok(expired.sentinel);
+      assert.throws(() => read(home, project, operation), { errcode: 5 });
+      assert.deepEqual(snapshot(), expired);
+      interruptWrite(t, prefix, () =>
+        assert.throws(operation, /Interrupted write/),
+      );
+      assert.deepEqual(snapshot(), before);
+      assert.equal(operation(), "done");
+      const after = snapshot();
+      assert.equal(after.saved.length, forget ? 0 : 1);
+      assert.deepEqual(after.pending, []);
+      assert.deepEqual(after.markers, []);
+    },
+  );
+}
+
+test("a lost acknowledgment after commit leaves one save and no automatic retry", (t) => {
+  const { snapshot, save, decide } = review(t);
+  const exec = DatabaseSync.prototype.exec;
+  let commits = 0;
+  const lost = t.mock.method(
+    DatabaseSync.prototype,
+    "exec",
+    function (this: DatabaseSync, sql: string) {
+      exec.call(this, sql);
+      if (sql === "RELEASE operation; COMMIT") {
+        commits++;
+        throw Error("Acknowledgment lost");
+      }
+    },
+  );
+  assert.throws(() => decide(save), /Acknowledgment lost/);
+  lost.mock.restore();
+  assert.equal(commits, 1);
+  const after = snapshot();
+  assert.equal(after.saved.length, 1);
+  assert.deepEqual(after.pending, []);
+  assert.deepEqual(after.markers, []);
 });

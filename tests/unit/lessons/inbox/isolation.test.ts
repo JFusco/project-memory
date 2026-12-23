@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { resumeFor } from "../../../../server/handoffs/resume.ts";
 import { lessonChanges } from "../../../../server/lessons/changes.ts";
+import { decideLesson } from "../../../../server/lessons/inbox/decide.ts";
+import { reviewPage } from "../../../../server/lessons/inbox/review.ts";
 import { dismissProposal } from "../../../../server/lessons/inbox/dismiss.ts";
 import { previewInbox } from "../../../../server/lessons/inbox/preview.ts";
 import { submitProposal } from "../../../../server/lessons/inbox/submit.ts";
@@ -11,6 +13,7 @@ import { configure } from "../../../../server/projects/configure.ts";
 import { permission } from "../../../../server/projects/grants.ts";
 import { projectRecords } from "../../../../server/retrieval/project.ts";
 import { read } from "../../../../server/store/read.ts";
+import { request } from "../../../../server/viewer/request.ts";
 import { dashboard } from "../../../../server/viewer/dashboard.ts";
 import { rule, signal } from "../proof.ts";
 import { sharing } from "../sharing/fixture.ts";
@@ -91,7 +94,19 @@ test("a draft matching a verified, shared signal stays in the local inbox", (t) 
       assert.ok(reply.ok);
       return reply;
     });
-    return { ...snapshots, views, recall: a.read(), shared: shared.read() };
+    const paired = request(home, {
+      action: "lessons",
+      version: 1,
+      project,
+      tree,
+    });
+    return {
+      ...snapshots,
+      views,
+      paired,
+      recall: a.read(),
+      shared: shared.read(),
+    };
   }
 
   const before = existingReaders();
@@ -125,16 +140,64 @@ test("a draft matching a verified, shared signal stays in the local inbox", (t) 
   assert.ok(typeof key === "string" && key.length > 0);
   assert.ok(!JSON.stringify(inbox).includes(key));
 
-  const unchanged = () => {
+  const unchanged = (...privateValues: string[]) => {
     const current = existingReaders();
     const output = JSON.stringify(current);
-    for (const hidden of ["jasper", token, key, writer.stamp]) {
+    for (const hidden of [
+      "jasper",
+      "agate",
+      token,
+      key,
+      writer.stamp,
+      ...privateValues,
+    ]) {
       assert.ok(!output.includes(hidden));
     }
     assert.deepEqual(current, before);
   };
   unchanged();
-  assert.ok(dismissProposal(origin, token));
+  const pending = read(
+    home,
+    project,
+    (s) => reviewPage(s, origin, revision, "pending", 0).items[0],
+  );
+  const fix = "Check every agate continuation marker";
+  assert.equal(
+    a.store((s) =>
+      decideLesson(s, origin, revision, "pending", 0, pending.ref, {
+        action: "save",
+        problem: raw.problem,
+        fix,
+        check: raw.check,
+      }),
+    ),
+    "done",
+  );
+  const { item, record } = read(home, project, (s) => ({
+    item: reviewPage(s, origin, revision, "saved", 0).items[0],
+    record: s.db.prepare("SELECT id,token FROM lesson_saved").get()!,
+  }));
+  assert.equal(item.fix, fix);
+  assert.deepEqual(previewInbox(origin)?.pending, []);
+  const hidden = [
+    pending.ref,
+    item.ref,
+    String(record.id),
+    String(record.token),
+  ];
+  unchanged(...hidden);
+  assert.equal(
+    a.store((s) =>
+      decideLesson(s, origin, revision, "saved", 0, item.ref, {
+        action: "forget",
+      }),
+    ),
+    "done",
+  );
+  unchanged(...hidden);
+  assert.equal(submitProposal(origin, raw, host), "accepted");
+  const replacement = previewInbox(origin)!.pending[0];
+  assert.ok(dismissProposal(origin, replacement.token));
   assert.deepEqual(previewInbox(origin)?.pending, []);
   unchanged();
   assert.deepEqual(capture("after"), { captured: true });

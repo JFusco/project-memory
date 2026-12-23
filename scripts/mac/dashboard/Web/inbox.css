@@ -1,0 +1,137 @@
+.lesson-tools,
+.inbox-folder,
+.lesson-switch,
+.lesson-paging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.lesson-tools {
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 18px;
+}
+.inbox-folder {
+  max-width: 42%;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.inbox-folder .ico {
+  color: var(--mint);
+}
+.lesson-switch {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.lesson-switch button {
+  flex: auto;
+  min-height: 32px;
+  padding: 5px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: inherit;
+}
+.lesson-switch button:hover {
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 6%, transparent);
+}
+.lesson-switch [aria-selected="true"] {
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mint) 45%, transparent);
+}
+.lesson-source span,
+.inbox-card {
+  overflow-wrap: anywhere;
+}
+.lesson-paging {
+  margin-bottom: 15px;
+  gap: 12px;
+}
+.inbox-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px 24px;
+  align-items: center;
+}
+.inbox-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.inbox-flag {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #1e3040;
+  color: #c2d3df;
+  font-size: 12px;
+  font-weight: 600;
+}
+.light .inbox-flag {
+  background: #e6eff4;
+  color: #375369;
+}
+#screen .inbox-summary {
+  color: inherit;
+  font-size: 15px;
+}
+.inbox-byline {
+  font-size: 13px;
+}
+.inbox-card .btn {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  min-width: 105px;
+  min-height: 38px;
+}
+.inbox-card:focus-within {
+  border-color: var(--mint);
+}
+#screen #lesson-outcome {
+  color: inherit;
+  margin-bottom: 15px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--mint);
+  background: color-mix(in srgb, var(--mint) 7%, transparent);
+}
+#screen #lesson-outcome.lesson-recovery {
+  border-color: var(--warm);
+  background: color-mix(in srgb, var(--warm) 8%, transparent);
+}
+#lesson-panel:focus-visible,
+#lesson-outcome:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+@media (max-width: 980px) {
+  .inbox-folder {
+    max-width: 100%;
+  }
+  .inbox-card {
+    gap: 5px 16px;
+  }
+  .inbox-heading h2 {
+    font-size: 16px;
+  }
+  #screen .inbox-summary {
+    font-size: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .inbox-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .lesson-switch button {
+    padding-inline: 9px;
+  }
+}

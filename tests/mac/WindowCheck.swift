@@ -12,13 +12,18 @@ import WebKit
   static var useLessons = false
   static var projectFixture = "Calendar"
   static func main() {
+    if args.dropFirst().first == "--check-lesson-host" {
+      guard args.count == 2 else { exit(1) }
+      exit(LessonPeer.permitted() ? 0 : 1)
+    }
+    guard approvedInputs() else { exit(2) }
     let app = NSApplication.shared
     app.setActivationPolicy(.regular)
-    host.bundleRoot = URL(fileURLWithPath: args[1]).deletingLastPathComponent()
     host.cursorInstallation = { [editor] in editor.check() }
     host.grokBuildInstallation = { [buildLauncher] in buildLauncher.check() }
     host.codexDesktopInstallation = { [codexDesktop] in codexDesktop.check() }
     host.picker = { key in
+      guard approvedInputs() else { exit(2) }
       if cancelNextChoice {
         cancelNextChoice = false
         return nil
@@ -32,11 +37,12 @@ import WebKit
     app.delegate = host
     Task {
       do {
-        try await check()
+        if args[8] == "timeout" { try await deadlineCheck() }
+        else { try await check() }
         print("PASS Mac checks")
         exit(0)
       } catch {
-        print("FAILED", error.localizedDescription)
+        print("FAILED Mac window check")
         exit(1)
       }
     }
@@ -56,11 +62,7 @@ import WebKit
       }
       try await pause(100)
     }
-    if host.web != nil {
-      print(
-        "state", try await js("document.body?.innerText.slice(0,300)"), try await js("typeof visit")
-      )
-    }
+    print("View did not become ready")
     throw Refusal.invalid
   }
   static func press(_ action: String) async throws {
@@ -69,7 +71,7 @@ import WebKit
   static func expect(_ value: String) async throws {
     let text = try await js("document.body.innerText")
     if !text.contains(value) {
-      print("missing", value, text.prefix(850))
+      print("Expected content missing")
       throw Refusal.invalid
     }
   }
@@ -79,7 +81,7 @@ import WebKit
       "Array.from(document.querySelectorAll('.sheet,.sidebar,.panel,td,th,.bar')).filter(x=>x.scrollWidth>x.clientWidth+2).map(x=>x.className+' '+x.tagName)"
     )
     if overflow != "" {
-      print("overflow", overflow)
+      print("Layout overflow")
       throw Refusal.invalid
     }
     let process = Process()
@@ -115,6 +117,7 @@ import WebKit
     try await press("activity")
     try await capture("setup")
     try await press("6")
+    try await press("lesson-reports")
     try await expect("Private reports unsupported")
     try await press("0")
     try await expect("11 events")
@@ -180,6 +183,8 @@ import WebKit
     try await click("#close")
     try await screen("Overview")
     try await lessonScreen()
+    try await LessonPanelCheck.verify(shots: URL(fileURLWithPath: args[3]))
+    try await cancelledReviewCheck()
   }
   static func focusEvents(_ client: String, count: Int) async throws {
     try await verify(

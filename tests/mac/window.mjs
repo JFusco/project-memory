@@ -1,3 +1,7 @@
+import { signDriver } from "./lesson-driver.mjs";
+import { verifyLessonLocation } from "./lesson-location.mjs";
+import { seedReview } from "./lesson-fixture.mjs";
+import { verifyLessonChild } from "./lesson-child.mjs";
 import { proofFixture } from "../unit/lessons/proof.ts";
 import { example as observation } from "../unit/lessons/fixture.ts";
 import { randomUUID } from "node:crypto";
@@ -12,12 +16,21 @@ import { proposal } from "../../server/sessions/proposal.ts";
 import { bind } from "../../server/sessions/bind.ts";
 import { operate } from "../../server/sessions/operate.ts";
 import { join, resolve } from "node:path";
-import { writeFileSync, mkdtempSync, realpathSync } from "node:fs";
+import {
+  constants,
+  cpSync,
+  unlinkSync,
+  writeFileSync,
+  mkdtempSync,
+  realpathSync,
+} from "node:fs";
 import { execFileSync } from "node:child_process";
 const [bundle, destination] = process.argv.slice(2);
 if (!bundle || !destination || process.platform !== "darwin")
   throw Error("Supply the Mac app path and a new screenshot folder.");
 const shots = realpathSync(mkdtempSync(resolve(destination) + "-"));
+await verifyLessonLocation();
+await verifyLessonChild(realpathSync(bundle));
 let cleanup, closeLesson;
 const f = fixture(
   {
@@ -59,6 +72,7 @@ try {
     }) !== "candidate"
   )
     throw Error("Synthetic repeat unavailable");
+  await seedReview(example);
   const project = f.init("Calendar");
   writeFileSync(
     join(project.root, "README.md"),
@@ -194,7 +208,13 @@ try {
     });
   }
   writeFileSync(join(f.root, "purpose"), "Project Memory Mac window tests");
-  const probe = join(f.root, "probe");
+  const app = join(f.root, "probe", "Project Memory.app");
+  cpSync(realpathSync(bundle), app, {
+    recursive: true,
+    mode: constants.COPYFILE_FICLONE,
+  });
+  const probe = join(app, "Contents/MacOS/ProjectMemory");
+  unlinkSync(probe);
   execFileSync(
     "xcrun",
     [
@@ -212,11 +232,30 @@ try {
         "Reader",
         "Reply",
         "Lessons",
+        "LessonPanel",
+        "LessonPanelColors",
+        "LessonPanelActions",
+        "LessonLocation",
+        "LessonReceipt",
+        "LessonPanelInput",
+        "LessonPanelLayout",
+        "LessonPanelText",
+        "LessonReview",
+        "LessonOffer",
+        "LessonWorkspace",
+        "LessonChannel",
+        "LessonPeer",
         "Selection",
         "SignedInstallation",
         "Window",
       ].map((name) => "scripts/mac/dashboard/Native/" + name + ".swift"),
+      "scripts/mac/DashboardBundle.swift",
+      "tests/mac/DriverIdentity.swift",
       "tests/mac/WindowCheck.swift",
+      "tests/mac/LessonPanelCheck.swift",
+      "tests/mac/LessonReviewCheck.swift",
+      "tests/mac/LessonChannelCheck.swift",
+      "tests/mac/LessonInterruptionCheck.swift",
       "tests/mac/NavigationCheck.swift",
       "tests/mac/ClientCheck.swift",
       "tests/mac/AdHocApp.swift",
@@ -229,21 +268,22 @@ try {
     ],
     { timeout: 360000 },
   );
-  execFileSync(
-    probe,
-    [
-      realpathSync(join(bundle, "Contents")),
-      f.root,
-      shots,
-      example.repo.root,
-      example.home,
-      example.repo.tree.slice(0, 12),
-    ],
-    {
-      stdio: "inherit",
-      timeout: 360000,
-    },
-  );
+  const deadline = process.argv[4] === "--review-timeout";
+  const args = [
+    realpathSync.native(join(app, "Contents")),
+    realpathSync.native(f.root),
+    realpathSync.native(shots),
+    realpathSync.native(example.repo.root),
+    realpathSync.native(example.home),
+    example.repo.tree.slice(0, 12),
+    realpathSync.native(join(bundle, "Contents")),
+    deadline ? "timeout" : "regular",
+  ];
+  signDriver(app, args);
+  execFileSync(probe, args, {
+    stdio: "inherit",
+    timeout: deadline ? 720000 : 360000,
+  });
   console.log("Synthetic window captures", shots);
 } finally {
   closeLesson?.();

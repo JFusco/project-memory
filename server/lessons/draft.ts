@@ -58,6 +58,14 @@ function scoped(value: object): DraftScope | null {
 // In memory only. Returns a private, unverified draft for the local review
 // inbox, or null without echoing any part of the input.
 export function lessonDraft(scope: unknown, raw: unknown) {
+  const result = reviewDraft(scope, raw);
+  return typeof result === "string" ? null : result;
+}
+
+export type Correction = (typeof prose)[number] | "distinct" | "substantive";
+
+// Fixed operator-only guidance. Public intake still gives no rejection detail.
+export function reviewDraft(scope: unknown, raw: unknown) {
   try {
     if (!plain(scope) || !plain(raw)) return null;
     const host = scoped(scope);
@@ -65,14 +73,20 @@ export function lessonDraft(scope: unknown, raw: unknown) {
     if (!host || !data) return null;
     const text: string[] = [];
     for (const field of prose) {
-      const shown = displayText(data[field], limit);
-      if (!shown || placeholder(shown, field)) return null;
+      let shown;
+      try {
+        shown = displayText(data[field], limit);
+      } catch {
+        // Privacy rejection is correctable. Never include the value or error.
+        return field;
+      }
+      if (!shown || placeholder(shown, field)) return field;
       text.push(shown);
     }
     const [problem, fix, check] = text;
-    if (!substantive(check)) return null;
+    if (!substantive(check)) return "substantive" as const;
     const forms = text.map(canonicalText);
-    if (new Set(forms).size !== prose.length) return null;
+    if (new Set(forms).size !== prose.length) return "distinct" as const;
     const key = digest(
       JSON.stringify([
         "lesson-draft",

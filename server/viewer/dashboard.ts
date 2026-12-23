@@ -3,8 +3,8 @@ import { lessonSummaries } from "../lessons/summaries.ts";
 import { permissionSummary } from "../projects/grants.ts";
 import { clientActivity } from "../retrieval/client-activity.ts";
 import { dashboardRequest } from "./dashboard-request.ts";
-import { realpathSync, statSync } from "node:fs";
-import { digest, identity, type Identity } from "../projects/identity.ts";
+import { checkoutIdentity } from "../projects/checkout.ts";
+import { digest, type Identity } from "../projects/identity.ts";
 import { read, type Snapshot } from "../store/read.ts";
 import { policy } from "../store/access.ts";
 import { catalog } from "../sessions/catalog.ts";
@@ -67,16 +67,6 @@ function projection(
   throw Error("Unsupported");
 }
 
-function checkoutIdentity(root: string) {
-  const repo = identity(root);
-  if (repo.root !== realpathSync(root)) throw Error("Checkout changed");
-  const { dev, ino, birthtimeMs } = statSync(repo.root);
-  const checkoutId = digest(
-    JSON.stringify([repo.root, repo.project, repo.tree, dev, ino, birthtimeMs]),
-  );
-  const revisionId = digest(JSON.stringify([checkoutId, repo.revision]));
-  return { repo, checkoutId, revisionId };
-}
 function request(data: unknown, now?: number) {
   const { input, checkout, home, stamp, action } = dashboardRequest(data);
   const { repo, checkoutId, revisionId } = checkoutIdentity(checkout);

@@ -18,8 +18,10 @@ export function access<T>(
   fn: (s: Store) => T,
   create = false,
   now = Date.now(),
+  expected?: () => void,
+  reserved?: (s: Store) => void,
 ) {
-  const { file, fresh, verify } = storeFile(home, id, create);
+  const { file, fresh, verify } = storeFile(home, id, create, expected);
   const db = new DatabaseSync(file);
   try {
     db.exec(
@@ -27,19 +29,29 @@ export function access<T>(
     );
     verify();
     checkCompatibility(db, id, fresh);
+    // A caller may refuse this reservation once, before any maintenance.
+    // Its exception aborts the outer transaction. Never repeat it at commit.
+    reserved?.({ db, now });
     if (fresh) initialize(db);
     ensureSkipCounts(db);
     expire(db, now);
     db.exec("SAVEPOINT operation");
-    let result: T;
+    let result: { ok: true; value: T } | { ok: false; error: unknown };
     try {
-      result = fn({ db, now });
+      result = { ok: true, value: fn({ db, now }) };
     } catch (error) {
-      if (!create) db.exec("ROLLBACK TO operation; RELEASE operation; COMMIT");
-      throw error;
+      if (create) throw error;
+      result = { ok: false, error };
+    }
+    // A changed selection must abort the entire reservation, even when the
+    // operation failed and only the earlier maintenance would be committed.
+    if (expected) verify();
+    if (!result.ok) {
+      db.exec("ROLLBACK TO operation; RELEASE operation; COMMIT");
+      throw result.error;
     }
     db.exec("RELEASE operation; COMMIT");
-    return result;
+    return result.value;
   } finally {
     db.close();
   }

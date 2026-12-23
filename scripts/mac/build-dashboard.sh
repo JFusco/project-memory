@@ -21,7 +21,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$dest"
 src="$work/src"
 mkdir "$src"
-git archive "$revision" -- server scripts/mac/dashboard scripts/mac/ReviewIcon.swift scripts/mac/ReviewIcon.svg \
+git archive "$revision" -- server scripts/mac/dashboard scripts/mac/DashboardBundle.swift scripts/mac/ReviewIcon.swift scripts/mac/ReviewIcon.svg \
     package.json pnpm-lock.yaml | tar -xf - -C "$src"
 cd "$src"
 test "$(pnpm --version)" = "12.26.0"
@@ -45,6 +45,10 @@ for dep in ajv fast-uri fast-deep-equal require-from-string json-schema-traverse
 done
 mac=scripts/mac
 cp "$mac/dashboard/Info.plist" "$bundle/"
+# Only the canonical output path is bound. No checkout or output path is stored.
+physical=$(realpath "$app")
+seal=$(printf '%s' "$physical" | shasum -a 256 | cut -d' ' -f1)
+/usr/bin/plutil -insert ProjectMemoryBuildPathSHA256 -string "$seal" "$bundle/Info.plist"
 for client in claude codex grok; do
     install -m 755 "$mac/dashboard/check-$client.command" "$resources/check-$client.command"
     install -m 644 "$mac/dashboard/check-$client.mjs" "$resources/check-$client.mjs"
@@ -53,16 +57,26 @@ install -m 644 "$mac/dashboard/connection-sample.mjs" "$resources/connection-sam
 install -m 644 "$mac/dashboard/codex-discovery.mjs" "$resources/codex-discovery.mjs"
 mkdir "$resources/Web"
 cp "$mac"/dashboard/Web/*.{html,js,css} "$resources/Web/"
+# Compile Activity's input tokens into the signed native palette.
+for mode in Dark Light; do
+    style="$resources/Web/pilot.css"
+    if test "$mode" = Light; then style="$resources/Web/app.css"; fi
+    for token in soft mint; do
+        hex=$(awk -v key="--$token:" '$1==key {print substr($2,2,6)}' "$style")
+        [[ "$hex" =~ ^[[:xdigit:]]{6}$ ]]
+        /usr/bin/plutil -insert "Input$mode$token" -integer "$((16#$hex))" "$bundle/Info.plist"
+    done
+done
 xcrun swift "$mac/ReviewIcon.swift" "$mac/ReviewIcon.svg" "$work/Review.iconset"
 iconutil --convert icns "$work/Review.iconset" --output "$resources/ProjectMemory.icns"
-xcrun swiftc -parse-as-library -target arm64-apple-macosx15.0 "$mac"/dashboard/Native/*.swift -o "$exe"
+xcrun swiftc -parse-as-library -target arm64-apple-macosx15.0 "$mac/DashboardBundle.swift" "$mac"/dashboard/Native/*.swift -o "$exe"
 test -z "$(find "$app" -type l -print -quit)"
 codesign --force --sign - "$node"
 codesign --force --sign - "$app"
 codesign --verify --strict "$node"
 codesign --verify --deep --strict "$app"
 test "$(lipo -archs "$node")" = arm64
-test "$(env -i PATH=/usr/bin:/bin "$node" -v)" = v24.14.0
+test "$(env -i PATH=/usr/bin:/bin "$node" --disable-sigusr1 -v)" = v24.14.0
 (
     cd "$engine"
     env -i PATH=/usr/bin:/bin "$node" -e '

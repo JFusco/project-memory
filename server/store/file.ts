@@ -15,7 +15,12 @@ function checkSidecars(file: string, fresh: boolean) {
   }
 }
 
-export function storeFile(home: string, id: string, create: boolean) {
+export function storeFile(
+  home: string,
+  id: string,
+  create: boolean,
+  expected?: () => void,
+) {
   if (!/^[a-f0-9]{64}$/.test(id)) throw Error("Unknown project");
   const file = join(storage(home, create), id + ".sqlite");
   let original = stat(file);
@@ -41,6 +46,7 @@ export function storeFile(home: string, id: string, create: boolean) {
       throw Error("Store changed");
     // BEGIN IMMEDIATE can create its own journal on a fresh file.
     checkSidecars(file, fresh && beforeOpen);
+    expected?.();
   }
   verify(true);
   return { file, fresh, verify };
