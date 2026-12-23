@@ -1,7 +1,11 @@
 import { hintContent } from "./inventory-hint.ts";
 import type { Readable, Writable } from "node:stream";
 import { proposalFrames } from "./proposal-frame.ts";
-import { proposalProtocol, type ProposalReply } from "./proposal-protocol.ts";
+import {
+  proposalProtocol,
+  type ProposalReply,
+  type ProposalMode,
+} from "./proposal-protocol.ts";
 
 type Ticket = ProposalReply & {
   until?: number;
@@ -17,8 +21,9 @@ export async function serveSuggestions(
     signal: AbortSignal,
     until?: number,
   ) => Promise<void | boolean>,
-  recallOnly = false,
+  mode: ProposalMode = false,
 ): Promise<void> {
+  const recallOnly = mode === true;
   const pending = new Map<string | number, Ticket>();
   const queue: Ticket[] = [];
   let closed = false,
@@ -80,7 +85,10 @@ export async function serveSuggestions(
           ticket.lookup &&
           ticket.until !== undefined &&
           performance.now() < ticket.until;
-        if (!ticket.cancelled && (ticket.proposal || lookup)) {
+        const proposal =
+          ticket.proposal &&
+          (ticket.until === undefined || performance.now() < ticket.until);
+        if (!ticket.cancelled && (proposal || lookup)) {
           ticket.controller = new AbortController();
           try {
             const hit = await execute(
@@ -120,16 +128,18 @@ export async function serveSuggestions(
         pending.delete(id);
       }
     },
-    recallOnly,
+    mode,
   );
   // Admit frames as they arrive, even during an outstanding write. Reserve
   // IDs through the output callback and never enqueue raw messages.
-  const receive = proposalFrames((message) => {
+  const receive = proposalFrames((message, received) => {
     if (closed) throw Error();
     const ticket: Ticket | undefined = respond(message);
     if (!ticket) return;
     // Include time spent queued behind an earlier lookup or output write.
     if (recallOnly && ticket.lookup) ticket.until = performance.now() + 2500;
+    if (typeof mode === "function" && ticket.proposal)
+      ticket.until = received + 2500;
     if (queue.length >= 16) throw Error();
     if (ticket.id !== null) pending.set(ticket.id, ticket);
     queue.push(ticket);

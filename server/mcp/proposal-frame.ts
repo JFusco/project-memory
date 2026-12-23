@@ -14,11 +14,14 @@ function decode(bytes: Uint8Array): unknown {
 
 // Bound retained bytes even when a sender never terminates the line.
 // A damaged line is recoverable. An oversized one ends the connection.
-export function proposalFrames(receive: (frame: unknown) => void) {
+export function proposalFrames(
+  receive: (frame: unknown, received: number) => void,
+) {
   const frame = Buffer.alloc(8192);
   let used = 0;
   return (chunk: Buffer) => {
     if (!Buffer.isBuffer(chunk)) throw Error();
+    const received = performance.now();
     let offset = 0;
     while (offset < chunk.length) {
       const end = chunk.indexOf(10, offset);
@@ -30,7 +33,7 @@ export function proposalFrames(receive: (frame: unknown) => void) {
       const message = decode(frame.subarray(0, used));
       frame.fill(0, 0, used);
       used = 0;
-      receive(message);
+      receive(message, received);
       offset = end + 1;
     }
   };

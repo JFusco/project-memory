@@ -4,11 +4,11 @@ const installations = new Map([
     "codex-desktop",
     {
       heading: "Mac app",
-      hint: "Looks for ChatGPT 26.1215.61830 in Applications.",
+      hint: "Looks for ChatGPT 26.1218.51550 in Applications.",
       action: "codexDesktopInstallation",
-      verified: "ChatGPT 26.1215.61830 found",
+      verified: "ChatGPT 26.1218.51550 found",
       missing: "ChatGPT wasn’t found in Applications",
-      unverified: "Couldn’t verify ChatGPT 26.1215.61830",
+      unverified: "Couldn’t verify ChatGPT 26.1218.51550",
     },
   ],
   [

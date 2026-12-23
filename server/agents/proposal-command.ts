@@ -7,6 +7,8 @@ import {
   manageWriters,
   type EnrollmentRequest,
 } from "../projects/proposal-enrollment.ts";
+import { connectDesktop } from "../lessons/desktop/admit.ts";
+import { manageDesktop } from "../projects/desktop-enrollment.ts";
 import { authorizedLessonHost } from "./lesson-peer.ts";
 
 // The native parent owns both ends at creation and passes one end to us.
@@ -30,17 +32,23 @@ function exchange(message: object, limit: number) {
   throw Error("Control unavailable");
 }
 
-export async function proposalCommand(
-  action: "lesson-proposals" | "lesson-enrollment",
-) {
+const actions = [
+  "lesson-proposals",
+  "lesson-enrollment",
+  "desktop-drafts",
+  "desktop-enrollment",
+] as const;
+type Action = (typeof actions)[number];
+export function isProposal(action: unknown): action is Action {
+  return actions.some((name) => action === name);
+}
+
+export async function proposalCommand(action: Action) {
   return proposalExchange(action, approvalDirectory());
 }
 
 // The production entry point supplies the fixed installation directory.
-export async function proposalExchange(
-  action: "lesson-proposals" | "lesson-enrollment",
-  directory: string,
-) {
+export async function proposalExchange(action: Action, directory: string) {
   const host = authorizedLessonHost();
   if (!host) throw Error("Missing host");
   const parent = process.ppid;
@@ -50,30 +58,31 @@ export async function proposalExchange(
     return !!live && live.equals(host);
   };
 
-  if (action === "lesson-enrollment") {
+  if (action === "lesson-enrollment" || action === "desktop-enrollment") {
     const challenge = randomUUID();
     const reply = exchange({ version: 1, challenge }, 65536);
     if (reply?.challenge !== challenge || reply.version !== 1 || !current())
       throw Error("Missing decision");
-    const view = manageWriters(
-      directory,
-      reply.request as EnrollmentRequest,
-      () => process.ppid === parent,
-    );
+    const live = () => process.ppid === parent;
+    const view =
+      action === "desktop-enrollment"
+        ? manageDesktop(directory, reply.request, live)
+        : manageWriters(directory, reply.request as EnrollmentRequest, live);
     const data = Buffer.from(JSON.stringify(view) + "\n");
     if (data.length > 65536 || writeSync(0, data) !== data.length)
       throw Error();
     return;
   }
 
+  const desktop = action === "desktop-drafts";
   const { recallOnly, execute } = proposalSession(
     directory,
-    process.cwd(),
+    desktop ? connectDesktop : process.cwd(),
     current,
     exchange,
   );
   const reader = new Worker(new URL("./proposal-stream.ts", import.meta.url), {
-    workerData: recallOnly,
+    workerData: desktop ? "desktop" : recallOnly,
   });
   await new Promise<void>((resolve, reject) => {
     reader.once("error", reject);

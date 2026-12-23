@@ -3,9 +3,16 @@ import Foundation
 
 // The app never parses an MCP request, supplies lesson text or accepts
 // enrollment actions here. Bind each reservation to a fresh challenge.
-enum ProposalExchange {
-  static func serve(_ channel: FileHandle, client: ProposalClient, checkout: Folder,
-    recall: Bool) -> Bool {
+struct ProposalExchange {
+  enum Mode { case proposals, recall, desktop }
+
+  let agent: String
+  let build: String
+  let mode: Mode
+  let stillRunning: () -> Bool
+  let current: () -> Bool
+
+  func serve(_ channel: FileHandle) -> Bool {
     var joined = false
     var retired = false
     var ticket: String?
@@ -26,13 +33,16 @@ enum ProposalExchange {
         else { return false }
         var reply = ["nonce": nonce]
         if value["phase"] == "join" {
-          guard !joined, value.count == 2, checkout.current, client.stillRunning(),
-            client.current() else { return false }
+          guard !joined, value.count == 2, stillRunning(), current() else { return false }
           joined = true
-          reply["agent"] = client.agent
-          reply["build"] = client.build
+          reply["agent"] = agent
+          reply["build"] = build
           // Only the authenticated private socket selects the protocol.
-          if recall { reply["mode"] = "recall" }
+          switch mode {
+          case .proposals: break
+          case .recall: reply["mode"] = "recall"
+          case .desktop: reply["mode"] = "desktop"
+          }
         } else {
           guard joined else { return false }
           if value["phase"] == "reserve" {
@@ -42,17 +52,19 @@ enum ProposalExchange {
             guard value.count == 2, ["begin", "live"].contains(value["phase"] ?? "")
             else { return false }
           }
-          let live = !retired && checkout.current && client.stillRunning()
+          let live = !retired && stillRunning()
           let now = ProcessInfo.processInfo.systemUptime
           switch value["phase"] {
           case "begin":
-            if live && client.current() {
+            if live && current() {
               ticket = UUID().uuidString
               expires = ProcessInfo.processInfo.systemUptime + 2.5
               reply["ticket"] = ticket
             } else { retired = true }
           case "reserve":
-            if !live || now >= expires || ticket == nil || value["ticket"] != ticket {
+            if !live || now >= expires || ticket == nil || value["ticket"] != ticket
+              || (mode == .desktop && (!current() || ProcessInfo.processInfo.systemUptime >= expires))
+            {
               retired = true
             }
             ticket = nil

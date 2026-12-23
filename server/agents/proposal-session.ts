@@ -3,15 +3,17 @@ import { connectInventoryRecall } from "../lessons/inbox/recall.ts";
 import { connectWriter } from "../lessons/inbox/delivery.ts";
 import { automaticRecipient } from "../projects/recipient.ts";
 import { hash } from "../projects/proposal-routes.ts";
+import type { connectDesktop } from "../lessons/desktop/admit.ts";
 
 // Called only after authentication of the native host. Pin once, even if
 // private enrollment is unavailable, and keep serving the fixed protocol.
 export function proposalSession(
   directory: string,
-  checkout: string,
+  target: string | typeof connectDesktop,
   current: (until?: number) => boolean | null,
   control: (message: object, limit: number) => Record<string, unknown>,
 ) {
+  const desktop = typeof target === "function";
   function assertion(phase: string, ticket?: string) {
     const nonce = randomUUID();
     const reply = control({ phase, nonce, ticket }, 512);
@@ -19,9 +21,11 @@ export function proposalSession(
       throw Error("No client");
     const count = Object.keys(reply).length;
     if (phase === "join") {
-      const expected = reply.mode === "recall" ? 4 : 3;
+      const expected = desktop || reply.mode === "recall" ? 4 : 3;
       if (
         count !== expected ||
+        desktop !== (reply.mode === "desktop") ||
+        desktop !== (reply.agent === "codex-desktop") ||
         typeof reply.agent !== "string" ||
         !automaticRecipient(reply.agent) ||
         !hash(reply.build)
@@ -43,22 +47,26 @@ export function proposalSession(
   const { agent, build, mode } = assertion("join");
   if (typeof agent !== "string" || typeof build !== "string") throw Error();
   const recallOnly = mode === "recall";
+  const timed = desktop || recallOnly;
+  let stage: ReturnType<typeof connectDesktop> | undefined;
   let lookup: ReturnType<typeof connectInventoryRecall> | undefined;
   let deliver: ReturnType<typeof connectWriter> | undefined;
   try {
-    if (recallOnly)
-      lookup = connectInventoryRecall(directory, checkout, agent, build);
-    else deliver = connectWriter(directory, checkout, agent, build);
+    if (desktop) stage = target(directory, build);
+    else if (recallOnly)
+      lookup = connectInventoryRecall(directory, target, agent, build);
+    else deliver = connectWriter(directory, target, agent, build);
   } catch {
-    // Enrollment failure disables this connection for its entire lifetime.
+    // A broken queue must not leave a silent, permanently inert Desktop
+    // helper. Leave the CLI fallback behavior unchanged.
+    if (desktop) throw Error("Desktop drafts unavailable");
   }
   const parent = process.ppid;
   let retired = false;
   function execute(raw: unknown, cancelled: Int32Array, deadline?: number) {
-    // Recall includes per-request authentication in the lookup budget.
-    // A proposal still receives its existing budget after the ticket arrives.
-    if (recallOnly && !Number.isFinite(deadline)) return;
-    let until = recallOnly ? deadline! : Infinity;
+    // Only legacy CLI writers start their budget after receiving a ticket.
+    if (timed && !Number.isFinite(deadline)) return;
+    let until = timed ? deadline! : Infinity;
     const active = () => {
       if (process.ppid !== parent) retired = true;
       return (
@@ -67,18 +75,18 @@ export function proposalSession(
         performance.now() < until
       );
     };
-    if ((!deliver && !lookup) || !active()) return;
+    if ((!deliver && !lookup && !stage) || !active()) return;
     let authenticated = false;
     try {
-      const host = current(recallOnly ? deadline : undefined);
-      if (recallOnly && host === null) return;
+      const host = current(timed ? deadline : undefined);
+      if (timed && host === null) return;
       if (!host) throw Error();
       if (!active()) return;
       const { ticket } = assertion("begin");
       if (typeof ticket !== "string") throw Error();
       authenticated = true;
       if (!active()) return;
-      if (!recallOnly) until = performance.now() + 2500;
+      if (!timed) until = performance.now() + 2500;
       const reservation = { used: false, accepted: false };
       const check = (phase: "reserve" | "live") => {
         if (!active()) return false;
@@ -97,6 +105,18 @@ export function proposalSession(
         reservation.accepted = check("reserve");
         return reservation.accepted;
       };
+      if (desktop) {
+        if (
+          raw &&
+          typeof raw === "object" &&
+          "checkout" in raw &&
+          typeof raw.checkout === "string" &&
+          "draft" in raw &&
+          Object.keys(raw).length === 2
+        )
+          stage?.(raw.checkout, raw.draft, live, reserve, until);
+        return;
+      }
       if (recallOnly)
         return (
           raw === undefined &&

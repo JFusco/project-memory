@@ -29,7 +29,7 @@ function card(id: string): string {
 
 test("Codex Desktop separates local review, sharing and the example setup", () => {
   const html = card("codex-desktop");
-  assert.match(html, /ChatGPT 26\.1215\.61830 in Applications/);
+  assert.match(html, /ChatGPT 26\.1218\.51550 in Applications/);
   assert.match(
     html,
     /approved project.*Cancel.*six-digit number.*folder.*Mac window/,

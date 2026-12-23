@@ -7,7 +7,7 @@ import AppKit
 
 // Only native controls can preview and submit a change of enrollment.
 @MainActor final class ProposalSettingsView: LessonPanelSurface {
-  let confirm = LessonPanelButton(), refresh = LessonPanelButton()
+  let confirm = LessonPanelButton(), refresh = LessonPanelButton(), desktop = LessonPanelButton()
   let target = LessonPanelPicker(), operation = LessonPanelPicker()
   let status = NSTextField(wrappingLabelWithString: "Checking this project…")
   let help = NSTextField(wrappingLabelWithString:
@@ -60,6 +60,7 @@ import AppKit
     operation.setAccessibilityLabel("Action")
     button(back, "←  Back", colors.mint)
     button(refresh, "Refresh", colors.bright)
+    button(desktop, "Desktop drafts", colors.bright)
     button(cancel, "Go back", colors.bright)
     style(primary, "Preview")
     style(confirm, "Confirm")
@@ -69,7 +70,7 @@ import AppKit
   required init?(coder: NSCoder) { nil }
 
   func configureFocus() {
-    let header: [NSView] = [back, refresh, operation, target]
+    let header: [NSView] = [back, desktop, refresh, operation, target]
     let footer: [NSView] = [other, cancel, primary, confirm, folder.text, scope.text]
     let order: [NSView] = header + clients + footer
     for (item, next) in zip(order, order.dropFirst() + [back]) { item.nextKeyView = next }
@@ -105,7 +106,8 @@ import AppKit
     let l = inset, r = w - inset, span = w - 2 * inset
     let headingTop = headingY
     heading.font = .systemFont(ofSize: small ? 23 : 27, weight: .bold)
-    place(heading, l, headingTop, span - 110, 36)
+    place(heading, l, headingTop, span - 260, 36)
+    place(desktop, r - 244, headingTop - 2, 138, 36)
     place(refresh, r - 94, headingTop - 2, 94, 36)
     place(help, l, headingTop + 40, span, 38)
     let controls = headingTop + (small ? 84 : 96)

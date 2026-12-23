@@ -1,7 +1,7 @@
 import AppKit
 
 extension Smoke {
-  static func checkSourceFocus(_ view: ProposalSettingsView, through item: NSView) throws {
+  static func checkSourceFocus(_ view: LessonPanelSurface, through item: NSView) throws {
     for forward in [true, false] {
       host.window.makeFirstResponder(view.back)
       var reached = false
@@ -32,6 +32,7 @@ extension Smoke {
       !host.web.acceptsFirstResponder, !host.web.canBecomeKeyView
     else { throw Refusal.invalid }
     guard (try? await bridge.handle(["action": "refresh"])) == nil else { throw Refusal.invalid }
+    try await desktopRecoveryCheck(panel)
     panel.detach()
     guard host.sources == nil, host.window.autorecalculatesKeyViewLoop == automatic,
       (try? await bridge.handle(["action": "refresh"])) != nil else { throw Refusal.invalid }
@@ -113,6 +114,7 @@ extension Smoke {
     try checkSourceFocus(view, through: view.clients[0])
     host.window.makeFirstResponder(view.operation)
     try await capture("lesson-source-paused")
+    try await desktopSettingsCheck(panel)
     try await waitForSourcesWindow()
     panel.advance()
     guard panel.confirming, view.confirm.isEnabled, view.status.stringValue.contains("restart this client"),
@@ -122,7 +124,7 @@ extension Smoke {
     try checkSourceFocus(view, through: view.confirm)
     view.operation.selectItem(at: 5)
     panel.reset()
-    guard view.states[4].stringValue == "Installed", view.states[2].stringValue == "Unavailable",
+    guard view.states[4].stringValue == "Installed", view.states[2].stringValue == "See Desktop drafts",
       view.help.stringValue.contains("doesn’t confirm a connection"),
       view.states[0].stringValue == "Approval paused", view.primary.isEnabled,
       !view.confirm.isEnabled, view.confirm.isHidden, !view.clients[2].isEnabled
@@ -403,6 +405,7 @@ extension Smoke {
         $0.cell!.cellSize(forBounds: $0.bounds).height <= $0.bounds.height
       }) else { throw Refusal.invalid }
     try await capture("lesson-source-compact-light")
+    try await desktopSettingsCheck(next, compact: true)
     let compact = next.view
     for state in ProposalEnrollment.reasons.keys.sorted() {
       let sample = ProposalEnrollment(token: report.token, state: state,

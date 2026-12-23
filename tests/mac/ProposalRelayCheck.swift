@@ -49,7 +49,7 @@ final class ProposalClient {
         let builds = ["claude": String(repeating: "a", count: 64),
           "codex": String(repeating: "b", count: 64)]
         func request(_ expected: String?) async throws -> ProposalEnrollment {
-          let channel = try LessonChannel(contents: contents, opening: true, enrollment: true)
+          let channel = try LessonChannel(contents: contents, opening: true, enrollment: .proposals)
           return try await ProposalEnrollment.request(channel, home: home, checkout: path,
             builds: builds, setup: path, setupId: nil, action: expected == nil ? "status" : "apply",
             agents: expected == nil ? [] : Array(builds.keys), expected: expected, current: { true })
@@ -59,6 +59,14 @@ final class ProposalClient {
         let result = try await request(initial.token)
         guard result.state == "ready", result.token != initial.token,
           Set(result.active) == Set(builds.keys) else { exit(4) }
+        // The signed disposable driver's approvalDirectory is isolated from
+        // the installation. Terminal grants must not enable Desktop drafts.
+        let selection = DesktopEnrollment.Target(checkout: path, home: home, checkoutId: result.setupId)
+        let desktop = try LessonChannel(contents: contents, opening: true, enrollment: .desktop)
+        let status = try await DesktopEnrollment.request(desktop, target: selection,
+          build: String(repeating: "c", count: 64), previous: nil, change: nil, current: { true }, maySend: { true })
+        guard status.state == .off, status.entries.isEmpty, status.capacity == .available,
+          !status.clockBlocked, status.allows(.enable) else { exit(8) }
         exit(0)
       } catch { exit(5) }
     }

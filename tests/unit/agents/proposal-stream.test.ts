@@ -8,7 +8,8 @@ import {
   hintContent,
   inventoryHint,
 } from "../../../server/mcp/inventory-hint.ts";
-import { call, meta, request, wire } from "../mcp/proposal-pipe.ts";
+import { call as turn, root } from "./codex/demo-call.ts";
+import { call, draft, meta, request, wire } from "../mcp/proposal-pipe.ts";
 
 const recall = (id: number) =>
   request(id, "tools/call", { name: inventoryHint.name, _meta: meta });
@@ -17,11 +18,20 @@ const worker = new URL(
   import.meta.url,
 );
 
-for (const recallOnly of [false, true]) {
-  const operation = recallOnly ? recall : call;
+function prepare(id: number) {
+  const { params } = turn("prepare_lesson", id, "chat", {}, draft);
+  return request(id, "tools/call", {
+    ...params,
+    _meta: { ...params._meta, ...meta },
+  });
+}
+for (const mode of [false, true, "desktop"] as const) {
+  const recallOnly = mode === true;
+  const desktop = mode === "desktop";
+  const operation = desktop ? prepare : recallOnly ? recall : call;
   for (const action of ["cancel", "disconnect"]) {
     test(
-      (recallOnly ? "recall" : "submission") +
+      (desktop ? "Desktop" : recallOnly ? "recall" : "submission") +
         " observes " +
         action +
         " while the host waits",
@@ -35,9 +45,13 @@ for (const recallOnly of [false, true]) {
             `
       import { Worker } from "node:worker_threads";
       import { writeSync } from "node:fs";
-      const reader = new Worker(new URL(${JSON.stringify(worker.href)}), { execArgv: [], workerData: ${recallOnly} });
+      const reader = new Worker(new URL(${JSON.stringify(worker.href)}), { execArgv: [], workerData: ${JSON.stringify(mode)} });
       let count = 0;
-      reader.on("message", ({cancelled}) => {
+      reader.on("message", (message) => {
+        const {cancelled,raw,until}=message;
+        if (${desktop} && (Object.keys(message).sort().join() !== "cancelled,raw,until" ||
+          !Number.isFinite(until) || until <= performance.now() || until > performance.now()+2500 ||
+          JSON.stringify(raw) !== ${JSON.stringify(JSON.stringify({ checkout: root, draft }))})) process.exit(5);
         if (++count === 1) {
           writeSync(2, "waiting");
           const deadline = performance.now() + 8000;
@@ -87,6 +101,11 @@ for (const recallOnly of [false, true]) {
           const reply = JSON.parse(response);
           assert.equal(reply.id, 2);
           assert.equal(reply.result.content[0].type, "text");
+          if (desktop)
+            assert.match(
+              reply.result.content[0].text,
+              /Delivery is unconfirmed/,
+            );
           if (recallOnly)
             assert.deepEqual(reply.result.content, hintContent(false).content);
         }

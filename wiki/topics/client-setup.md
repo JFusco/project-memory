@@ -50,7 +50,9 @@ Look for **Codex CLI found the sample tool and disconnected.** The test asks the
 
 ### Codex Desktop
 
-Choose **Connections → Add client → Codex Desktop → Check installation**. The tested build is ChatGPT 26.1215.61830 in Applications, with its own Codex executable. A different app or build can appear unverified. This checks the signed files only. It opens no chat, installs no skills and contacts no model.
+[Desktop drafts](lessons.md#codex-desktop-drafts) have their own local approval in Lesson Sources. Installation checks, activity counts, explicit task saves and draft delivery are separate. The draft sender cannot read tasks or save lessons.
+
+Choose **Connections → Add client → Codex Desktop → Check installation**. The tested build is ChatGPT 26.1218.51550 (48034) in Applications, with its own Codex executable. A different app or build can appear unverified. This checks the signed files only. It opens no chat, installs no skills and contacts no model.
 
 For a project with [reviewed access already set up](architecture.md#review-one-saved-handoff-in-codex-desktop), check the six digits, project folder and destination before choosing **Show tasks**. Cancel an unexpected request or a mismatch.
 

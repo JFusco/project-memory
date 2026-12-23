@@ -69,6 +69,7 @@ export async function proposalDriver(bundle, temp, { home, repo }) {
         "ProposalLaunch",
         "ProposalExchange",
         "ProposalEnrollment",
+        "DesktopEnrollment",
         "LessonChannel",
         "Reply",
         "Activity",
