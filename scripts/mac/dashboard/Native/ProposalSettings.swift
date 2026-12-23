@@ -1,26 +1,5 @@
 import AppKit
 
-extension Selection {
-  var enrollment: Selection? {
-    guard checkout != nil, saved?.current == true, !nonlocalSource("saved")
-    else { return nil }
-    return self
-  }
-}
-
-extension Dashboard {
-  @objc func openLessonSources() {
-    guard sources == nil, web?.isHidden == false, let workspace = window.contentView as? LessonWorkspace,
-      workspace.editor == nil, !lessonReceipt.waiting, bridge?.review.presenting == false,
-      window.attachedSheet == nil, !closed else { return }
-    let panel = ProposalSettings(self, frame: workspace.bounds)
-    sources = panel
-    web.isHidden = true
-    workspace.addSubview(panel.view)
-    panel.refresh()
-  }
-}
-
 @MainActor final class ProposalSettings: NSObject {
   weak var app: Dashboard?
   let view: ProposalSettingsView
@@ -179,7 +158,7 @@ extension Dashboard {
         self.populate(value)
         self.reset()
         if write {
-          self.view.status.stringValue = "Change confirmed. " + (ProposalEnrollment.reasons[value.state] ?? "")
+          self.view.status.stringValue = Self.confirmation(action, state: value.state)
         }
       } catch {
         self.job = nil

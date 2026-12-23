@@ -28,10 +28,17 @@ enum ProposalLaunch {
     return relay(client)
   }
 
+  static func checkoutPath(_ folder: Folder, expected: String) -> String? {
+    guard let physical = try? ProposalEnrollment.path(folder.path),
+      physical.utf8.elementsEqual(expected.utf8), folder.current else { return nil }
+    return physical
+  }
+
   static func relay(_ client: ProposalClient) -> Bool {
     guard
       let folder = try? Folder(URL(fileURLWithPath: FileManager.default.currentDirectoryPath)),
-      folder.current, folder.path.utf8.elementsEqual(client.checkout.utf8), client.stillRunning() else { return false }
+      let physical = checkoutPath(folder, expected: client.checkout),
+      client.stillRunning() else { return false }
     var pair = [Int32](repeating: -1, count: 2)
     guard socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0 else { return false }
     let control = FileHandle(fileDescriptor: pair[0], closeOnDealloc: true)
@@ -41,7 +48,7 @@ enum ProposalLaunch {
     guard pair[0] >= 3, pair[1] > 3,
       fcntl(pair[0], F_SETNOSIGPIPE, 1) == 0,
       setsockopt(pair[1], SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size)) == 0,
-      let pid = launch(input.fileDescriptor, checkout: folder.path)
+      let pid = launch(input.fileDescriptor, checkout: physical)
     else { return false }
     try? input.close()
     let result = ProposalExchange.serve(control, client: client, checkout: folder)

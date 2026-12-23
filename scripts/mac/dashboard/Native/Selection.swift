@@ -112,3 +112,16 @@ struct Selection {
     return true
   }
 }
+
+extension Selection {
+  var enrollment: Selection? {
+    guard checkout != nil, saved?.current == true, !nonlocalSource("saved")
+    else { return nil }
+    return self
+  }
+  mutating func rememberEnrollment(_ checkoutId: String) -> Bool {
+    guard enrollment != nil, checkoutID == nil || checkoutID == checkoutId else { return false }
+    checkoutID = checkoutId
+    return true
+  }
+}

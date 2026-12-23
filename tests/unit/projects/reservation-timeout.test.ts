@@ -6,7 +6,7 @@ import test from "node:test";
 import { identity } from "../../../server/projects/identity.ts";
 import { enrollment } from "./proposal-fixture.ts";
 
-test("each Git command uses the remaining monotonic time and ordinary identity keeps its default", (t) => {
+test("batched Git reads share the deadline and ordinary identity keeps its default timeout", (t) => {
   const { repo } = enrollment(t);
   let time = 100;
   const timeouts: number[] = [];
@@ -17,6 +17,14 @@ test("each Git command uses the remaining monotonic time and ordinary identity k
     (_command: string, args: string[], opts: { timeout: number }) => {
       timeouts.push(opts.timeout);
       time += 100;
+      if (args.includes("--show-toplevel") && args.includes("--verify")) {
+        assert.ok(
+          args.includes("--git-common-dir") &&
+            args.includes("--absolute-git-dir"),
+        );
+        const dir = join(repo.root, ".git");
+        return [repo.root, dir, dir, repo.revision].join("\n");
+      }
       if (args.includes("--show-toplevel")) return repo.root;
       if (args.includes("--verify")) return repo.revision;
       return join(repo.root, ".git");
@@ -26,10 +34,11 @@ test("each Git command uses the remaining monotonic time and ordinary identity k
   try {
     assert.deepEqual(identity(repo.root), repo);
     assert.deepEqual(timeouts.splice(0), [3000, 3000, 3000, 3000]);
-    assert.deepEqual(identity(repo.root, time + 450), repo);
-    assert.deepEqual(timeouts.splice(0), [450, 350, 250, 150]);
-    assert.throws(() => identity(repo.root, time + 250), /Reservation expired/);
-    assert.deepEqual(timeouts.splice(0), [250, 150, 50]);
+    const deadline = time + 450;
+    for (let index = 0; index < 4; index++)
+      assert.deepEqual(identity(repo.root, deadline), repo);
+    assert.throws(() => identity(repo.root, deadline), /Reservation expired/);
+    assert.deepEqual(timeouts.splice(0), [450, 350, 250, 150, 50]);
     assert.throws(() => identity(repo.root, time + 0.9), /Reservation expired/);
     assert.throws(() => identity(repo.root, NaN), /Reservation expired/);
     assert.equal(timeouts.length, 0);

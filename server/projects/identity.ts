@@ -27,13 +27,41 @@ export function identity(cwd: string, deadline?: number) {
         GIT_TERMINAL_PROMPT: "0",
       },
     }).trimEnd();
-  const root = realpathSync(git("--show-toplevel"));
+  // Keep every before/after check under admission's single deadline.
+  // A separate Git process per field can exhaust it with linked worktrees.
+  const lines =
+    deadline === undefined
+      ? [
+          git("--show-toplevel"),
+          git("--path-format=absolute", "--git-common-dir"),
+          git("--absolute-git-dir"),
+          git("--verify", "HEAD^{commit}"),
+        ]
+      : git(
+          "--show-toplevel",
+          "--path-format=absolute",
+          "--git-common-dir",
+          "--absolute-git-dir",
+          "--verify",
+          "HEAD^{commit}",
+        ).split("\n");
+  const [top, common, tree, revision] = lines;
+  if (
+    lines.length !== 4 ||
+    !top ||
+    !common ||
+    !tree ||
+    !revision ||
+    [top, common, tree].some((path) => path !== path.trimEnd())
+  )
+    throw Error("Invalid checkout");
+  const root = realpathSync(top);
   const repo = {
     root,
     name: basename(root),
-    project: identify(git("--path-format=absolute", "--git-common-dir")),
-    tree: identify(git("--absolute-git-dir")),
-    revision: git("--verify", "HEAD^{commit}"),
+    project: identify(common),
+    tree: identify(tree),
+    revision,
   };
   reservationTimeout(deadline);
   return repo;

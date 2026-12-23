@@ -54,3 +54,48 @@ test("the native deadline can shorten the 2.5 second budget but cannot extend it
   assert.equal(stored().copies.length, 1);
   assert.equal(stored().sentinel, false);
 });
+
+test("join retries one busy reservation before discovery and never retries a denial", (t) => {
+  const { change, connect, raw, stored } = enrollment(t);
+  change("apply", ["claude"]);
+  const exec = DatabaseSync.prototype.exec;
+  let attempts = 0;
+  let busy = 1;
+  const lock = t.mock.method(
+    DatabaseSync.prototype,
+    "exec",
+    function (this: DatabaseSync, sql: string) {
+      if (sql.startsWith("PRAGMA busy_timeout=")) {
+        attempts++;
+        if (busy-- > 0)
+          throw Object.assign(Error("Roster busy"), {
+            code: "ERR_SQLITE_ERROR",
+            errcode: 5,
+          });
+      }
+      return exec.call(this, sql);
+    },
+  );
+  const send = connect();
+  assert.equal(attempts, 2);
+  attempts = 0;
+  assert.throws(() => connect("grok"), /Writer unavailable/);
+  assert.equal(attempts, 1);
+  attempts = 0;
+  busy = 3;
+  assert.throws(() => connect(), /Roster busy/);
+  assert.equal(attempts, 2);
+  attempts = 0;
+  busy = 2;
+  let elapsed = 0;
+  const clock = t.mock.method(performance, "now", () => {
+    if (attempts === 1) elapsed = 2500;
+    return elapsed;
+  });
+  assert.throws(() => connect(), /Reservation expired/);
+  assert.equal(attempts, 1);
+  clock.mock.restore();
+  lock.mock.restore();
+  send(raw, yes, yes);
+  assert.equal(stored().copies.length, 1);
+});

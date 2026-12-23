@@ -1,13 +1,20 @@
 import AppKit
 
 extension ProposalSettings {
+  static func confirmation(_ action: String, state: String) -> String {
+    let reason = ProposalEnrollment.reasons[state] ?? ""
+    let restart = ["apply", "requalify"].contains(action)
+      ? "Restart the selected clients to use this permission. " : ""
+    return "Change confirmed. " + restart + reason
+  }
+
   static let actions = [
     (name: "apply", title: "Allow suggestions",
-     detail: "Allow only private drafts. This gives no access to saved tasks. Each client still needs a working connection."),
+     detail: "Allow only private drafts. This gives no access to saved tasks. Restart the selected clients after approval. Each needs a working connection."),
     (name: "revoke", title: "Revoke access",
      detail: "Remove selected approvals and delete their pending copies. Saved lessons stay private."),
     (name: "requalify", title: "Renew updated client",
-     detail: "Use the new signed build for existing approvals. First confirm it sends suggestions to the right checkout."),
+     detail: "Use the new signed build for existing approvals. After checking the checkout, renew access and restart this client."),
     (name: "reconcile", title: "Reconcile access",
      detail: "Remove incomplete approvals and their pending copies. Allow suggestions again only after checking the result."),
     (name: "enable", title: "Enable learning",

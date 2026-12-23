@@ -127,13 +127,36 @@ enum ProposalClientCheck {
 
   private static func modes() {
     for (agent, sample) in [
-      ("claude", "-p"), ("claude", "--headless"), ("claude", "--print=1"),
+      ("claude", "ultrareview"), ("claude", "-p"), ("claude", "--headless"), ("claude", "--print=1"),
       ("grok", "--single"), ("grok", "--output-format=json"), ("grok", "acp"),
       ("codex", "exec"), ("codex", "review"), ("codex", "e"), ("codex", "mcp-server"),
     ] {
       guard let pattern = ProposalClientMode.excluded(agent) else { fatalError("Expected mode") }
       precondition((agent + " " + sample).range(of: pattern, options: .regularExpression) != nil)
       precondition((agent + " --help").range(of: pattern, options: .regularExpression) == nil)
+    }
+    for (agent, command, reject) in [
+      ("claude", "claude review this branch", false),
+      ("claude", "claude explain claude ultrareview", false),
+      ("codex", "codex explain codex review", false),
+      ("grok", "grok explain grok agent routing", false),
+      ("codex", "/bin/codex fix e", false),
+      ("codex", "/Users/a b/bin/codex exec task", true),
+      ("codex", "node /opt/homebrew/bin/codex exec task", true),
+      ("codex", "/usr/local/bin/node codex exec task", true),
+      ("codex", "node codex explain codex review", false),
+      ("codex", "codex -C checkout --model x review", true),
+      ("codex", "codex --foo --bar exec", true),
+      ("grok", "grok --a --b agent", true),
+      ("grok", "/a b/agent-host-2.0.25-macos-aarch64 agent", true),
+      ("grok", "grok explain agent routing", false),
+      ("codex", "/bin/codex -C checkout exec task", true),
+      ("codex", "codex --model example review", true),
+      ("grok", "grok --flag agent task", true),
+      ("claude", "claude example --print", true),
+    ] {
+      guard let pattern = ProposalClientMode.excluded(agent) else { fatalError("Expected mode") }
+      precondition((command.range(of: pattern, options: .regularExpression) != nil) == reject)
     }
     func clear(_ status: Int32, _ bytes: String) -> Bool {
       ProposalClientMode.clear(pid: 51, status: status, output: Data(bytes.utf8))

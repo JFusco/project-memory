@@ -35,6 +35,12 @@ final class ProposalClient {
         guard let home = Bundle.main.object(forInfoDictionaryKey: "DisposableHome") as? String
         else { exit(2) }
         let contents = Bundle.main.bundleURL.appendingPathComponent("Contents")
+        // Cocoa may display /private/var as /var. Keep checking the exact
+        // directory, including its physical identity, after normalization.
+        let visible = path.hasPrefix("/private/var/") ? String(path.dropFirst(8)) : path
+        let target = try Folder(URL(fileURLWithPath: visible))
+        guard ProposalLaunch.checkoutPath(target, expected: path) == path,
+          ProposalLaunch.checkoutPath(target, expected: home) == nil else { exit(6) }
         let builds = ["claude": String(repeating: "a", count: 64),
           "codex": String(repeating: "b", count: 64)]
         func request(_ expected: String?) async throws -> ProposalEnrollment {

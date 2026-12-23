@@ -94,3 +94,16 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     web.load(URLRequest(url: LocalAssets.entry))
   }
 }
+
+extension Dashboard {
+  @objc func openLessonSources() {
+    guard sources == nil, web?.isHidden == false, let workspace = window.contentView as? LessonWorkspace,
+      workspace.editor == nil, !lessonReceipt.waiting, bridge?.review.presenting == false,
+      window.attachedSheet == nil, !closed else { return }
+    let panel = ProposalSettings(self, frame: workspace.bounds)
+    sources = panel
+    web.isHidden = true
+    workspace.addSubview(panel.view)
+    panel.refresh()
+  }
+}

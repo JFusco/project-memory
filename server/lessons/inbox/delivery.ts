@@ -72,12 +72,20 @@ export function connectWriter(
   }
 
   const join = performance.now() + 2500;
-  const { binding } = withRoster(
-    directory,
-    false,
-    (lock) => select(lock, join),
-    join,
-  );
+  function bind() {
+    return withRoster(directory, false, (lock) => select(lock, join), join);
+  }
+  // One retry while the initial connection is still being established. The
+  // same monotonic budget covers both attempts. Never retry a proposal.
+  let enrolled;
+  try {
+    enrolled = bind();
+  } catch (error) {
+    if (!contention(error)) throw error;
+    reservationTimeout(join);
+    enrolled = bind();
+  }
+  const { binding } = enrolled;
   return (
     raw: unknown,
     current: () => boolean,

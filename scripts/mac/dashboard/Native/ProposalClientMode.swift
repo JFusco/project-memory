@@ -5,20 +5,33 @@ import Foundation
 // A clean result cannot establish a human turn or authorize a writer.
 enum ProposalClientMode {
   static func excluded(_ agent: String) -> String? {
-    let common = "--headless|--non-interactive|--automation|--review|review"
-    let modes: String
+    var flags = "--headless|--non-interactive|--automation|--review"
+    let commands: String
     switch agent {
     case "codex":
-      modes = "exec|e|exec-review|mcp-server|app-server|proto"
+      commands = "exec|e|review|exec-review|mcp-server|app-server|proto"
     case "grok":
-      modes =
-        "-p[^[:space:]]*|--single|--prompt-file|--prompt-json|--output-format|--print|agent|exec|acp|mcp-server"
+      commands = "agent|exec|acp|mcp-server"
+      flags += "|-p[^[:space:]]*|--single|--prompt-file|--prompt-json|--output-format|--print"
     case "claude":
-      modes =
-        "-p[^[:space:]]*|--print|--input-format|--output-format|--sdk-url|--agent-id|--agent-type"
+      commands = "ultrareview"
+      flags += "|-p[^[:space:]]*|--print|--input-format|--output-format|--sdk-url|--agent-id|--agent-type"
     default: return nil
     }
-    return "(^|[[:space:]])(" + common + "|" + modes + ")([[:space:]=]|$)"
+    // pgrep flattens arguments. Once options appear, keep a conservative
+    // match. For direct launches, a later word within a prompt is not a mode.
+    let end = "([[:space:]=]|$)"
+    let image: String
+    switch agent {
+    case "claude": image = "claude|[0-9]+[.][0-9]+[.][0-9]+"
+    case "grok": image = "grok|agent-host-[0-9.]+-macos-aarch64"
+    default: image = "codex"
+    }
+    // Match bare names at launch or after Node, and path suffixes for images
+    // whose paths contain spaces.
+    let start = "(^[^[:space:]]+|(/|^([^[:space:]]*/)?node[[:space:]]+)(" + image + "))[[:space:]]+"
+    return "(^|[[:space:]])(" + flags + ")" + end
+      + "|" + start + "(-.*[[:space:]]+)?(" + commands + ")" + end
   }
 
   static func clear(pid: pid_t, status: Int32, output: Data) -> Bool {

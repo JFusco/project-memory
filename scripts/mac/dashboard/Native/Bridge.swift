@@ -10,16 +10,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   let review: LessonReview
   private var checkingInstallation = false
   private var selection = Selection()
-  var enrollmentSelection: Selection? {
-    review.presenting || review.receipt.waiting ? nil : selection.enrollment
-  }
-  func rememberEnrollment(_ checkoutId: String) -> Bool {
-    guard enrollmentSelection != nil,
-      selection.checkoutID == nil || selection.checkoutID == checkoutId
-    else { return false }
-    selection.checkoutID = checkoutId
-    return true
-  }
+  private var mayEnroll: Bool { !review.presenting && !review.receipt.waiting }
+  var enrollmentSelection: Selection? { mayEnroll ? selection.enrollment : nil }
+  func rememberEnrollment(_ id: String) -> Bool { mayEnroll && selection.rememberEnrollment(id) }
   private var timeline = Activity()
   private var generation = 0
   private var jobs = [String: Reader]()
