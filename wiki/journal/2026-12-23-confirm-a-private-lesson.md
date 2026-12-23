@@ -1,7 +1,8 @@
 ---
 topics: [architecture, lessons]
 plans: [2026-12-23-confirm-a-private-lesson-on-this-mac-9438fc7bad.md]
-issue: 'https://github.com/JFusco/project-memory/issues/340'
+issue: 'https://github.com/jfusco/project-memory/issues/340'
+issues: ['https://github.com/jfusco/project-memory/issues/340']
 ---
 
 # Confirm a private lesson on this Mac
