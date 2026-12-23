@@ -100,10 +100,17 @@ extension Dashboard {
     guard sources == nil, web?.isHidden == false, let workspace = window.contentView as? LessonWorkspace,
       workspace.editor == nil, !lessonReceipt.waiting, bridge?.review.presenting == false,
       window.attachedSheet == nil, !closed else { return }
-    let panel = ProposalSettings(self, frame: workspace.bounds)
-    sources = panel
-    web.isHidden = true
-    workspace.addSubview(panel.view)
-    panel.refresh()
+    // Only the theme comes from the page. The menu and all approvals stay native.
+    web.evaluateJavaScript("!document.body.classList.contains('light')") { [weak self, weak workspace] value, _ in
+      guard let self, let workspace,
+        self.window.contentView === workspace, self.sources == nil, self.web?.isHidden == false,
+        workspace.editor == nil, !self.lessonReceipt.waiting, self.bridge?.review.presenting == false,
+        self.window.attachedSheet == nil, !self.closed else { return }
+      let dark = value as? Bool ?? (self.window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
+      let panel = ProposalSettings(self, frame: workspace.bounds, dark: dark)
+      self.sources = panel
+      workspace.showSources(panel.view)
+      panel.refresh()
+    }
   }
 }

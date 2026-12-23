@@ -20,9 +20,7 @@ struct ProposalEnrollment: Decodable, Sendable {
   ]
 
   static func path(_ value: String) throws -> String {
-    guard let pointer = realpath(value, nil) else { throw Refusal.invalid }
-    defer { free(pointer) }
-    guard let result = String(validatingCString: pointer), safe(result) else { throw Refusal.invalid }
+    guard let result = Folder.resolve(value), safe(result) else { throw Refusal.invalid }
     return result
   }
 

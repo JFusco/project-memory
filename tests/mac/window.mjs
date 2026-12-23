@@ -258,6 +258,8 @@ try {
         "LessonLocation",
         "LessonReceipt",
         "LessonPanelInput",
+        "LessonPanelPicker",
+        "LessonPanelSurface",
         "LessonPanelLayout",
         "LessonPanelText",
         "LessonReview",

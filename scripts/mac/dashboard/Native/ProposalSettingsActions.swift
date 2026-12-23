@@ -44,7 +44,7 @@ extension ProposalSettings {
     confirming = false
     for box in view.clients { box.state = .off }
     render()
-    view.window?.makeFirstResponder(view.operation)
+    if report != nil { view.window?.makeFirstResponder(view.operation) }
   }
 
   private var agents: [String] {
@@ -52,6 +52,7 @@ extension ProposalSettings {
   }
 
   @objc func render() {
+    if !busy, report != nil, !validatePreview() { return }
     let enabled = !busy && report != nil
     let editing = enabled && !confirming
     view.operation.isEnabled = editing
@@ -59,10 +60,9 @@ extension ProposalSettings {
     for (index, action) in Self.actions.enumerated() {
       view.operation.item(at: index)?.isEnabled = allows(action.name)
     }
-    view.target.isEnabled = !busy && !confirming && view.target.numberOfItems > 1
+    view.target.isEnabled = editing && view.target.numberOfItems > 1
     view.target.isHidden = view.target.numberOfItems < 2
-    view.project.isHidden = !view.target.isHidden
-    view.project.stringValue = currentPath.isEmpty ? "Choose a checkout" : (currentPath as NSString).lastPathComponent
+    view.needsLayout = true
     view.back.isEnabled = !busy
     view.cancel.isHidden = !confirming
     view.cancel.isEnabled = !busy
@@ -84,10 +84,12 @@ extension ProposalSettings {
         ? (paused ? "Approval paused" : "Approved")
         : (available ? "Installed" : "Unavailable")
       let box = view.clients[index]
-      box.isEnabled = editing && !global && allows(choice.name)
+      let eligible = !global && allows(choice.name)
         && (report?.learning == true || ["store-changed", "learning-changed"].contains(report?.state ?? ""))
         && (choice.name == "reconcile" ? affected : (choice.name == "revoke" ? active
           : available && (choice.name == "apply" ? !active : active)))
+      box.isEnabled = editing && eligible
+      if !eligible { box.state = .off }
       box.setAccessibilityHelp(label.stringValue)
       view.inactive[index].isHidden = box.isEnabled
       box.attributedTitle = NSAttributedString(string: box.isEnabled ? view.inactive[index].stringValue : "",
@@ -98,7 +100,7 @@ extension ProposalSettings {
       && (choice.name != "reconcile" || agents.allSatisfy { report.affected.contains($0) })
     view.primary.isEnabled = !confirming && canApply
     view.confirm.isEnabled = confirming && canApply
-    view.style(view.confirm, choice.title, main: true)
+    view.style(view.confirm, choice.title)
     view.primary.alphaValue = canApply ? 1 : 0.5
     let reason = report.state == "enrollment-incomplete" && report.affected.isEmpty
       ? "Choose a related checkout with incomplete permissions."
@@ -110,36 +112,56 @@ extension ProposalSettings {
       ? view.colors.error : view.colors.muted
     view.status.stringValue = confirming ? detail
       : reason + "   ·   Use a standalone Terminal session in this checkout. Desktop apps can’t confirm the project yet."
-    var summary = ["Checkout   " + currentPath, "Saved folder   " + source]
-    if confirming {
-      let labels = agents.compactMap { LessonPanelInput.clients[$0] }.joined(separator: ", ")
-      summary.insert(choice.title + "   ·   " + (global ? "Entire project" : labels), at: 0)
-    }
+    let names = agents.compactMap { LessonPanelInput.clients[$0] }.joined(separator: ", ")
+    let selected = choice.title + "   ·   " + (global ? "Entire project" : names)
+    var locations = [String]()
     if !report.related.isEmpty {
-      summary.append("Other approved checkouts in this project")
-      summary += report.related
+      locations.append("Other checkouts in this project")
+      locations += report.related
     }
     if !report.missing.isEmpty {
-      summary.append("Missing or changed")
-      summary += report.missing
+      locations.append("Missing or changed")
+      locations += report.missing
     }
-    if !confirming { summary.append(detail) }
-    view.explain(summary.joined(separator: "\n"))
+    view.explain(confirming ? selected : detail, choice: confirming, locations: locations)
+  }
+
+  func allows(_ action: String) -> Bool {
+    if action == "status" { return true }
+    guard let report, let checkout, let setupPath else { return false }
+    if !checkout.current && (currentPath != setupPath || !report.denialOnly) { return false }
+    if ["store-changed", "learning-changed"].contains(report.state) {
+      return action == "revoke" && !report.active.isEmpty
+    }
+    if action == "reconcile" {
+      return report.state == "enrollment-incomplete" && !report.affected.isEmpty
+    }
+    if report.state == "enrollment-incomplete" {
+      return action == "withdraw" && !report.denialOnly && checkout.current
+    }
+    if report.denialOnly || !checkout.current {
+      return action == "revoke" && !report.active.isEmpty
+    }
+    return true
   }
 
   @objc func advance() {
-    guard !busy, let app, live, let window = view.window, window === app.window,
+    guard !busy, let app, app.sources === self, !app.closed, let window = view.window, window === app.window,
       window.isKeyWindow, window.isVisible, window.attachedSheet == nil,
       window.occlusionState.contains(.visible), view.primary.isEnabled, report != nil,
       Self.actions.indices.contains(view.operation.indexOfSelectedItem) else { return }
-    guard !confirming else { return }
+    guard !confirming, validatePreview() else { return }
+    guard allows(Self.actions[view.operation.indexOfSelectedItem].name) else {
+      unavailable("The checkout changed. Refresh before choosing a new action.")
+      return
+    }
     confirming = true
     render()
-    window.makeFirstResponder(view.cancel)
+    if confirming { window.makeFirstResponder(view.cancel) }
   }
 
   @objc func commitChoice() {
-    guard confirming, !busy, let app, live, let window = view.window, window === app.window,
+    guard confirming, !busy, let app, app.sources === self, !app.closed, let window = view.window, window === app.window,
       window.isKeyWindow, window.isVisible, window.attachedSheet == nil,
       window.occlusionState.contains(.visible), view.confirm.isEnabled, !view.confirm.isHidden,
       window.firstResponder !== view.primary, report != nil,

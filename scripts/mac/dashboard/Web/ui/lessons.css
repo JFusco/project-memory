@@ -14,18 +14,18 @@
 .lesson-source,
 .lesson-meta,
 .lesson-filters label {
-  color: var(--soft);
-  font-size: 13px;
+  color: var(--color-edge);
+  font-size: var(--text-label);
 }
 .lesson-source {
   margin: 18px 0;
-  gap: 8px;
+  gap: var(--spacing-row);
 }
 .lesson-source span:last-child {
   margin-left: auto;
 }
 .lesson-source .ico {
-  color: var(--mint);
+  color: var(--color-accent);
 }
 .lesson-patterns,
 .lesson-single,
@@ -33,10 +33,10 @@
   margin-bottom: 16px;
 }
 .lesson-patterns {
-  background: color-mix(in srgb, var(--mint) 7%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
   padding: 15px 18px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--mint);
+  border: 1px solid var(--color-line);
+  border-left: 3px solid var(--color-accent);
   border-radius: 10px;
 }
 .lesson-patterns ul {
@@ -53,15 +53,15 @@
 }
 .lesson-patterns p,
 .lesson-single {
-  font-size: 13px;
+  font-size: var(--text-label);
 }
 .lesson-limits summary {
   cursor: pointer;
   font-weight: 600;
-  color: var(--mint);
+  color: var(--color-accent);
 }
 .lesson-limits summary:focus-visible {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 .lesson-limits[open] p {
@@ -71,25 +71,6 @@
   display: grid;
   gap: 5px;
   min-width: 0;
-}
-.lesson-filters select {
-  background: #102639;
-  border: 1px solid #3d596c;
-  color: #eaf4fb;
-  font: inherit;
-  border-radius: 8px;
-  height: 35px;
-  padding: 0 28px 0 10px;
-  max-width: 100%;
-}
-.light .lesson-filters select {
-  background: white;
-  border-color: #819ba6;
-  color: #193449;
-}
-.lesson-filters select:focus-visible {
-  outline: 2px solid var(--mint);
-  outline-offset: 3px;
 }
 .lesson-card .row {
   justify-content: space-between;
@@ -101,8 +82,8 @@
   margin: 19px 0;
 }
 .lesson-card dt {
-  color: var(--soft);
-  font-weight: 550;
+  color: var(--color-edge);
+  font-weight: var(--font-weight-label);
 }
 .lesson-card dd {
   margin: 0;
@@ -115,17 +96,17 @@
 }
 .lesson-meta {
   gap: 6px 18px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
   padding-top: 13px;
 }
 .lesson-count {
   margin: 14px 0 9px;
 }
 #screen .lesson-withheld {
-  color: var(--warm);
+  color: var(--color-warning);
 }
 .lesson-limits {
-  font-size: 13px;
+  font-size: var(--text-label);
 }
 @media (max-width: 760px) {
   .lesson-card dl {

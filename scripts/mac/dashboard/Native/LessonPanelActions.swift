@@ -65,7 +65,9 @@ final class LessonPanelPath: NSScrollView {
       self?.needsLayout = true
     }
     text.textContainer?.maximumNumberOfLines = 1
-    documentView = text
+    if documentView !== text { documentView = text }
+    text.setFrameSize(.zero)
+    needsLayout = true
   }
 
   override func layout() {

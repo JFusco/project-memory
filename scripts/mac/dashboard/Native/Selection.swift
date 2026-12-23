@@ -5,6 +5,7 @@ enum Refusal: Error { case invalid }
 
 struct Folder {
   let path: String
+  let physicalPath: String?
   let name: String
   private let identity: [UInt64]
 
@@ -13,6 +14,19 @@ struct Folder {
     path = resolved.path
     name = resolved.lastPathComponent
     identity = try Self.identify(path)
+    // Keep the physical spelling while the folder exists. Foundation can display
+    // /var for /private/var, and a missing checkout cannot be resolved later.
+    if let physical = Self.resolve(path), (try? Self.identify(physical)) == identity {
+      physicalPath = physical
+    } else {
+      physicalPath = nil
+    }
+  }
+
+  static func resolve(_ path: String) -> String? {
+    guard let pointer = realpath(path, nil) else { return nil }
+    defer { free(pointer) }
+    return String(validatingCString: pointer)
   }
 
   private static func identify(_ path: String) throws -> [UInt64] {

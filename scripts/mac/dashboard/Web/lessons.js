@@ -79,7 +79,8 @@ function lessonSelect(id, label, all, entries) {
         `<option value="${escapeText(value)}">${name}</option>`,
     )
     .join("");
-  return `<label>${label}<select id="lesson-${id}"><option value="">${all}</option>${options}</select></label>`;
+  const menu = selectField("lesson-" + id, `<option value="">${all}</option>${options}`);
+  return `<label>${label}${menu}</label>`;
 }
 
 function lessonBody(result) {

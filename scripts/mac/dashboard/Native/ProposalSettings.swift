@@ -7,7 +7,11 @@ import AppKit
   let setupPath: String?
   var currentPath = "", source = ""
   var builds = [String: String]()
-  var report: ProposalEnrollment?
+  private var checkoutPresent = false
+  var report: ProposalEnrollment? {
+    didSet { checkoutPresent = report != nil && checkout?.current == true }
+  }
+  private static let setupHelp = "Choose the project and its local saved tasks folder in Setup, then open Lesson Sources again."
   var setupId: String?
   var changedLessons = false
   var busy = false, confirming = false
@@ -25,22 +29,18 @@ import AppKit
     return true
   }
 
-  init(_ owner: Dashboard, frame: NSRect) {
+  init(_ owner: Dashboard, frame: NSRect, dark: Bool) {
     app = owner
     let selection = owner.bridge?.enrollmentSelection
     let pinned = selection?.checkoutID
     let selected = selection?.checkout
     setupId = pinned
     checkout = selected?.current == true || pinned != nil ? selected : nil
-    if let selected, selected.current {
-      setupPath = try? ProposalEnrollment.path(selected.path)
-    } else {
-      setupPath = pinned == nil ? nil : selected?.path
-    }
+    setupPath = checkout?.physicalPath
     saved = selection?.saved
-    view = ProposalSettingsView(frame: frame)
+    view = ProposalSettingsView(frame: frame, dark: dark)
     super.init()
-    view.autoresizingMask = [.width, .height]
+    view.paths(setupPath ?? "", saved?.path ?? "")
     view.operation.addItems(withTitles: Self.actions.map { $0.title })
     for control in [view.back, view.cancel, view.primary, view.refresh, view.confirm] {
       control.target = self
@@ -61,6 +61,8 @@ import AppKit
     guard let app, app.sources === self else { return }
     job?.cancel()
     for button in [view.back, view.primary, view.refresh, view.cancel, view.confirm] { button.invalidate() }
+    if changedLessons { app.web?.isHidden = true }
+    (view.superview as? LessonWorkspace)?.hideSources()
     view.removeFromSuperview()
     app.sources = nil
     guard !app.closed, let web = app.web else { return }
@@ -87,52 +89,51 @@ import AppKit
     guard !busy else { return }
     guard let checkout, let setupPath, let saved, live, ProposalEnrollment.safe(setupPath),
       let home = try? ProposalEnrollment.path(saved.path) else {
-      unavailable("Choose the project and its local saved tasks folder in Setup, then open Lesson Sources again.")
+      unavailable(Self.setupHelp)
       return
     }
     source = home
     currentPath = checkout.current
       ? (view.target.selectedItem?.representedObject as? String ?? setupPath) : setupPath
+    view.paths(currentPath, source)
+    view.explain("")
+    report = nil
+    builds = [:]
+    for box in view.clients { box.state = .off }
     performChange("status", agents: [])
   }
 
-  private func unavailable(_ reason: String) {
+  func unavailable(_ reason: String) {
     busy = false
     confirming = false
     report = nil
     builds = [:]
     render()
-    view.explain(reason)
+    view.explain(view.refresh.isEnabled ? reason : Self.setupHelp)
     view.status.stringValue = "No current status. Check the selected folders before trying again."
     view.status.textColor = view.colors.error
     view.window?.makeFirstResponder(view.back)
   }
 
-  func allows(_ action: String) -> Bool {
-    if action == "status" { return true }
-    guard let report, let checkout, let setupPath else { return false }
-    if !checkout.current && (currentPath != setupPath || !report.denialOnly) { return false }
-    if ["store-changed", "learning-changed"].contains(report.state) {
-      return action == "revoke" && !report.active.isEmpty
-    }
-    if action == "reconcile" {
-      return report.state == "enrollment-incomplete" && !report.affected.isEmpty
-    }
-    if report.state == "enrollment-incomplete" {
-      return action == "withdraw" && !report.denialOnly && checkout.current
-    }
-    if report.denialOnly || !checkout.current {
-      return action == "revoke" && !report.active.isEmpty
+  func validatePreview() -> Bool {
+    guard live else { unavailable(Self.setupHelp); return false }
+    guard report == nil || checkout?.current == checkoutPresent else {
+      unavailable("The checkout changed. Refresh before choosing a new action.")
+      return false
     }
     return true
   }
 
   func performChange(_ action: String, agents: [String]) {
-    guard !busy, let app, let setupPath, live, allows(action) else { return }
-    let previous = report
+    guard !busy, let app, let setupPath, validatePreview() else { return }
+    guard allows(action) else {
+      unavailable("The checkout changed. Refresh before choosing a new action.")
+      return
+    }
     let write = action != "status"
-    let expected = write ? previous?.token : nil
+    let expected = write ? report?.token : nil
     busy = true
+    view.window?.makeFirstResponder(view.scope.text)
     render()
     view.status.stringValue = write ? "Applying the selected change…" : "Checking installed clients…"
     Task {
@@ -153,6 +154,7 @@ import AppKit
         self.builds = found
         self.setupId = value.setupId
         self.currentPath = value.checkout
+        self.view.paths(value.checkout, self.source)
         self.report = value
         self.busy = false
         self.populate(value)
@@ -164,8 +166,9 @@ import AppKit
         self.job = nil
         guard app.sources === self else { return }
         self.unavailable(write
-          ? "This change could not be confirmed. Refresh and check each client before acting again."
+          ? "Refresh to check the current permissions."
           : "Couldn’t check this checkout. Check the saved folder and the installed version of Project Memory.")
+        if write { self.view.status.stringValue = "Change unconfirmed. Check each client before acting again." }
       }
     }
   }

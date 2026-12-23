@@ -1,0 +1,24 @@
+/* Use native forms and preserve the dashboard cascade. No global reset. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./tokens/colors.css";
+@import "./tokens/typography.css";
+@import "./tokens/spacing.css";
+@import "./tokens/shape.css";
+@import "./ui/base.css" layer(components);
+@import "./ui/navigation.css" layer(components);
+@import "./ui/panels.css" layer(components);
+@import "./ui/content.css" layer(components);
+@import "./ui/motion.css" layer(components);
+@import "./ui/pip.css" layer(components);
+@import "./ui/layout.css" layer(components);
+@import "./ui/screens.css" layer(components);
+@import "./ui/compact.css" layer(components);
+@import "./ui/details.css" layer(components);
+@import "./ui/tasks.css" layer(components);
+@import "./ui/light.css" layer(components);
+@import "./ui/activity.css" layer(components);
+@import "./ui/clients.css" layer(components);
+@import "./ui/lessons.css" layer(components);
+@import "./ui/inbox.css" layer(components);
+@import "./ui/controls.css" layer(components);

@@ -1,0 +1,38 @@
+.select-field,
+#picker {
+  @apply relative min-w-0 max-w-full;
+}
+.select-field {
+  @apply block;
+}
+.select-field select,
+#picker {
+  @apply box-border w-full max-w-full min-w-0 h-control-height appearance-none rounded-control
+    border-solid border-edge bg-field pl-control-inset pr-control-end py-0
+    text-control font-medium text-ink text-ellipsis;
+  border-width: 1px;
+}
+:is(.select-field select, #picker):focus-visible {
+  @apply outline-accent;
+  outline-width: 2px;
+  outline-style: solid;
+  outline-offset: 2px;
+}
+.select-field > .ico:last-child,
+#picker > .ico:last-child {
+  @apply absolute pointer-events-none size-control-icon text-muted;
+  right: calc((var(--spacing-control-end) - var(--spacing-control-icon)) / 2);
+  top: calc(50% - var(--spacing-control-icon) / 2);
+}
+@media (forced-colors: active) {
+  .select-field select {
+    appearance: auto;
+    padding-right: var(--spacing-control-inset);
+  }
+  .select-field > .ico:last-child {
+    display: none;
+  }
+  :is(.select-field select, #picker):focus-visible {
+    outline-color: Highlight;
+  }
+}

@@ -97,6 +97,8 @@ import WebKit
   static func check() async throws {
     try CursorFixture().testInstallations(in: root)
     try CodexDesktopFixture().testInstallations(in: root)
+    try await ready()
+    try await sourcesMenuCheck()
     try await firstLaunch()
     try await press("saved")
     try await proposalSettingsCheck()
@@ -163,6 +165,7 @@ import WebKit
     try await capture("compact-activity")
     try await press("pane-1")
     try await capture("compact-timeline")
+    try await checkSelects(1)
     try await press("pane-0")
     try await focusBadge("Claude Code", count: 6)
     try await correctSearch()
@@ -317,6 +320,7 @@ import WebKit
       throw Refusal.invalid
     }
     try await capture("timeline")
+    try await checkSelects(1)
     try await press("records-next")
     try await expect("Page 2")
     guard try await js("document.querySelectorAll('.event').length") == "17" else {

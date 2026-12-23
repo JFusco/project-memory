@@ -62,7 +62,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   }
 
   func handle(_ input: Object) async throws -> Object {
-    guard owner != nil, let action = input["action"] as? String else { throw Refusal.invalid }
+    guard let pane = review.workspace, owner?.superview === pane, pane.sourceView == nil, let action = input["action"] as? String else { throw Refusal.invalid }
     if ["view", "refresh", "project", "saved", "activity", "default", "same", "close"].contains(
       action)
     {

@@ -1,0 +1,10 @@
+@theme static {
+  --font-sans: -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --text-caption: 12px;
+  --text-control: 14px;
+  --text-label: 13px;
+  --text-title: 29px;
+  --font-weight-label: 550;
+  --tracking-label: 1.3px;
+}

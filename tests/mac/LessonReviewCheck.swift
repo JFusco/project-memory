@@ -59,11 +59,11 @@ extension Smoke {
       panel.view.frame.maxX == host.window.contentView?.bounds.maxX else { throw Refusal.invalid }
     try await js("window.duplicate='',post('lessonOpen',{generation,index:1,dark:true}).then(r=>window.duplicate=r.state),undefined")
     let colors = LessonPanelColors(dark: !name.contains("light"))
-    for (token, color) in [("soft", colors.inputBorder), ("mint", colors.mint)] {
+    for (token, color) in [("edge", colors.inputBorder), ("accent", colors.mint), ("field", colors.field), ("ink", colors.bright), ("muted", colors.muted)] {
       guard let rgb = color.usingColorSpace(.sRGB) else { throw Refusal.invalid }
       let components = [rgb.redComponent, rgb.greenComponent, rgb.blueComponent]
       let hex = "#" + components.map { String(format: "%02x", Int(round($0 * 255))) }.joined()
-      try await verify("getComputedStyle(document.body).getPropertyValue('--\(token)').trim().toLowerCase()==='\(hex)'")
+      try await verify("getComputedStyle(document.body).getPropertyValue('--color-\(token)').trim().toLowerCase()==='\(hex)'")
     }
     guard host.window.makeFirstResponder(panel.view.fields[1].text) else { throw Refusal.invalid }
     try await capture(name)

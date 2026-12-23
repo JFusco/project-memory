@@ -1,0 +1,135 @@
+#screen {
+  background: none;
+  min-height: 100%;
+  padding: 25px 30px 30px;
+  overflow: clip;
+}
+.sheet {
+  max-width: 1120px;
+  margin: auto;
+}
+#screen .stack {
+  max-width: 848px;
+}
+#screen .line.row > div,
+#screen .pad .row > div {
+  min-width: 0;
+  flex: 1;
+}
+#screen .line p,
+code,
+pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.line p {
+  max-width: 78ch;
+}
+#screen .panel-title {
+  margin-bottom: 13px;
+}
+#screen .panel-title + .line {
+  border-top: 1px solid var(--color-line);
+}
+.panel-title + .line,
+.flow .line {
+  padding: 12px 0;
+}
+.actions .line:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+#screen .flow .panel {
+  margin-top: 15px;
+}
+.flow .group {
+  margin-bottom: 12px;
+}
+.flow .bar {
+  margin-top: 14px;
+}
+.flow .note {
+  margin-top: 11px;
+}
+.flow .line h3 {
+  font-size: var(--text-control);
+}
+.flow .line p {
+  margin: 2px 0 0;
+}
+.flow .group p {
+  font-size: var(--text-label);
+}
+.flow .line.row {
+  padding: 9px 0;
+}
+.flow details p {
+  margin: 12px 0;
+  font-size: var(--text-label);
+}
+.sheet details summary {
+  cursor: pointer;
+}
+.summary:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+.fine {
+  font-size: var(--text-caption);
+  color: var(--color-detail);
+  text-align: right;
+  margin-top: 10px;
+}
+#screen .sheet.exiting {
+  inset: auto 0;
+  padding: 0;
+  background: transparent;
+}
+#screen .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+#screen .link .ico {
+  width: 15px;
+  height: 15px;
+}
+#screen .healthline,
+#screen .healthhead {
+  grid-template-columns: 1.25fr 1fr 1fr 1fr;
+}
+#screen .healthline div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#screen .healthline b {
+  font-size: var(--text-label);
+}
+#screen .band {
+  grid-template-columns: 1fr 1fr 1fr;
+  margin-bottom: 19px;
+}
+#screen .band .metric {
+  display: flex;
+  grid-column: auto;
+  padding: 0 12px 0 0;
+}
+#screen .metric:last-child {
+  border: none;
+}
+#screen .band .metric strong {
+  white-space: nowrap;
+}
+.sidebar .foot button {
+  color: var(--color-accent);
+  justify-content: flex-start;
+  padding: 7px 12px;
+  font-size: var(--text-label);
+}
+#pal {
+  left: calc(106px - var(--pip-size, 99px) / 2);
+  top: 65vh;
+}
+[hidden] {
+  display: none !important;
+}

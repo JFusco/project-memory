@@ -16,9 +16,8 @@ function timeline(result, record) {
   const tools =
     '<div class="search"><input type="search" id="words" placeholder="Search events" aria-label="Search events" aria-describedby="search-hint" maxlength="120" value="' +
     escapeText(query) +
-    '"><select aria-label="Event type" id="kind">' +
-    options +
-    "</select>" +
+    '">' +
+    selectField("kind", options, "Event type") +
     btn("Search", "find", "btn main") +
     btn("Clear", "clear") +
     '</div><p id="search-hint" class="warnText" role="status"></p>';
