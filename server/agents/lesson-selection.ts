@@ -42,10 +42,7 @@ export function lessonSelection(raw: unknown) {
   if (
     (!open && action !== "list") ||
     typeof checkout !== "string" ||
-    !isAbsolute(checkout) ||
     typeof source !== "string" ||
-    !isAbsolute(source) ||
-    isolatedHome(source) !== source ||
     typeof page !== "number" ||
     !Number.isSafeInteger(page) ||
     page < 0 ||
@@ -57,12 +54,40 @@ export function lessonSelection(raw: unknown) {
   )
     throw Error("Invalid request");
 
+  const target = lessonDestination(
+    { checkout, source },
+    { checkoutId, revisionId },
+  );
+  return {
+    ...target,
+    kind: kind as "pending" | "saved",
+    page,
+    ref: open ? (ref as string) : undefined,
+    confirm(s: Store) {
+      const result = target.confirm(s);
+      if (open && binding !== result.anchor) throw Error("Stale");
+      return { scope: result.scope, anchor: result.anchor };
+    },
+  };
+}
+
+// Hold the physical project and store identity independently of a page or a draft.
+export function lessonDestination(
+  { checkout, source }: { checkout: string; source: string },
+  pin?: { checkoutId?: string; revisionId?: string },
+) {
+  if (
+    !isAbsolute(checkout) ||
+    !isAbsolute(source) ||
+    isolatedHome(source) !== source
+  )
+    throw Error("Invalid request");
   const live = checkoutIdentity(checkout);
   const { repo } = live;
   if (
     repo.root !== checkout ||
-    (checkoutId && checkoutId !== live.checkoutId) ||
-    (revisionId && revisionId !== live.revisionId)
+    (pin?.checkoutId && pin.checkoutId !== live.checkoutId) ||
+    (pin?.revisionId && pin.revisionId !== live.revisionId)
   )
     throw Error("Checkout changed");
   const { file, verify } = storeFile(source, repo.project, false);
@@ -85,7 +110,7 @@ export function lessonSelection(raw: unknown) {
     const epoch = learningEpoch(s, repo.project);
     if (!epoch) throw Error("Learning off");
     const anchor = digest(JSON.stringify([live.revisionId, start, epoch]));
-    if (open && binding !== anchor) throw Error("Stale");
+
     return {
       scope: {
         home: source,
@@ -95,15 +120,8 @@ export function lessonSelection(raw: unknown) {
         epoch,
       },
       anchor,
+      destinationId: digest(JSON.stringify([live.checkoutId, start, epoch])),
     };
   };
-  return {
-    kind: kind as "pending" | "saved",
-    page,
-    ref: open ? (ref as string) : undefined,
-    confirm,
-    expected,
-    ...live,
-    home: source,
-  };
+  return { confirm, expected, ...live, home: source };
 }

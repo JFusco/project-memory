@@ -55,6 +55,30 @@ function* saves(
   }
 }
 
+// The saved ID tracks the original suggestion. A later edit can conflict
+// even when the clock or receipt prevents displaying that saved version.
+// Restrict the comparison to this checkout and never return withheld fields.
+export function containsSavedText(
+  { db }: Store,
+  scope: InboxScope,
+  revision: string,
+  keys: ReadonlySet<string>,
+) {
+  const rows = db
+    .prepare(
+      `SELECT version,operation,symptom,problem,fix,"check" FROM lesson_saved
+     WHERE epoch=? AND tree=? AND root=? AND version=1
+       AND octet_length(problem)<=960 AND octet_length(fix)<=960 AND octet_length("check")<=960
+       AND instr(problem,char(0))=0 AND instr(fix,char(0))=0 AND instr("check",char(0))=0`,
+    )
+    .iterate(scope.epoch, scope.tree, scope.root);
+  for (const row of rows) {
+    const result = canonicalCard({ ...scope, revision }, row);
+    if (result && keys.has(result.key)) return true;
+  }
+  return false;
+}
+
 export function* savedHintTokens(
   s: Store,
   scope: InboxScope,
