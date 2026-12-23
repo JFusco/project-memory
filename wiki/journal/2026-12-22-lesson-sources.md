@@ -2,6 +2,8 @@
 date: 2026-12-22
 topics: [lessons, architecture]
 plans: [2026-12-22-private-lesson-suggestions-from-approved-clients-7203605b61.md]
+issue: 'https://github.com/jfusco/project-memory/issues/327'
+issues: ['https://github.com/jfusco/project-memory/issues/327']
 ---
 
 # Private lesson sources in the Mac app
