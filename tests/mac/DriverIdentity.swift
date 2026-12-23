@@ -4,7 +4,7 @@ import Foundation
 
 extension Smoke {
   static func approvedInputs() -> Bool {
-    guard args.count == 9, ["regular", "timeout"].contains(args[8]),
+    guard args.count == 9, ["regular", "timeout", "verified", "compared", "denied"].contains(args[8]),
       let seal = Bundle.main.object(forInfoDictionaryKey: "DisposableLessonRoots") as? String
     else { return false }
     let ids = seal.components(separatedBy: ",")

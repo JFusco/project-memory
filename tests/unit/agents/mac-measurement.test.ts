@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { test, type TestContext } from "node:test";
+import { reviewOnMac } from "../../../server/agents/mac-review.ts";
+import { panelChoice } from "../../../server/agents/lesson-panel.ts";
+import { inventoryClaim } from "../../../server/lessons/inbox/provenance.ts";
+import { withRoster } from "../../../server/store/proposal-roster.ts";
+import { storeFile } from "../../../server/store/file.ts";
+import { enrollment } from "../projects/proposal-fixture.ts";
+
+const card = {
+  operation: "test",
+  symptom: "incomplete-result",
+  problem: "The count missed files in nested folders.",
+  fix: "Include all subfolders in the file search.",
+  check: "Compared the selected files to the tracked list.",
+};
+const save = { action: "save", ...card, claim: inventoryClaim };
+const yes = () => true;
+
+async function pending(t: TestContext, changed = true) {
+  const f = enrollment(t);
+  const {
+    directory,
+    repo: { root },
+    home,
+    git,
+    connect,
+    change,
+  } = f;
+  mkdirSync(join(root, "tests/unit/sub"), { recursive: true });
+  for (const name of ["one", "sub/two"])
+    writeFileSync(
+      join(root, "tests/unit", name + ".test.ts"),
+      "throw Error('do not run');",
+    );
+  const commit = (deep: boolean) => {
+    const pattern = "tests/unit/" + (deep ? "**/" : "") + "*.test.ts";
+    writeFileSync(
+      join(root, "package.json"),
+      JSON.stringify({ scripts: { test: "node --test '" + pattern + "'" } }),
+    );
+    git("-C", root, "add", "tests", "package.json");
+    git("-C", root, "commit", "--allow-empty", "-qm", "inventory");
+  };
+  commit(!changed);
+  commit(true);
+  change("apply", ["claude", "grok"]);
+  for (const writer of ["claude", "grok"])
+    connect(writer)({ version: 1, ...card }, yes, yes);
+  const open = async (kind = "saved", source = home) => {
+    const list = { action: "list", kind, checkout: root, source, page: 0 };
+    const { data } = await reviewOnMac(list);
+    assert.ok(data);
+    const { binding, checkoutId, revisionId, value } = data;
+    assert.equal(value.items.length, 1);
+    assert.ok(!("measurement" in value.items[0]));
+    assert.doesNotMatch(
+      JSON.stringify(value),
+      /"(provider|stamp|contributors|token)":/,
+    );
+    assert.ok(!JSON.stringify(data).includes(inventoryClaim));
+    return {
+      ...list,
+      action: "open",
+      ref: value.items[0].ref,
+      binding,
+      checkoutId,
+      revisionId,
+    };
+  };
+  const request = await open("pending");
+  async function read(
+    installation = () => directory,
+    input?: Awaited<ReturnType<typeof open>>,
+  ) {
+    let status;
+    const result = await reviewOnMac(
+      input ?? (await open()),
+      (item) => {
+        assert.equal(item.kind, "saved");
+        assert.ok(!("claim" in item));
+        assert.ok(!("contributors" in item));
+        status = item.measurement;
+        return { action: "cancel" };
+      },
+      Date.now,
+      yes,
+      yes,
+      installation,
+    );
+    assert.deepEqual(result, { state: "cancelled" });
+    return status;
+  }
+  return { ...f, request, open, read, commit };
+}
+
+test("a private opt-in checks a historical change only on open and never writes a result", async (t) => {
+  const { request, open, read, directory, home, repo, commit } =
+    await pending(t);
+  assert.deepEqual(await reviewOnMac(request, () => save), { state: "saved" });
+  const file = storeFile(home, repo.project, false).file;
+  const roster = join(directory, readdirSync(directory)[0]);
+  const snapshot = () => [readFileSync(file), readFileSync(roster)];
+  const before = snapshot(),
+    offered = await open();
+  assert.equal(await read(), "verified");
+  assert.deepEqual(snapshot(), before);
+  assert.equal(await read(() => join(directory, "missing")), "unavailable");
+  assert.equal(
+    await read(() => {
+      throw Error("Installation unavailable");
+    }),
+    "unavailable",
+  );
+  assert.deepEqual(await reviewOnMac({ ...offered, ref: "0".repeat(64) }), {
+    state: "stale",
+  });
+  const duplicate = join(home, "..", "other");
+  mkdirSync(duplicate, { mode: 0o700 });
+  copyFileSync(file, join(duplicate, repo.project + ".sqlite"));
+  assert.equal(
+    await read(() => directory, await open("saved", duplicate)),
+    "unavailable",
+  );
+  commit(true);
+  assert.deepEqual(await reviewOnMac(offered, () => save), {
+    state: "checkout-changed",
+  });
+  assert.equal(await read(), "unavailable");
+});
+
+test("two searches on one commit do not verify a historical repair or unlinked prose", async (t) => {
+  const { request, read } = await pending(t, false);
+  assert.deepEqual(await reviewOnMac(request, () => save), { state: "saved" });
+  assert.equal(await read(), "compared");
+  const second = await pending(t);
+  assert.deepEqual(
+    await reviewOnMac(second.request, () => ({ action: "save", ...card })),
+    { state: "saved" },
+  );
+  assert.equal(await second.read(), "unassociated");
+});
+
+test("a late authorization recheck cannot endorse the result", async (t) => {
+  const { request, read, directory } = await pending(t);
+  assert.deepEqual(await reviewOnMac(request, () => save), { state: "saved" });
+  let reads = 0;
+  t.mock.method(performance, "now", () => (reads < 2 ? 0 : 2000));
+  assert.equal(
+    await read(() => {
+      reads++;
+      return directory;
+    }),
+    "unavailable",
+  );
+  assert.equal(reads, 2);
+});
+
+test("durable denial between measurement and display wins even with both grant rows intact", async (t) => {
+  const { request, open, read, directory, stored } = await pending(t);
+  assert.deepEqual(await reviewOnMac(request, () => save), { state: "saved" });
+  let reads = 0;
+  const outcome = await read(() => {
+    if (++reads === 2)
+      withRoster(directory, true, (lock) => lock.publish("[]"));
+    return directory;
+  });
+  assert.equal(reads, 2);
+  assert.equal(stored().writers.length, 2);
+  assert.equal(outcome, "unavailable");
+  assert.equal(await read(), "unavailable");
+  assert.deepEqual(
+    await reviewOnMac(await open(), () => ({ action: "forget" })),
+    { state: "forgotten" },
+  );
+});
+
+test("a changed contributor cannot reinstate old evidence and selection never accepts a proof", async (t) => {
+  const { request, read, change } = await pending(t);
+  for (const bad of [
+    { ...save, measurement: "verified" },
+    { ...save, operation: "import" },
+    { ...save, claim: inventoryClaim + "2" },
+    { action: "dismiss", claim: inventoryClaim },
+  ])
+    assert.throws(() => panelChoice(bad, "pending"), /Invalid/);
+  assert.deepEqual(
+    await reviewOnMac({ ...request, claim: inventoryClaim }, () => save),
+    { state: "unavailable" },
+  );
+  assert.deepEqual(await reviewOnMac(request, () => save), { state: "saved" });
+  assert.equal(await read(), "verified");
+  change("revoke", ["grok"]);
+  assert.equal(await read(), "unavailable");
+  change("apply", ["grok"]);
+  assert.equal(await read(), "unavailable");
+});

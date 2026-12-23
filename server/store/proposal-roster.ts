@@ -93,18 +93,7 @@ export function withRoster<T>(
       verify();
       checkDurability();
     }
-    const layout = db.prepare("SELECT sql FROM sqlite_schema LIMIT 2").all();
-    if (layout.length !== 1 || layout[0].sql !== schema)
-      throw Error("Roster unavailable");
-    const rows = db.prepare("SELECT * FROM roster LIMIT 2").all();
-    const body = rows[0]?.body;
-    if (
-      rows.length !== 1 ||
-      rows[0].id !== 1 ||
-      typeof body !== "string" ||
-      rows[0].checksum !== checksum(body)
-    )
-      throw Error("Roster unavailable");
+    const body = rosterBody(db, checksum);
     const result = run({
       body,
       verify,
@@ -120,6 +109,57 @@ export function withRoster<T>(
       },
     });
     verify();
+    return result;
+  } finally {
+    db.close();
+  }
+}
+
+function rosterBody(db: DatabaseSync, checksum: (text: string) => string) {
+  const layout = db.prepare("SELECT sql FROM sqlite_schema LIMIT 2").all();
+  if (layout.length !== 1 || layout[0].sql !== schema)
+    throw Error("Roster unavailable");
+  const rows = db.prepare("SELECT * FROM roster LIMIT 2").all();
+  const body = rows[0]?.body;
+  if (
+    rows.length !== 1 ||
+    rows[0].id !== 1 ||
+    typeof body !== "string" ||
+    rows[0].checksum !== checksum(body)
+  )
+    throw Error("Roster unavailable");
+
+  return body;
+}
+
+// A saved lesson is still readable if the installation is missing or busy.
+// Do not create a roster or acquire a write reservation for this snapshot.
+export function readRoster<T>(directory: string, run: (body: string) => T) {
+  const target = storeFile(directory, name, false);
+  const path = target.file;
+  const identity = physicalFiles(directory, path);
+  function verify() {
+    target.verify();
+    if (
+      storage(directory) !== directory ||
+      physicalFiles(directory, path) !== identity
+    )
+      throw Error("Roster changed");
+  }
+  const db = new DatabaseSync(path, { readOnly: true, timeout: 0 });
+  try {
+    db.exec(
+      "PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; PRAGMA temp_store=MEMORY; BEGIN",
+    );
+    if (db.prepare("PRAGMA journal_mode").get()?.journal_mode !== "delete")
+      throw Error("Roster unavailable");
+    const body = rosterBody(db, (text) =>
+      digest(JSON.stringify([identity, text])),
+    );
+    verify();
+    const result = run(body);
+    verify();
+    db.exec("COMMIT");
     return result;
   } finally {
     db.close();

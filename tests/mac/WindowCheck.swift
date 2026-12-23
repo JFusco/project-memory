@@ -38,6 +38,7 @@ import WebKit
     Task {
       do {
         if args[8] == "timeout" { try await deadlineCheck() }
+        else if args[8] != "regular" { try await measurementCheck() }
         else { try await check() }
         print("PASS Mac checks")
         exit(0)

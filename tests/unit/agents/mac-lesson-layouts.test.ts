@@ -9,17 +9,19 @@ import { initializeSelection } from "../../../server/store/schema.ts";
 import { initializeProofs } from "../../../server/store/proof.ts";
 import { initializeShares } from "../../../server/store/sharing.ts";
 import { initializeInbox } from "../../../server/store/inbox.ts";
+import { initializeProvenance } from "../../../server/store/provenance.ts";
 import { setLearning } from "../../../server/projects/learning.ts";
 import { reviewOnMac } from "../../../server/agents/mac-review.ts";
 
-for (const version of [1, 3, 4, 5, 6, 7, 8, 9, 10]) {
+for (const version of [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
   test(
     "Mac collections read without upgrading or writing layout " + version,
     async (t) => {
       const { home, repo } = fixture(t, false);
       const { project } = repo;
       const { file } = storeFile(home, project, false);
-      const base = version >= 8 ? version - 3 : version;
+      const base =
+        version >= 11 ? version - 6 : version >= 8 ? version - 3 : version;
       access(home, project, (s) => {
         if (base === 3) initializeSelection(s.db);
         if (base === 4) initializeDiscovery(s.db);
@@ -27,6 +29,7 @@ for (const version of [1, 3, 4, 5, 6, 7, 8, 9, 10]) {
         if (base >= 6) initializeProofs(s.db);
         if (base === 7) initializeShares(s.db);
         if (version >= 8) initializeInbox(s.db);
+        if (version >= 11) initializeProvenance(s.db);
         assert.equal(
           s.db.prepare("PRAGMA user_version").get()?.user_version,
           version,

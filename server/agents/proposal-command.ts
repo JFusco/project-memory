@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { readSync, realpathSync, writeSync } from "node:fs";
+import { readSync, writeSync } from "node:fs";
 import { Worker } from "node:worker_threads";
-import { userInfo } from "node:os";
-import { join } from "node:path";
+import { approvalDirectory } from "./approval-directory.ts";
 import { connectWriter } from "../lessons/inbox/delivery.ts";
 import {
   manageWriters,
@@ -36,14 +35,7 @@ function exchange(message: object, limit: number) {
 export async function proposalCommand(
   action: "lesson-proposals" | "lesson-enrollment",
 ) {
-  const installed = "/Applications/Project Memory.app/Contents";
-  if (realpathSync.native(process.execPath) !== installed + "/Helpers/node")
-    throw Error("Installation unavailable");
-  const directory = join(
-    userInfo().homedir,
-    "Library/Application Support/local.projectmemory.dashboard",
-  );
-  return proposalExchange(action, directory);
+  return proposalExchange(action, approvalDirectory());
 }
 
 // The production entry point supplies the fixed installation directory.

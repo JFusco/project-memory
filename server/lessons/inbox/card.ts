@@ -26,8 +26,8 @@ export function inboxCard(
   return { card, key };
 }
 
-// Suppress only the submitted original, even after edits. No original prose,
-// writer identity, task or revision needs to survive acceptance.
+// Suppress only the submitted original, even after edits. The suppression key
+// stays independent of any check associated with the final card.
 export function savedId(
   { epoch, project, tree, root }: InboxScope,
   key: string,
@@ -88,5 +88,5 @@ export function storedCard(
     return;
   const result = canonicalCard({ ...scope, revision }, row);
   if (result && result.key === row.duplicate_key)
-    return { ...result, token, agent, revision };
+    return { ...result, token, agent, provider, stamp, revision };
 }

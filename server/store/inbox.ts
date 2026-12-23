@@ -2,7 +2,14 @@ import type { DatabaseSync } from "node:sqlite";
 
 export function hasInbox(db: DatabaseSync) {
   const version = db.prepare("PRAGMA user_version").get()?.user_version;
-  return version === 8 || version === 9 || version === 10;
+  return (
+    version === 8 ||
+    version === 9 ||
+    version === 10 ||
+    version === 11 ||
+    version === 12 ||
+    version === 13
+  );
 }
 
 // Install only as part of the first accepted proposal. Preserve the

@@ -4,6 +4,11 @@ import type { Store } from "../../store/access.ts";
 import type { LessonDraft } from "../draft.ts";
 import { savedId } from "./card.ts";
 import { completeGroup, consumeCopies, type Membership } from "./pending.ts";
+import {
+  inventoryClaim,
+  recordProvenance,
+  type InventoryClaim,
+} from "./provenance.ts";
 import type { InboxScope } from "./scope.ts";
 
 export function alreadySaved({ db }: Store, scope: InboxScope, key: string) {
@@ -49,7 +54,16 @@ export function saveReviewed(
   scope: InboxScope,
   group: Membership,
   card: LessonDraft["card"],
+  claim?: InventoryClaim,
 ) {
+  if (!s.db.isTransaction) throw Error("Save unavailable");
+  if (
+    claim !== undefined &&
+    (claim !== inventoryClaim ||
+      card.operation !== "test" ||
+      card.symptom !== "incomplete-result")
+  )
+    return false;
   if (!completeGroup(s, scope, group)) return false;
   const { epoch, tree, root } = scope;
   const id = savedId(scope, group.key);
@@ -75,6 +89,7 @@ export function saveReviewed(
       card.check,
     );
   if (saved.changes !== 1) throw Error("Save unavailable");
+  if (claim) recordProvenance(s, scope, token, group.members);
   consumeCopies(s, scope, group);
   return true;
 }
