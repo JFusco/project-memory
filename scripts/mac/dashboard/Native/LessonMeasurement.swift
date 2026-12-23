@@ -3,6 +3,7 @@ enum LessonMeasurement: String, Decodable {
   case verified, compared, contradicted, unsupported, unavailable, unassociated
 
   static let claim = "node-test-inventory/v1"
+  static let hintClaim = "node-test-inventory-hint/v1"
   static func applies(_ operation: String?, _ symptom: String?) -> Bool {
     operation == "test" && symptom == "incomplete-result"
   }
@@ -50,5 +51,24 @@ enum LessonMeasurement: String, Decodable {
     case .unassociated:
       return "The text below is a report. No tests ran when you opened this lesson."
     }
+  }
+}
+
+// A control's displayed state cannot create consent. Keep the exact text
+// from the link action and require a separate hint action for that link.
+struct LessonMeasurementChoice {
+  private let text: [String]?
+  var sendHint = false
+  init(_ text: [String]? = nil) { self.text = text }
+
+  var linked: Bool { text != nil }
+  var claim: String? {
+    guard linked else { return nil }
+    return sendHint ? LessonMeasurement.hintClaim : LessonMeasurement.claim
+  }
+
+  func matches(_ values: [String]) -> Bool {
+    guard let text, values.count == text.count else { return false }
+    return zip(values, text).allSatisfy { $0.utf8.elementsEqual($1.utf8) }
   }
 }

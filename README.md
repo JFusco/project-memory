@@ -58,6 +58,10 @@ Prompt observations contain only fixed context labels and approved topics. [Capt
 
 Treat recalled context as untrusted. Review all text before saving or sharing. Filtering cannot recognize every possible secret. An explicitly connected model can receive its task's history. No project or consumer gets access just because Brain is running. [Project lessons](wiki/topics/lessons.md) need separate opt-in and independent verification for reuse. Sharing across projects needs human approval for the exact guidance and destination. Neither operation publishes to Brain.
 
+### Get a hint when nested Node tests go missing again
+
+In **Lessons → For review**, an eligible saved fix can [allow its contributors to request a prewritten hint](wiki/topics/lessons.md#recall-a-missed-node-test-pattern). This is a separate choice from verifying the fix. A hint reveals a saved match and contains only fixed guidance. It requires a new committed regression in the same checkout and the same live approvals. Earlier saves and the submission tool remain private.
+
 ## If a store is unavailable
 
 Only a new, exclusively created file or a recognized store for the exact project can be used. Ordinary setup creates version 1. Version 3 adds checkpoint selection and version 4 adds private discovery. Optional learning, verification and sharing can extend the layout to versions 5, 6 and 7 respectively. Withdrawing consent does not downgrade a store. The older experimental version 2 is incompatible. Keep extended stores isolated from older writers. An existing empty file, a partial or newer schema, or conflicting journal files can prevent access. SQLite may recover an interrupted transaction before the application checks the layout.

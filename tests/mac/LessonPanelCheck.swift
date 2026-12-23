@@ -27,6 +27,9 @@ enum LessonPanelCheck {
       try parse("operation", "other") == nil, try parse("symptom", "other") == nil,
       try parse("folder", "/Projects/👩‍💻/🗂️") != nil, try parse("checkout", "/A\u{200D}B") == nil,
       try parse("check", "Hidden\u{200B}separator") == nil, try parse("fix", "Text 👩‍💻") == nil,
+      try parse("claim", "node-test-inventory-hint/v1") == nil, try parse("recall", true) == nil,
+      try parse("hintOptIn", true) == nil,
+      try parse("agents", ["claude", "claude"]) == nil, try parse("agents", ["Codex CLI"]) == nil,
       try parse("correction", NSNull()) == nil,
       try parse("correction", saved ? "fix" : "bad") == nil
     else { throw Failure.input }
@@ -42,6 +45,37 @@ enum LessonPanelCheck {
     try process.run()
     process.waitUntilExit()
     if process.terminationStatus != 0 { throw Failure.capture }
+  }
+
+  static func savedHintFrames() throws -> [LessonPanelInput] {
+    let frame: [String: Any] = [
+      "kind": "saved", "project": "demo", "checkout": "/Projects/demo", "folder": "/Saved",
+      "agents": [String](), "sameRevision": NSNull(), "operation": "test", "symptom": "incomplete-result",
+      "problem": "The file count missed tests in subfolders.", "fix": "Check every folder depth.",
+      "check": "Compared the selected files with all matching files.", "hintOptIn": true,
+    ]
+    func parse(_ fields: [String: Any], listing: Bool = false) throws -> LessonPanelInput? {
+      let data = try JSONSerialization.data(withJSONObject: frame.merging(fields) { _, new in new })
+      return LessonPanelInput.parse(data, listing: listing)
+    }
+    let pending: [String: Any] = ["kind": "pending", "agents": ["codex"], "sameRevision": true]
+    guard try parse([:]) == nil, try parse([:], listing: true) == nil,
+      try parse(pending) == nil, try parse(pending, listing: true) == nil,
+      try parse(["measurement": "verified"], listing: true) == nil,
+      try parse(["measurement": "unassociated"]) == nil,
+      try parse(["measurement": "unavailable", "operation": "import"]) == nil,
+      try parse(["measurement": "unavailable", "symptom": "timeout"]) == nil,
+      try parse(["measurement": "verified", "agents": ["codex"]]) == nil,
+      try parse(["measurement": "verified", "grant": "forbidden"]) == nil
+    else { throw Failure.input }
+    for value: Any in [false, NSNull(), 1, "true", [true]] as [Any] {
+      guard try parse(["measurement": "verified", "hintOptIn": value]) == nil else { throw Failure.input }
+    }
+    return try ["verified", "compared", "contradicted", "unsupported", "unavailable"].map { state in
+      guard let input = try parse(["measurement": state]), input.hintOptIn == true,
+        input.measurement?.rawValue == state else { throw Failure.input }
+      return input
+    }
   }
 
   private static func verifyShortcuts(_ window: NSWindow, _ view: LessonPanelLayout) throws {
@@ -105,7 +139,8 @@ enum LessonPanelCheck {
       let input = try card()
       let long = LessonPanelInput(kind: input.kind, project: "example-with-a-long-name", checkout: path, folder: input.folder,
         operation: input.operation, symptom: input.symptom, problem: input.problem, fix: input.fix,
-        check: input.check, agents: input.agents, sameRevision: input.sameRevision, correction: nil, measurement: nil)
+        check: input.check, agents: input.agents, sameRevision: input.sameRevision, correction: nil,
+        measurement: nil, hintOptIn: nil)
       let panel = open(long, dark: true)
       defer { panel.detach() }
       let view = panel.view

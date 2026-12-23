@@ -12,7 +12,7 @@ import {
 import { join } from "node:path";
 import { read } from "../../server/store/read.ts";
 import { hasInbox } from "../../server/store/inbox.ts";
-import { call, draft, wire } from "../unit/mcp/proposal-pipe.ts";
+import { call, draft, meta, request, wire } from "../unit/mcp/proposal-pipe.ts";
 
 // The driver replaces client evidence and the registry location only in a
 // newly signed disposable copy. No test mode or fake identity ships.
@@ -24,13 +24,15 @@ export async function proposalDriver(bundle, temp, { home, repo }) {
   const cwd = repo.root;
   const options = { timeout: 60000, stdio: "pipe" };
   const release = realpathSync.native(bundle);
-  const refusal = spawnSync(
-    join(release, "Contents/MacOS/ProjectMemory"),
-    ["--lesson-proposals"],
-    { ...options, cwd, input: "" },
-  );
-  if (refusal.status !== 1 || refusal.stdout.length)
-    throw Error("A direct caller was not refused");
+  for (const mode of ["--lesson-proposals", "--lesson-recall"]) {
+    const refusal = spawnSync(
+      join(release, "Contents/MacOS/ProjectMemory"),
+      [mode],
+      { ...options, cwd, input: "" },
+    );
+    if (refusal.status !== 1 || refusal.stdout.length)
+      throw Error("A direct caller was not refused");
+  }
   mkdirSync(directory, { mode: 0o700 });
   cpSync(release, app, {
     recursive: true,
@@ -38,15 +40,17 @@ export async function proposalDriver(bundle, temp, { home, repo }) {
     errorOnExist: true,
     force: false,
   });
-  const cli = join(contents, "Resources/engine/server/cli.ts");
+  // Exercise the packaged CLI in both modes. Change only the private roster
+  // locator and synthetic client identity before signing the driver copy.
+  const locator = join(
+    contents,
+    "Resources/engine/server/agents/approval-directory.ts",
+  );
   unlinkSync(command);
-  unlinkSync(cli);
+  unlinkSync(locator);
   writeFileSync(
-    cli,
-    'import { proposalExchange } from "./agents/proposal-command.ts";\n' +
-      "process.umask(0o077); await proposalExchange(process.argv[2], " +
-      JSON.stringify(directory) +
-      ");\n",
+    locator,
+    "export const approvalDirectory=()=>" + JSON.stringify(directory) + ";\n",
     { flag: "wx" },
   );
   execFileSync(
@@ -92,7 +96,7 @@ export async function proposalDriver(bundle, temp, { home, repo }) {
   const sources = ["codex", "claude"];
   execFileSync(command, ["enroll"], { ...options, cwd });
 
-  async function submit(source, fields) {
+  async function submit(source, fields, recall = false) {
     const child = spawn(command, [source], {
       ...options,
       cwd,
@@ -110,7 +114,14 @@ export async function proposalDriver(bundle, temp, { home, repo }) {
       response += chunk;
       if (response.includes("\n")) child.stdin.end();
     });
-    child.stdin.write(wire(call(1, fields)));
+    const message = recall
+      ? request(1, "tools/call", {
+          name: "check_nested_node_tests",
+          arguments: {},
+          _meta: meta,
+        })
+      : call(1, fields);
+    child.stdin.write(wire(message));
     const [status] = await exit;
     if (
       status !== 0 ||
@@ -129,9 +140,14 @@ export async function proposalDriver(bundle, temp, { home, repo }) {
     read(home, repo.project, (s) => hasInbox(s.db))
   )
     throw Error("Synthetic refusal revealed a private outcome");
-  return async (index, { version, ...fields }) => {
+  async function suggest(index, { version, ...fields }) {
     if (version !== 1) throw Error("Unknown fixture");
     if ((await submit(sources[index], fields)) !== denied)
       throw Error("Synthetic submission returned a different receipt");
-  };
+  }
+  async function recall(index) {
+    const reply = await submit("recall-" + sources[index], undefined, true);
+    return JSON.parse(reply).result.content[0].text;
+  }
+  return { submit: suggest, recall };
 }

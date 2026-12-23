@@ -1,5 +1,10 @@
 import { checkoutIdentity } from "../../projects/checkout.ts";
 import { digest } from "../../projects/identity.ts";
+import type { Registration } from "../../projects/proposal-registry.ts";
+import {
+  localProvider,
+  supportedSender,
+} from "../../projects/proposal-routes.ts";
 import { writerSerial } from "../../projects/proposal-writers.ts";
 import type { Store } from "../../store/access.ts";
 import { hasProvenance, initializeProvenance } from "../../store/provenance.ts";
@@ -7,7 +12,11 @@ import type { Membership } from "./pending.ts";
 import type { InboxScope } from "./scope.ts";
 
 export const inventoryClaim = "node-test-inventory/v1";
-export type InventoryClaim = typeof inventoryClaim;
+export const inventoryHintClaim = "node-test-inventory-hint/v1";
+export type InventoryClaim = typeof inventoryClaim | typeof inventoryHintClaim;
+export function isInventoryClaim(value: unknown): value is InventoryClaim {
+  return value === inventoryClaim || value === inventoryHintClaim;
+}
 type Contributor = Omit<Membership["members"][number], "token">;
 
 // A group contains at most 200 copies. Each permitted tuple is under 256
@@ -26,6 +35,7 @@ function checksum(
   { project, tree, root, epoch }: InboxScope,
   token: string,
   checkoutId: string,
+  claim: InventoryClaim,
   encoded: string,
 ) {
   return digest(
@@ -37,7 +47,7 @@ function checksum(
       tree,
       root,
       checkoutId,
-      inventoryClaim,
+      claim,
       encoded,
     ]),
   );
@@ -87,31 +97,52 @@ export function savedProvenance(s: Store, scope: InboxScope, token: string) {
       CASE WHEN octet_length(checksum)=64 THEN checksum END AS checksum,
       CASE WHEN octet_length(contributors)<=? AND instr(contributors,char(0))=0
         THEN contributors END AS encoded,
-      claim=? AND epoch=? AND tree=? AND root=? AND operation='test'
+      CASE WHEN octet_length(claim)<=64 AND instr(claim,char(0))=0 THEN claim END AS claim,
+      epoch=? AND tree=? AND root=? AND operation='test'
         AND symptom='incomplete-result' AS eligible
     FROM lesson_provenance LEFT JOIN lesson_saved USING(token)
     WHERE token=?`,
     )
-    .get(maxBytes, inventoryClaim, epoch, tree, root, token);
+    .get(maxBytes, epoch, tree, root, token);
   if (!row) return;
-  const { checkoutId, encoded } = row;
+  const { checkoutId, encoded, claim } = row;
   if (
     row.eligible !== 1 ||
+    !isInventoryClaim(claim) ||
     typeof checkoutId !== "string" ||
     !/^[a-f0-9]{64}$/.test(checkoutId) ||
     typeof encoded !== "string" ||
-    row.checksum !== checksum(scope, token, checkoutId, encoded)
+    row.checksum !== checksum(scope, token, checkoutId, claim, encoded)
   )
     return null;
   const contributors = decode(s, scope, encoded);
   if (!contributors) return null;
-  return { claim: inventoryClaim, checkoutId, contributors } as const;
+  return { claim, checkoutId, contributors } as const;
+}
+
+// Database grants alone do not survive a published installation denial.
+export function currentContributors(
+  entry: Registration,
+  proof: NonNullable<ReturnType<typeof savedProvenance>>,
+) {
+  return (
+    proof.checkoutId === entry.checkoutId &&
+    proof.contributors.every(
+      (source) =>
+        supportedSender(source.agent) &&
+        source.provider === localProvider(source.agent) &&
+        entry.writers.some(
+          (w) => w.route === source.agent && w.stamp === source.stamp,
+        ),
+    )
+  );
 }
 
 export function recordProvenance(
   s: Store,
   scope: InboxScope,
   token: string,
+  claim: InventoryClaim,
   contributors: readonly Contributor[],
 ) {
   const { repo, checkoutId } = checkoutIdentity(scope.root);
@@ -132,9 +163,9 @@ export function recordProvenance(
     .run(
       token,
       checkoutId,
-      inventoryClaim,
+      claim,
       encoded,
-      checksum(scope, token, checkoutId, encoded),
+      checksum(scope, token, checkoutId, claim, encoded),
     );
   if (!savedProvenance(s, scope, token)) throw Error("Save unavailable");
 }

@@ -83,7 +83,8 @@ extension Smoke {
   static func decisionChecks() async throws {
     // Only an explicit affirmative response in the native confirmation forgets a save.
     let saved = try await openDraft()
-    guard !saved.view.fields[0].text.isEditable, host.window.firstResponder === saved.view.cancel
+    guard !saved.view.fields[0].text.isEditable, host.window.firstResponder === saved.view.cancel,
+      saved.view.savedHints.superview == nil, saved.view.stopHints.superview == nil
     else { throw Refusal.invalid }
     try await capture("in-app-saved-dark")
     saved.view.primary.performClick(nil)
@@ -136,6 +137,7 @@ extension Smoke {
       try await press("lesson-saved")
       let reader = try await openDraft()
       guard reader.view.badge.stringValue == "Unavailable",
+        reader.view.savedHints.superview == nil, reader.view.stopHints.superview == nil,
         reader.view.fields[0].text.string.contains("manual count")
       else { throw Refusal.invalid }
       try await capture("reader-denied")
@@ -156,14 +158,25 @@ extension Smoke {
     let problem = panel.view.fields[0].text.string
     panel.view.claim.performClick(nil)
     guard panel.view.claim.state == .on else { throw Refusal.invalid }
+    guard !panel.view.recall.isHidden, panel.view.recall.isEnabled,
+      panel.view.recall.state == .off else { throw Refusal.invalid }
+    if verified {
+      panel.view.recall.performClick(nil)
+      guard panel.view.recall.state == .on else { throw Refusal.invalid }
+    }
     try await capture("linked-" + args[8])
     panel.view.primary.performClick(nil)
     try await outcome("Lesson saved privately")
     try await press("lesson-saved")
     try await verify("!JSON.stringify(snapshot).includes('node-test-inventory') && !document.body.innerText.includes('Search compared') && !document.body.innerText.includes('Fix verified')")
+    try await verify("!JSON.stringify(snapshot).includes('hintOptIn') && !document.body.innerText.includes('automatic hints')")
     let reader = try await openDraft()
     let expected = verified ? "Fix verified" : "Search compared"
     guard reader.view.fields[0].text.string == problem,
+      (reader.view.savedHints.superview === reader.view) == verified,
+      (reader.view.stopHints.superview === reader.view) == verified,
+      reader.view.savedHints.stringValue.contains("opted in to automatic hints") == verified,
+      reader.view.stopHints.stringValue.contains("Revoke access") == verified,
       reader.view.badge.stringValue == expected, reader.view.detail.stringValue.contains("No tests ran")
     else {
       print("Signed reader failed to reproduce", expected, reader.view.badge.stringValue)

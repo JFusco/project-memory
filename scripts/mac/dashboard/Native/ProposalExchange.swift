@@ -4,7 +4,8 @@ import Foundation
 // The app never parses an MCP request, supplies lesson text or accepts
 // enrollment actions here. Bind each reservation to a fresh challenge.
 enum ProposalExchange {
-  static func serve(_ channel: FileHandle, client: ProposalClient, checkout: Folder) -> Bool {
+  static func serve(_ channel: FileHandle, client: ProposalClient, checkout: Folder,
+    recall: Bool) -> Bool {
     var joined = false
     var retired = false
     var ticket: String?
@@ -30,6 +31,8 @@ enum ProposalExchange {
           joined = true
           reply["agent"] = client.agent
           reply["build"] = client.build
+          // Only the authenticated private socket selects the protocol.
+          if recall { reply["mode"] = "recall" }
         } else {
           guard joined else { return false }
           if value["phase"] == "reserve" {

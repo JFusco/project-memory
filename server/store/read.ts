@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { reservationTimeout } from "../projects/reservation-timeout.ts";
 import { policy, type Store } from "./access.ts";
 import { checkCompatibility } from "./compatibility.ts";
 import { storeFile } from "./file.ts";
@@ -23,9 +24,13 @@ export function read<T>(
   project: string,
   projectView: (s: Snapshot) => T,
   now = Date.now(),
+  deadline?: number,
 ) {
   const { file, verify } = storeFile(home, project, false);
-  const db = new DatabaseSync(file, { readOnly: true, timeout: 3000 });
+  const db = new DatabaseSync(file, {
+    readOnly: true,
+    timeout: reservationTimeout(deadline),
+  });
   try {
     db.exec("PRAGMA temp_store=MEMORY; PRAGMA query_only=ON; BEGIN");
     db.prepare("SELECT 1 FROM sqlite_schema LIMIT 1").get();

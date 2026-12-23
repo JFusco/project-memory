@@ -2,9 +2,8 @@ import AppKit
 
 @main @MainActor struct Launch {
   static func main() {
-    if CommandLine.arguments.dropFirst().first == "--lesson-proposals" {
-      guard CommandLine.arguments.count == 2 else { exit(1) }
-      exit(ProposalLaunch.run() ? 0 : 1)
+    if let recall = ProposalLaunch.recallMode(CommandLine.arguments) {
+      exit(ProposalLaunch.run(recall: recall) ? 0 : 1)
     }
     if CommandLine.arguments.dropFirst().first == "--check-lesson-host" {
       guard CommandLine.arguments.count == 2 else { exit(1) }

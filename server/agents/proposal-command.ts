@@ -2,13 +2,11 @@ import { randomUUID } from "node:crypto";
 import { readSync, writeSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 import { approvalDirectory } from "./approval-directory.ts";
-import { connectWriter } from "../lessons/inbox/delivery.ts";
+import { proposalSession } from "./proposal-session.ts";
 import {
   manageWriters,
   type EnrollmentRequest,
 } from "../projects/proposal-enrollment.ts";
-import { automaticRecipient } from "../projects/recipient.ts";
-import { hash } from "../projects/proposal-routes.ts";
 import { authorizedLessonHost } from "./lesson-peer.ts";
 
 // The native parent owns both ends at creation and passes one end to us.
@@ -46,8 +44,9 @@ export async function proposalExchange(
   const host = authorizedLessonHost();
   if (!host) throw Error("Missing host");
   const parent = process.ppid;
-  const current = () => {
-    const live = authorizedLessonHost();
+  const current = (until?: number) => {
+    const live = authorizedLessonHost(until);
+    if (live === null) return null;
     return !!live && live.equals(host);
   };
 
@@ -67,92 +66,23 @@ export async function proposalExchange(
     return;
   }
 
-  const submit = proposalSubmission(directory, process.cwd(), current);
-  const reader = new Worker(new URL("./proposal-stream.ts", import.meta.url));
+  const { recallOnly, execute } = proposalSession(
+    directory,
+    process.cwd(),
+    current,
+    exchange,
+  );
+  const reader = new Worker(new URL("./proposal-stream.ts", import.meta.url), {
+    workerData: recallOnly,
+  });
   await new Promise<void>((resolve, reject) => {
     reader.once("error", reject);
     reader.once("exit", (code) => (code === 0 ? resolve() : reject(Error())));
-    reader.on("message", ({ raw, cancelled }) => {
-      submit(raw, cancelled);
-      reader.postMessage(null);
+    reader.on("message", ({ raw, cancelled, until }) => {
+      const match = execute(raw, cancelled, until);
+      reader.postMessage(
+        recallOnly && match === true && performance.now() < until,
+      );
     });
   });
-}
-
-// Called only after authentication of the native host. Pin once, even if
-// private enrollment is unavailable, and keep serving the fixed protocol.
-export function proposalSubmission(
-  directory: string,
-  checkout: string,
-  current: () => boolean,
-  control: typeof exchange = exchange,
-) {
-  function assertion(phase: string, ticket?: string) {
-    const nonce = randomUUID();
-    const reply = control({ phase, nonce, ticket }, 512);
-    if (reply?.nonce !== nonce || Object.hasOwn(reply, "denied"))
-      throw Error("No client");
-    const count = Object.keys(reply).length;
-    if (phase === "join") {
-      if (count !== 3 || !automaticRecipient(reply.agent) || !hash(reply.build))
-        throw Error("No client");
-    } else if (phase === "begin") {
-      if (
-        count !== 2 ||
-        typeof reply.ticket !== "string" ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-          reply.ticket,
-        )
-      )
-        throw Error("No client");
-    } else if (count !== 1) throw Error("No client");
-    return reply;
-  }
-
-  const { agent, build } = assertion("join");
-  let deliver: ReturnType<typeof connectWriter> | undefined;
-  try {
-    deliver = connectWriter(directory, checkout, agent, build);
-  } catch {
-    // Enrollment failure disables this connection for its entire lifetime.
-  }
-  const parent = process.ppid;
-  let retired = false;
-  return (raw: unknown, cancelled: Int32Array) => {
-    const active = () => !retired && Atomics.load(cancelled, 0) === 0;
-    if (!deliver || !active()) return;
-    try {
-      if (!current()) throw Error();
-      if (!active()) return;
-      const { ticket } = assertion("begin");
-      if (!active()) return;
-      const until = performance.now() + 2500;
-      let consumed = false;
-      const check = (phase: "reserve" | "live") => {
-        if (!active() || process.ppid !== parent || performance.now() >= until)
-          return false;
-        try {
-          assertion(phase, phase === "reserve" ? ticket : undefined);
-          return active() && performance.now() < until;
-        } catch {
-          retired = true;
-          return false;
-        }
-      };
-      deliver(
-        raw,
-        () => check("live"),
-        () => {
-          if (consumed) return false;
-          consumed = true;
-          return check("reserve");
-        },
-        until,
-      );
-    } catch {
-      // A cancellation while waiting for the reservation is local to this
-      // call. Native denials still retire the session inside check().
-      if (Atomics.load(cancelled, 0) === 0) retired = true;
-    }
-  };
 }

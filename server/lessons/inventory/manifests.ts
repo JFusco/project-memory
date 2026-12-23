@@ -1,3 +1,4 @@
+import { uniqueJson } from "../../privacy/json-members.ts";
 import { testDescriptor } from "./descriptor.ts";
 
 export const manifestLimit = 64 * 1024;
@@ -20,7 +21,10 @@ export function manifests(data: Buffer, commits: string[]) {
     const body = decoder.decode(data.subarray(at, at + size));
     at += size + 1;
     try {
-      return { blob: match[1], descriptor: testDescriptor(JSON.parse(body)) };
+      return {
+        blob: match[1],
+        descriptor: testDescriptor(uniqueJson(body, 128)),
+      };
     } catch (error) {
       // A present but malformed parent has no comparable selector. Retain
       // its blob identity for the tree check. A malformed current file fails.

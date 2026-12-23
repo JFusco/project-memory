@@ -4,13 +4,13 @@ import {
   destination,
   registrations,
 } from "../../projects/proposal-registry.ts";
-import {
-  localProvider,
-  supportedSender,
-} from "../../projects/proposal-routes.ts";
 import type { Store } from "../../store/access.ts";
 import { measureInventory } from "../inventory/measure.ts";
-import { inventoryClaim, savedProvenance } from "./provenance.ts";
+import {
+  currentContributors,
+  inventoryHintClaim,
+  savedProvenance,
+} from "./provenance.ts";
 import type { InboxScope } from "./scope.ts";
 
 export type Measurement = "unassociated" | ReturnType<typeof measureInventory>;
@@ -26,48 +26,40 @@ export function measurementBinding(
   revision: string,
   installation?: Installation,
 ) {
+  const unavailable = { binding: null, hintOptIn: false };
   try {
     const proof = savedProvenance(s, scope, token);
     if (proof === undefined) return;
-    if (
-      !proof ||
-      !installation ||
-      proof.claim !== inventoryClaim ||
-      proof.checkoutId !== checkoutId ||
-      !proof.contributors.length
-    )
-      return null;
+    if (!proof || !installation || proof.checkoutId !== checkoutId)
+      return unavailable;
     const { home, project, epoch, tree, root } = scope;
     const { directory, body } = installation;
     const target = destination(directory, home, project);
     const group = registrations(body).filter(
-      (e) => e.home === home && e.project === project,
+      (entry) => entry.home === home && entry.project === project,
     );
-    const entry = group.find((e) => e.root === root);
+    const entry = group.find((entry) => entry.root === root);
     if (
       !entry ||
       entry.epoch !== epoch ||
       entry.tree !== tree ||
       entry.checkoutId !== checkoutId ||
       entry.physical !== target.physical ||
-      membership(s, epoch, group).incomplete
+      membership(s, epoch, group).incomplete ||
+      !currentContributors(entry, proof)
     )
-      return null;
-    for (const source of proof.contributors) {
-      if (
-        source.revision !== revision ||
-        !supportedSender(source.agent) ||
-        source.provider !== localProvider(source.agent) ||
-        !entry.writers.some(
-          (w) => w.route === source.agent && w.stamp === source.stamp,
-        )
-      )
-        return null;
-    }
+      return unavailable;
+    // A copied store can't speak for the approved one. On the original
+    // save, permission and eligibility to measure this commit are distinct.
+    const hintOptIn = proof.claim === inventoryHintClaim;
+    const binding =
+      proof.contributors[0]?.revision === revision
+        ? digest(JSON.stringify([token, proof, entry, revision]))
+        : null;
     target.verify();
-    return digest(JSON.stringify([token, proof, entry, revision]));
+    return { binding, hintOptIn };
   } catch {
-    return null;
+    return unavailable;
   }
 }
 

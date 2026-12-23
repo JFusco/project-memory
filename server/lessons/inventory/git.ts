@@ -11,14 +11,15 @@ export function inventoryGit(
   root: string,
   revision: string,
   active: () => boolean,
+  until?: number,
 ) {
-  const deadline = performance.now() + 2000;
+  const deadline = Math.min(performance.now() + 2000, until ?? Infinity);
   if (!isAbsolute(root) || !objectID.test(revision)) throw Error();
 
   function remaining() {
     if (!active()) throw Error();
     const ms = Math.floor(deadline - performance.now());
-    if (ms <= 0) throw Error();
+    if (!Number.isFinite(ms) || ms <= 0) throw Error();
     return ms;
   }
   function read(maxBuffer: number, args: string[], input?: string) {
@@ -62,32 +63,50 @@ export function inventoryGit(
       read(maxBuffer, args),
     );
   }
-  function checkHead() {
+  function checkHead(subject = revision) {
+    if (!objectID.test(subject) || subject.length !== revision.length)
+      throw Error();
     // ^@ expands the pinned commit's parents, including zero for a root.
     const row = text(
       8192,
       "rev-parse",
       "--show-toplevel",
       "--is-shallow-repository",
-      revision + "^@",
+      subject + "^{commit}",
+      subject + "^@",
       "HEAD^{commit}",
     );
-    const [top, shallow, ...parents] = row.split("\n");
+    const [top, shallow, commit, ...parents] = row.split("\n");
     if (
       top !== root ||
       shallow !== "false" ||
+      commit !== subject ||
       parents.pop() !== "" ||
       parents.pop() !== revision ||
       parents.some(
         (p) =>
-          p.length !== revision.length || !objectID.test(p) || p === revision,
+          p.length !== revision.length || !objectID.test(p) || p === subject,
       )
     )
       throw Error();
     if (parents.length === 1) return parents[0];
   }
-  function packages(parent?: string) {
-    const commits = parent ? [revision, parent] : [revision];
+  function comparison(fixed?: string) {
+    if (fixed === revision) throw Error();
+    const id = fixed ?? revision;
+    const parent = checkHead(id);
+    if (fixed !== undefined) {
+      if (!parent) throw Error();
+      read(8192, ["merge-base", "--is-ancestor", fixed, revision]);
+    }
+    const [after, before, latest] = packages(parent, id);
+    return { id, parent, after, before, latest };
+  }
+  function packages(parent?: string, id = revision) {
+    // Keep the compared commit and its sole parent in their original
+    // slots. Only the parent may have an unparseable package.
+    const commits = parent ? [id, parent] : [id];
+    if (id !== revision) commits.push(revision);
     const data = read(
       commits.length * (manifestLimit + 128),
       ["cat-file", "--batch"],
@@ -126,7 +145,7 @@ export function inventoryGit(
     }
     if (paths.get("package.json") !== pkg?.blob) throw Error();
     paths.delete("package.json");
-    return paths.keys();
+    return paths;
   }
-  return { checkHead, packages, paths };
+  return { checkHead, packages, paths, comparison };
 }

@@ -21,7 +21,7 @@ If a result is unknown, refresh both collections before making another decision.
 When a **Test · Incomplete result** suggestion describes missed test files and every contributor submitted it at the current commit, you can link a Node file selection check before choosing **Save privately**. Editing the suggestion clears the choice. Leave it unchecked for an unrelated issue, even if the category matches. Open the lesson in **Saved** to see a fresh result.
 
 - **Search compared** means a top-level search missed tracked files that a recursive search found on one commit. This can explain a bad count even when the project's test command already worked.
-- **Fix verified** means the test pattern in the sole parent commit missed files and the changed pattern selected every matching file in the same inventory. Only that change in file selection is verified.
+- **Fix verified** means the test pattern in the sole parent commit missed files and the changed pattern selected every matching file. The matching test paths and contents must be identical in those two commits. Only that change in file selection is verified.
 - **Contradicted** means the completed comparison disagreed with the expected selection. **Unsupported** means the project uses a different setup. **Unavailable** means the check could not establish a result. **No check linked** includes earlier saves.
 
 The [check](../../server/lessons/inventory/measure.ts) reads committed files. It never runs project commands or test cases. The text remains a report. The result refers to the saved commit at the time you opened it. Reopen to check again. Missing approvals, incomplete history and a new checkout revision cannot prove a fix. You can still read or forget the lesson after a writer loses permission.
@@ -29,6 +29,18 @@ The [check](../../server/lessons/inventory/measure.ts) reads committed files. It
 Supported commands in the root package manifest use a single quoted pattern such as `node --test 'tests/unit/**/*.test.ts'`. The root can be `test` or `tests`, optionally followed by `unit`. The selector can be shallow or recursive with one of the extensions `ts`, `js`, `mjs` or `cjs`. See the [exact grammar](../../server/lessons/inventory/descriptor.ts). Other runners need their own checks.
 
 The first successful linked save adds [a private association](../../server/store/provenance.ts). Layouts 8, 9 and 10 become 11, 12 and 13 respectively, preserving existing proof and sharing capabilities. A later task proof or sharing upgrade retains these associations. Listing, reading and saving without a link never install this extension. Earlier builds refuse the newer layout. Keep a compatible reader for existing data. Never change the version number by hand.
+
+## Recall a missed Node test pattern
+
+In **For review**, select the check for missed Node test files. A second option lets the listed contributors request a prewritten hint automatically. Both options start off. Editing the suggestion resets them. Save privately to approve just this match. A positive answer tells those clients a matching lesson was saved. It contains no lesson text, author details, paths or task information. Forget the lesson or revoke access in **Lesson Sources** to stop future hints. Earlier saves never opt in.
+
+Use a separate local stdio registration named `project_memory_recall` with the installed `/Applications/Project Memory.app/Contents/MacOS/ProjectMemory` executable, exactly one argument `--lesson-recall`, and the working checkout as its current directory. Allow only `check_nested_node_tests` on that registration. Keep `--lesson-proposals` separate. Neither command can select or read a task. The same [client identity and checkout requirements](#lesson-sources-on-this-mac) apply. Restart the client after registration or approval changes.
+
+When committed Node test discovery appears to miss nested files, call `check_nested_node_tests` once without arguments. Check any advice against local changes. The app never pushes a hint on startup or runs the tests. It can return a hint only when the earlier change qualifies for **Fix verified** and a later commit on the same checkout again misses files under the same directory and suffix. The app also checks that a recursive pattern would select every matching file now. A single **Search compared** result does not qualify.
+
+Open a lesson in **Saved** to see whether you opted in to hints. This records your choice at save time. Each request still needs current access and a fresh match.
+
+An unsuccessful lookup gives no information about the reason. The reader checks up to 64 recent eligible saves and at most three distinct earlier revisions. The 2.5-second decision limit includes queueing, authentication and the final permission check. A late result cannot be used by the next request. A busy, unsupported or changed checkout may give no hint. Continue normally in that case.
 
 ## Lesson sources on this Mac
 

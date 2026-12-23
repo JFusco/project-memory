@@ -5,7 +5,7 @@ import type { LessonDraft } from "../draft.ts";
 import { savedId } from "./card.ts";
 import { completeGroup, consumeCopies, type Membership } from "./pending.ts";
 import {
-  inventoryClaim,
+  isInventoryClaim,
   recordProvenance,
   type InventoryClaim,
 } from "./provenance.ts";
@@ -59,7 +59,7 @@ export function saveReviewed(
   if (!s.db.isTransaction) throw Error("Save unavailable");
   if (
     claim !== undefined &&
-    (claim !== inventoryClaim ||
+    (!isInventoryClaim(claim) ||
       card.operation !== "test" ||
       card.symptom !== "incomplete-result")
   )
@@ -89,7 +89,7 @@ export function saveReviewed(
       card.check,
     );
   if (saved.changes !== 1) throw Error("Save unavailable");
-  if (claim) recordProvenance(s, scope, token, group.members);
+  if (claim) recordProvenance(s, scope, token, claim, group.members);
   consumeCopies(s, scope, group);
   return true;
 }

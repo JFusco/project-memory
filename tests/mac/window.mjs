@@ -75,7 +75,7 @@ try {
   )
     throw Error("Synthetic repeat unavailable");
   const relay = await proposalDriver(bundle, f.root, example);
-  await seedReview(example, relay);
+  await seedReview(example, relay.submit);
   const project = f.init("Calendar");
   writeFileSync(
     join(project.root, "README.md"),

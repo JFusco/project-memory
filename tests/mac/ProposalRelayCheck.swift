@@ -31,6 +31,11 @@ final class ProposalClient {
     guard let path = Bundle.main.object(forInfoDictionaryKey: "DisposableCheckout") as? String,
       FileManager.default.currentDirectoryPath == path else { exit(2) }
     if args[1] == "enroll" {
+      guard ProposalLaunch.recallMode(["app", "--lesson-recall"]) == true,
+        ProposalLaunch.recallMode(["app", "--lesson-proposals"]) == false,
+        ProposalLaunch.recallMode(["app", "--lesson-recall", "extra"]) == nil,
+        ProposalLaunch.recallMode(["app", "--lesson-proposals", "--lesson-recall"]) == nil,
+        ProposalLaunch.recallMode(["app", "--lesson-recall-other"]) == nil else { exit(7) }
       do {
         guard let home = Bundle.main.object(forInfoDictionaryKey: "DisposableHome") as? String
         else { exit(2) }
@@ -57,9 +62,11 @@ final class ProposalClient {
         exit(0)
       } catch { exit(5) }
     }
-    guard ["claude", "codex", "grok", "claude-denied"].contains(args[1]) else { exit(2) }
-    let denied = args[1] == "claude-denied"
-    exit(ProposalLaunch.relay(ProposalClient(agent: denied ? "claude" : args[1],
-      checkout: path, denyBegin: denied)) ? 0 : 1)
+    let recall = args[1].hasPrefix("recall-")
+    let route = recall ? String(args[1].dropFirst(7)) : args[1]
+    guard ["claude", "codex", "grok", "claude-denied"].contains(route) else { exit(2) }
+    let denied = route == "claude-denied"
+    exit(ProposalLaunch.relay(ProposalClient(agent: denied ? "claude" : route,
+      checkout: path, denyBegin: denied), recall: recall) ? 0 : 1)
   }
 }
