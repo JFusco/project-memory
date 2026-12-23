@@ -70,14 +70,24 @@ export async function reviewOnMac(
       agents,
       sameRevision,
     };
-    if (kind === "saved")
+    if (kind === "saved") {
+      // A later commit can show consent without replaying a historical
+      // check. If a comparison runs, keep only a revalidated permission.
+      let confirmed = proof?.binding === null;
       item.measurement = measureSaved(
         repo.root,
         repo.revision,
-        proof,
+        proof?.binding,
         active,
-        () => inspect().proof,
+        () => {
+          const fresh = inspect().proof;
+          confirmed =
+            fresh?.hintOptIn === true && fresh.binding === proof?.binding;
+          return fresh?.binding;
+        },
       );
+      if (proof?.hintOptIn && confirmed) item.hintOptIn = true;
+    }
     let choice;
     for (;;) {
       if (!active()) return { state: "cancelled" };

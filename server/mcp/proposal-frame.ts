@@ -1,39 +1,12 @@
-// JSON.parse discards duplicate keys. Scan containers and quoted tokens first,
-// decoding member names so that "fix" and "\u0066ix" compare equal. Leave
-// all other syntax checks to the JSON parser.
+import { uniqueJson } from "../privacy/json-members.ts";
+
 function decode(bytes: Uint8Array): unknown {
   try {
     const text = new TextDecoder("utf-8", {
       fatal: true,
       ignoreBOM: true,
     }).decode(bytes);
-    const stack: (Set<string> | null)[] = [];
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (ch === "{" || ch === "[") {
-        if (stack.length >= 24) return;
-        stack.push(ch === "{" ? new Set() : null);
-      } else if (ch === "}" || ch === "]") {
-        stack.pop();
-      } else if (ch === '"') {
-        const start = i;
-        while (++i < text.length && text[i] !== '"') if (text[i] === "\\") i++;
-        const end = i + 1;
-        while (
-          text[i + 1] === " " ||
-          text[i + 1] === "\t" ||
-          text[i + 1] === "\r"
-        )
-          i++;
-        if (text[i + 1] === ":") {
-          const keys = stack.at(-1);
-          const name: string = JSON.parse(text.slice(start, end));
-          if (!keys || keys.has(name)) return;
-          keys.add(name);
-        }
-      }
-    }
-    return JSON.parse(text);
+    return uniqueJson(text, 24);
   } catch {
     return;
   }

@@ -8,6 +8,7 @@ struct LessonPanelInput: Decodable {
   let sameRevision: Bool?
   let correction: Correction?
   let measurement: LessonMeasurement?
+  let hintOptIn: Bool?
 
   enum Correction: String, Decodable {
     case problem, fix, check, distinct, substantive
@@ -87,6 +88,15 @@ struct LessonPanelInput: Decodable {
     "cursor": "Cursor", "grok": "Grok CLI", "grok-build": "Grok Build",
   ]
   var pending: Bool { kind == "pending" }
+  // Never narrow a mixed group to a subset or treat a desktop client as its CLI.
+  var hintRecipients: String? {
+    guard pending, sameRevision == true, !agents.isEmpty, Set(agents).count == agents.count,
+      agents.allSatisfy({ ["claude", "codex", "grok"].contains($0) })
+    else { return nil }
+    let names = agents.compactMap { Self.clients[$0] }
+    return names.count == agents.count ? names.sorted().joined(separator: ", ") : nil
+  }
+
   var revision: String {
     guard let sameRevision else { return "Commit unknown" }
     return sameRevision ? "Same commit" : "Different commit"
@@ -102,7 +112,10 @@ struct LessonPanelInput: Decodable {
       let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
       let input = try? JSONDecoder().decode(Self.self, from: data),
       object["sameRevision"] != nil,
-      object.count == (input.measurement == nil && input.correction == nil ? 11 : 12),
+      object.count == (input.measurement == nil && input.correction == nil ? 11 : 12)
+        + (input.hintOptIn == true ? 1 : 0),
+      object["hintOptIn"] == nil || (input.hintOptIn == true && input.measurement != nil
+        && input.measurement != .unassociated && LessonMeasurement.applies(input.operation, input.symptom)),
       input.correction == nil || (input.pending && !listing),
       (input.measurement != nil) == (!input.pending && !listing),
       input.measurement?.allows(input.operation, input.symptom) != false,

@@ -1,6 +1,11 @@
+import { supportedSender } from "../../projects/proposal-routes.ts";
 import { forgetReviewed } from "../../retention/lesson-saved.ts";
 import type { Store } from "../../store/access.ts";
-import { inventoryClaim, type InventoryClaim } from "./provenance.ts";
+import {
+  inventoryHintClaim,
+  isInventoryClaim,
+  type InventoryClaim,
+} from "./provenance.ts";
 import { inboxCard } from "./card.ts";
 import { dismissGroup } from "./dismiss.ts";
 import { reviewTargets, type ReviewKind } from "./review.ts";
@@ -59,7 +64,9 @@ export function decideLesson(
   if (!edited) return "invalid-edit";
   if (
     choice.claim !== undefined &&
-    (choice.claim !== inventoryClaim ||
+    (!isInventoryClaim(choice.claim) ||
+      (choice.claim === inventoryHintClaim &&
+        (!item.agents.length || !item.agents.every(supportedSender))) ||
       item.sameRevision !== true ||
       edited.card.operation !== "test" ||
       edited.card.symptom !== "incomplete-result")

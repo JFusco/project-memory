@@ -1,6 +1,8 @@
+import { capabilities, client, version } from "./proposal-handshake.ts";
 import { only, record, requestId } from "./proposal-frame.ts";
 import type { DraftProposal } from "../lessons/contract.ts";
-import { instructions, suggestion, suggestionCall } from "./suggestion.ts";
+import { suggestion, suggestionCall } from "./suggestion.ts";
+import { hintContent, inventoryHint } from "./inventory-hint.ts";
 
 const modern = "2026-07-28",
   legacy = "2025-11-25";
@@ -8,8 +10,6 @@ const supportedVersions = [modern, legacy];
 const versionKey = "io.modelcontextprotocol/protocolVersion";
 const capabilitiesKey = "io.modelcontextprotocol/clientCapabilities";
 const infoKey = "io.modelcontextprotocol/clientInfo";
-const serverInfo = { name: "project_memory_proposals", version: "0.1.0" };
-const discovery = { capabilities: { tools: {} }, instructions };
 const invalid = { code: -32602, message: "Invalid params" };
 const badRequest = { code: -32600, message: "Invalid request" };
 
@@ -19,34 +19,22 @@ export type ProposalReply = {
   error?: object;
   result?: object;
   proposal?: DraftProposal | null;
+  lookup?: boolean;
 };
-function version(v: unknown): v is string {
-  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
-}
-function client(v: unknown) {
-  return (
-    record(v) && typeof v.name === "string" && typeof v.version === "string"
-  );
-}
-function capabilities(v: unknown) {
-  if (!record(v) || !Object.values(v).every(record)) return false;
-  if (
-    record(v.roots) &&
-    "listChanged" in v.roots &&
-    typeof v.roots.listChanged !== "boolean"
-  )
-    return false;
-  for (const key of ["experimental", "extensions", "sampling", "elicitation"]) {
-    const option = v[key];
-    if (record(option) && !Object.values(option).every(record)) return false;
-  }
-  return true;
-}
-
 export function proposalProtocol(
   busy: (id: Id) => boolean,
   cancel: (id: Id) => void,
+  recallOnly = false,
 ) {
+  const tool = recallOnly ? inventoryHint : suggestion;
+  const name = recallOnly
+    ? "project_memory_recall"
+    : "project_memory_proposals";
+  const serverInfo = { name, version: "0.1.0" };
+  const discovery = {
+    capabilities: { tools: {} },
+    instructions: tool.description,
+  };
   let phase: "start" | "initializing" | "ready" | "modern" = "start";
   const used = new Set<Id>();
   return (frame: unknown): ProposalReply | undefined => {
@@ -157,15 +145,23 @@ export function proposalProtocol(
         : fail;
     if (method === "tools/list")
       return only(params, "_meta")
-        ? { id, result: { ...listing, tools: [suggestion] } }
+        ? { id, result: { ...listing, tools: [tool] } }
         : fail;
     if (method === "tools/call") {
       if (
         !only(params, "_meta", "name", "arguments") ||
-        params.name !== suggestion.name
+        params.name !== tool.name
       )
         return fail;
-      return { id, ...suggestionCall(params.arguments, complete) };
+      if (!recallOnly)
+        return { id, ...suggestionCall(params.arguments, complete) };
+      const { arguments: args = {} } = params;
+      if (!record(args) || !only(args)) return fail;
+      return {
+        id,
+        lookup: true,
+        result: { ...complete, ...hintContent(false) },
+      };
     }
     return { id, error: { code: -32601, message: "Method not found" } };
   };

@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 import { test } from "node:test";
-import { proposalSubmission } from "../../../server/agents/proposal-command.ts";
+import { proposalSession } from "../../../server/agents/proposal-session.ts";
 import { enrollment } from "../projects/proposal-fixture.ts";
 import { inboxCard } from "../../../server/lessons/inbox/card.ts";
 import { call, draft, pipe, request, wire } from "./proposal-pipe.ts";
+
+function proposalSubmission(...args: Parameters<typeof proposalSession>) {
+  const { recallOnly, execute } = proposalSession(...args);
+  assert.equal(recallOnly, false);
+  return (raw: unknown, signal: Int32Array) => {
+    execute(raw, signal);
+  };
+}
 
 test("a caller cannot add version, scope, permission or review evidence, even when the supplied value looks valid", async (t) => {
   const { ask, submitted } = pipe(t);

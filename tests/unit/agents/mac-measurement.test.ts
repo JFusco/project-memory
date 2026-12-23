@@ -10,7 +10,10 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { reviewOnMac } from "../../../server/agents/mac-review.ts";
 import { panelChoice } from "../../../server/agents/lesson-panel.ts";
-import { inventoryClaim } from "../../../server/lessons/inbox/provenance.ts";
+import {
+  inventoryClaim,
+  inventoryHintClaim,
+} from "../../../server/lessons/inbox/provenance.ts";
 import { withRoster } from "../../../server/store/proposal-roster.ts";
 import { storeFile } from "../../../server/store/file.ts";
 import { enrollment } from "../projects/proposal-fixture.ts";
@@ -62,11 +65,13 @@ async function pending(t: TestContext, changed = true) {
     const { binding, checkoutId, revisionId, value } = data;
     assert.equal(value.items.length, 1);
     assert.ok(!("measurement" in value.items[0]));
+    assert.ok(!JSON.stringify(data).includes("hintOptIn"));
     assert.doesNotMatch(
       JSON.stringify(value),
       /"(provider|stamp|contributors|token)":/,
     );
     assert.ok(!JSON.stringify(data).includes(inventoryClaim));
+    assert.ok(!JSON.stringify(data).includes(inventoryHintClaim));
     return {
       ...list,
       action: "open",
@@ -80,6 +85,7 @@ async function pending(t: TestContext, changed = true) {
   async function read(
     installation = () => directory,
     input?: Awaited<ReturnType<typeof open>>,
+    hintOptIn = false,
   ) {
     let status;
     const result = await reviewOnMac(
@@ -88,6 +94,8 @@ async function pending(t: TestContext, changed = true) {
         assert.equal(item.kind, "saved");
         assert.ok(!("claim" in item));
         assert.ok(!("contributors" in item));
+        if (hintOptIn) assert.equal(item.hintOptIn, true);
+        else assert.ok(!("hintOptIn" in item));
         status = item.measurement;
         return { action: "cancel" };
       },
@@ -164,24 +172,35 @@ test("a late authorization recheck cannot endorse the result", async (t) => {
   assert.equal(reads, 2);
 });
 
-test("durable denial between measurement and display wins even with both grant rows intact", async (t) => {
-  const { request, open, read, directory, stored } = await pending(t);
-  assert.deepEqual(await reviewOnMac(request, () => save), { state: "saved" });
-  let reads = 0;
-  const outcome = await read(() => {
-    if (++reads === 2)
-      withRoster(directory, true, (lock) => lock.publish("[]"));
-    return directory;
-  });
-  assert.equal(reads, 2);
-  assert.equal(stored().writers.length, 2);
-  assert.equal(outcome, "unavailable");
-  assert.equal(await read(), "unavailable");
-  assert.deepEqual(
-    await reviewOnMac(await open(), () => ({ action: "forget" })),
-    { state: "forgotten" },
+for (const claim of [inventoryClaim, inventoryHintClaim]) {
+  test(
+    "denial before display with both grant rows intact withholds " + claim,
+    async (t) => {
+      const { request, open, read, directory, stored } = await pending(t);
+      assert.deepEqual(await reviewOnMac(request, () => ({ ...save, claim })), {
+        state: "saved",
+      });
+      assert.equal(
+        await read(undefined, undefined, claim === inventoryHintClaim),
+        "verified",
+      );
+      let reads = 0;
+      const outcome = await read(() => {
+        if (++reads === 2)
+          withRoster(directory, true, (lock) => lock.publish("[]"));
+        return directory;
+      });
+      assert.equal(reads, 2);
+      assert.equal(stored().writers.length, 2);
+      assert.equal(outcome, "unavailable");
+      assert.equal(await read(), "unavailable");
+      assert.deepEqual(
+        await reviewOnMac(await open(), () => ({ action: "forget" })),
+        { state: "forgotten" },
+      );
+    },
   );
-});
+}
 
 test("a changed contributor cannot reinstate old evidence and selection never accepts a proof", async (t) => {
   const { request, read, change } = await pending(t);
@@ -189,6 +208,8 @@ test("a changed contributor cannot reinstate old evidence and selection never ac
     { ...save, measurement: "verified" },
     { ...save, operation: "import" },
     { ...save, claim: inventoryClaim + "2" },
+    { ...save, claim: inventoryHintClaim, symptom: "timeout" },
+    { ...save, claim: inventoryHintClaim, recall: true },
     { action: "dismiss", claim: inventoryClaim },
   ])
     assert.throws(() => panelChoice(bad, "pending"), /Invalid/);
@@ -202,4 +223,25 @@ test("a changed contributor cannot reinstate old evidence and selection never ac
   assert.equal(await read(), "unavailable");
   change("apply", ["grok"]);
   assert.equal(await read(), "unavailable");
+});
+
+test("the signed review can opt in to hints while retaining the ordinary on-open measurement", async (t) => {
+  const { request, read, commit, home, repo, open } = await pending(t);
+  const linked = { ...save, claim: inventoryHintClaim };
+  assert.deepEqual(panelChoice(linked, "pending"), linked);
+  assert.deepEqual(await reviewOnMac(request, () => linked), {
+    state: "saved",
+  });
+  assert.equal(await read(undefined, undefined, true), "verified");
+  const copy = join(home, "..", "elsewhere");
+  mkdirSync(copy, { mode: 0o700 });
+  copyFileSync(
+    storeFile(home, repo.project, false).file,
+    join(copy, repo.project + ".sqlite"),
+  );
+  assert.equal(await read(undefined, await open("saved", copy)), "unavailable");
+  assert.equal(await read(() => join(copy, "missing")), "unavailable");
+  assert.equal(await read(undefined, undefined, true), "verified");
+  commit(false);
+  assert.equal(await read(undefined, undefined, true), "unavailable");
 });

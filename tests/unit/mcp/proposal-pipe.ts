@@ -35,8 +35,13 @@ export function wire(message: unknown) {
 
 export function pipe(
   t: TestContext,
-  submit: (raw: unknown, signal: AbortSignal) => Promise<void> = async () => {},
+  submit: (
+    raw: unknown,
+    signal: AbortSignal,
+    until?: number,
+  ) => Promise<void | boolean> = async () => {},
   deliver: (send: () => void) => void = (send) => send(),
+  recallOnly = false,
 ) {
   const input = new PassThrough();
   const replies: string[] = [];
@@ -48,10 +53,15 @@ export function pipe(
       deliver(done);
     },
   });
-  const finished = serveSuggestions(input, output, async (raw, signal) => {
-    submitted.push(raw);
-    await submit(raw, signal);
-  });
+  const finished = serveSuggestions(
+    input,
+    output,
+    async (raw, signal, until) => {
+      submitted.push(raw);
+      return submit(raw, signal, until);
+    },
+    recallOnly,
+  );
   t.after(async () => {
     input.end();
     await finished;

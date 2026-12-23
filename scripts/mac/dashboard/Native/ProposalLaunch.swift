@@ -23,9 +23,18 @@ enum ProposalLaunch {
     return location.accepts(sealed: identity.sealed, hash: identity.hash)
   }
 
-  static func run() -> Bool {
+  static func recallMode(_ arguments: [String]) -> Bool? {
+    guard arguments.count == 2 else { return nil }
+    switch arguments[1] {
+    case "--lesson-proposals": return false
+    case "--lesson-recall": return true
+    default: return nil
+    }
+  }
+
+  static func run(recall: Bool) -> Bool {
     guard installed(), let client = ProposalClient.capture() else { return false }
-    return relay(client)
+    return relay(client, recall: recall)
   }
 
   static func checkoutPath(_ folder: Folder, expected: String) -> String? {
@@ -34,7 +43,7 @@ enum ProposalLaunch {
     return physical
   }
 
-  static func relay(_ client: ProposalClient) -> Bool {
+  static func relay(_ client: ProposalClient, recall: Bool) -> Bool {
     guard
       let folder = try? Folder(URL(fileURLWithPath: FileManager.default.currentDirectoryPath)),
       let physical = checkoutPath(folder, expected: client.checkout),
@@ -51,7 +60,7 @@ enum ProposalLaunch {
       let pid = launch(input.fileDescriptor, checkout: physical)
     else { return false }
     try? input.close()
-    let result = ProposalExchange.serve(control, client: client, checkout: folder)
+    let result = ProposalExchange.serve(control, client: client, checkout: folder, recall: recall)
     _ = shutdown(control.fileDescriptor, SHUT_RDWR)
     var status: Int32 = 0
     if !result { _ = kill(pid, SIGTERM) }

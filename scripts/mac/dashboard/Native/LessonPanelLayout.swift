@@ -11,6 +11,11 @@ final class LessonPanelLayout: LessonPanelSurface {
   let claim = LessonPanelButton(checkboxWithTitle:
     "Check for missed Node test files in subfolders when I open this lesson. No tests will run.",
     target: nil, action: nil)
+  let recall = LessonPanelButton(checkboxWithTitle: "", target: nil, action: nil)
+  let disclosure = NSTextField(labelWithString:
+    "If a later commit misses nested Node test files again, this reveals a saved match. No lesson text is sent.")
+  private let revoke = "To stop hints, forget this lesson or choose Revoke access in Lesson Sources."
+  let savedHints = NSTextField(labelWithString: ""), stopHints = NSTextField(labelWithString: "")
   let hint = NSTextField(labelWithString: ""), time = NSTextField(labelWithString: "")
   let guide = NSTextField(labelWithString: ""), policy = NSTextField(labelWithString: "")
   let badge = NSTextField(labelWithString: "Unverified")
@@ -34,6 +39,9 @@ final class LessonPanelLayout: LessonPanelSurface {
     title.stringValue = input.category
     claim.isHidden = true
     claim.isEnabled = false
+    recall.isHidden = true
+    recall.isEnabled = false
+    disclosure.isHidden = true
     if input.pending {
       let names = input.agents.compactMap { LessonPanelInput.clients[$0] }.sorted()
       source.stringValue = names.joined(separator: ", ") + "  ·  " + input.revision
@@ -47,6 +55,14 @@ final class LessonPanelLayout: LessonPanelSurface {
       claim.setAccessibilityLabel(claim.title)
       claim.setAccessibilityHelp("Checks file selection only. No tests run. Editing clears this choice.")
       addSubview(claim)
+      if let names = input.hintRecipients {
+        recall.title = "Let " + names + " request a prewritten hint automatically"
+        recall.alignment = .left
+        recall.setAccessibilityLabel(recall.title)
+        recall.setAccessibilityHelp(disclosure.stringValue + " " + revoke)
+        addSubview(recall)
+        label(disclosure, 12, colors.muted)
+      }
     } else if let result = input.measurement {
       label(title, 27, colors.bright, .bold)
       badge.stringValue = result.badge
@@ -56,6 +72,12 @@ final class LessonPanelLayout: LessonPanelSurface {
       badge.setAccessibilityLabel([result.badge + ".", result.statement, result.detail].joined(separator: " "))
       source.setAccessibilityElement(false)
       detail.setAccessibilityElement(false)
+      if input.hintOptIn == true {
+        savedHints.stringValue = "You opted in to automatic hints. Each request still needs a match and current access."
+        stopHints.stringValue = revoke
+        label(savedHints, 13, colors.bright, .semibold)
+        label(stopHints, 12, colors.muted)
+      }
     }
     label(badge, 12, colors.badgeText, .semibold, .center)
     label(source, 14, input.pending ? colors.muted : colors.bright)
@@ -79,14 +101,28 @@ final class LessonPanelLayout: LessonPanelSurface {
 
   required init?(coder: NSCoder) { nil }
 
-  func updateClaim(available: Bool, valid: Bool, selected: Bool) {
-    let eligible = available && LessonMeasurement.applies(operation.value, symptom.value)
-    if claim.isHidden == eligible {
-      claim.isHidden = !eligible
-      needsLayout = true
-    }
+  func updateClaim(_ input: LessonPanelInput, valid: Bool, choice: inout LessonMeasurementChoice) {
+    let eligible = input.pending && input.sameRevision == true
+      && LessonMeasurement.applies(operation.value, symptom.value)
     claim.isEnabled = eligible && valid
-    if !selected || !claim.isEnabled { claim.state = .off }
+    if !claim.isEnabled || claim.state != .on || !choice.matches(fields.map({ $0.text.string })) {
+      choice = .init()
+      claim.state = .off
+    }
+    let offer = choice.linked && input.hintRecipients != nil
+    recall.isEnabled = offer
+    if !offer || recall.state != .on || !choice.sendHint {
+      choice.sendHint = false
+      recall.state = .off
+    }
+    if claim.isHidden == eligible || recall.isHidden == offer {
+      claim.isHidden = !eligible
+      recall.isHidden = !offer
+      disclosure.isHidden = !offer
+      guide.stringValue = offer ? revoke : input.guidance
+      needsLayout = true
+      if window != nil { configureFocus() }
+    }
   }
 
   override func cancelOperation(_ sender: Any?) { cancel.performClick(sender) }
@@ -118,12 +154,20 @@ final class LessonPanelLayout: LessonPanelSurface {
     place(source, l, heading + 41, span, 21)
     let first = heading + (small ? 68 : 86) + (dismiss.isHidden ? 22 : 0)
     let foot = h - 139
-    place(claim, l, foot - 33, span, 25)
-    let stride = floor((foot - first - (claim.isHidden ? 0 : 33)) / 3)
+    // Revealing the second checkbox keeps it out of the first click's hit area.
+    let extra: CGFloat = recall.isHidden ? 0 : 54
+    place(claim, l, foot - 33 - extra, span, 25)
+    place(recall, l, foot - 59, span, 25)
+    place(disclosure, l + 20, foot - 31, span - 20, 17)
+    let notice: CGFloat = savedHints.superview == nil ? 0 : 49
+    place(savedHints, l, foot - 49, span, 19)
+    place(stopHints, l, foot - 28, span, 17)
+    let stride = floor((foot - first - notice - (claim.isHidden ? 0 : 33 + extra)) / 3)
     for (index, field) in fields.enumerated() {
-      place(field, l, first + CGFloat(index) * stride, span, stride - 13)
+      place(field, l, first + CGFloat(index) * stride, span, stride - (small && !recall.isHidden ? 6 : 13))
     }
-    place(guide, l, foot, span, 17)
+    if recall.isHidden { place(guide, l, foot, span, 17) }
+    else { place(guide, l + 20, foot - 12, span - 20, 17) }
     place(policy, l, foot + 18, span, 17)
     place(hint, l, foot + 36, span, 17)
     place(dismiss, l, h - 58, 100, 39)

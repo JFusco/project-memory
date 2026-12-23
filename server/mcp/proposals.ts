@@ -1,8 +1,10 @@
+import { hintContent } from "./inventory-hint.ts";
 import type { Readable, Writable } from "node:stream";
 import { proposalFrames } from "./proposal-frame.ts";
 import { proposalProtocol, type ProposalReply } from "./proposal-protocol.ts";
 
 type Ticket = ProposalReply & {
+  until?: number;
   cancelled?: boolean;
   controller?: AbortController;
 };
@@ -10,7 +12,12 @@ type Ticket = ProposalReply & {
 export async function serveSuggestions(
   input: Readable,
   output: Writable,
-  submit: (raw: unknown, signal: AbortSignal) => Promise<void>,
+  execute: (
+    raw: unknown,
+    signal: AbortSignal,
+    until?: number,
+  ) => Promise<void | boolean>,
+  recallOnly = false,
 ): Promise<void> {
   const pending = new Map<string | number, Ticket>();
   const queue: Ticket[] = [];
@@ -44,9 +51,11 @@ export async function serveSuggestions(
     return !closed;
   }
 
-  function send({ id, result, error }: Ticket) {
+  function send({ id, result, error, until }: Ticket, match: boolean) {
     return new Promise<void>((resolve) => {
       release = resolve;
+      if (match && until !== undefined && performance.now() < until)
+        result = { ...result, ...hintContent(true) };
       output.write(
         JSON.stringify({ jsonrpc: "2.0", id, result, error }) + "\n",
         (failed) => {
@@ -65,10 +74,21 @@ export async function serveSuggestions(
     try {
       while (queue.length && connected()) {
         const ticket = queue.shift()!;
-        if (!ticket.cancelled && ticket.proposal) {
+        let match = false;
+        const lookup =
+          recallOnly &&
+          ticket.lookup &&
+          ticket.until !== undefined &&
+          performance.now() < ticket.until;
+        if (!ticket.cancelled && (ticket.proposal || lookup)) {
           ticket.controller = new AbortController();
           try {
-            await submit(ticket.proposal, ticket.controller.signal);
+            const hit = await execute(
+              ticket.proposal,
+              ticket.controller.signal,
+              ticket.until,
+            );
+            match = lookup === true && hit === true;
           } catch {
             // Every outcome, including a lost commit acknowledgement, has
             // the same receipt. Do not retry or forward diagnostics.
@@ -76,7 +96,7 @@ export async function serveSuggestions(
           delete ticket.controller;
         }
         delete ticket.proposal;
-        if (connected() && !ticket.cancelled) await send(ticket);
+        if (connected() && !ticket.cancelled) await send(ticket, match);
         else if (ticket.id !== null) pending.delete(ticket.id);
       }
     } catch {
@@ -100,13 +120,16 @@ export async function serveSuggestions(
         pending.delete(id);
       }
     },
+    recallOnly,
   );
   // Admit frames as they arrive, even during an outstanding write. Reserve
   // IDs through the output callback and never enqueue raw messages.
   const receive = proposalFrames((message) => {
     if (closed) throw Error();
-    const ticket = respond(message);
+    const ticket: Ticket | undefined = respond(message);
     if (!ticket) return;
+    // Include time spent queued behind an earlier lookup or output write.
+    if (recallOnly && ticket.lookup) ticket.until = performance.now() + 2500;
     if (queue.length >= 16) throw Error();
     if (ticket.id !== null) pending.set(ticket.id, ticket);
     queue.push(ticket);

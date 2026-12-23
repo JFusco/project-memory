@@ -7,6 +7,7 @@ import {
 } from "../../../../server/lessons/inbox/decide.ts";
 import {
   inventoryClaim,
+  inventoryHintClaim,
   savedProvenance,
 } from "../../../../server/lessons/inbox/provenance.ts";
 import {
@@ -38,10 +39,10 @@ const edit = {
 } as const;
 const associated = { ...edit, claim: inventoryClaim } as const;
 
-function proposals(t: TestContext) {
+function proposals(t: TestContext, agent = "codex") {
   const { origin, host } = inboxFixture(t);
   const { home, project, revision } = origin;
-  const peer = { ...origin, agent: "codex", stamp: randomUUID() };
+  const peer = { ...origin, agent, stamp: randomUUID() };
   const submit = () => {
     for (const writer of [peer, origin]) {
       assert.equal(
@@ -95,6 +96,23 @@ const version = ({ db }: Store) =>
   db.prepare("PRAGMA user_version").get()?.user_version;
 const count = ({ db }: Store) =>
   db.prepare("SELECT COUNT(*) n FROM lesson_provenance").get()?.n;
+
+test("a mixed group cannot grant hints to an unsupported contributor", (t) => {
+  const { write, save, inspect, targets } = proposals(t, "cursor");
+  assert.equal(
+    write((s) => save(s, { ...edit, claim: inventoryHintClaim })),
+    "invalid-edit",
+  );
+  assert.deepEqual(
+    inspect((s) => targets(s, "saved")),
+    [],
+  );
+  assert.deepEqual(
+    inspect((s) => targets(s, "pending")[0].item.agents),
+    ["claude", "cursor"],
+  );
+  assert.equal(write(save), "done");
+});
 
 test("edited associated save retains exactly the contributors, never their original prose or pending tokens", (t) => {
   const { origin, peer, submit, inspect, write, targets, save, saved, forget } =
@@ -214,6 +232,7 @@ test("damaging an association never changes list positions or prevents explicit 
       ["contributors", "x".repeat(65536)],
       ["checkout_id", "0".repeat(64)],
       ["claim", "node-test-inventory/v2"],
+      ["claim", inventoryHintClaim],
       ["checksum", "0".repeat(64)],
     ]) {
       s.db.exec("SAVEPOINT damage");
