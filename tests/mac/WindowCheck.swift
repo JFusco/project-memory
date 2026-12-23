@@ -99,6 +99,7 @@ import WebKit
     try CodexDesktopFixture().testInstallations(in: root)
     try await firstLaunch()
     try await press("saved")
+    try await proposalSettingsCheck()
     try await press("1")
     try await expect("Calendar review")
     for (name, next) in [

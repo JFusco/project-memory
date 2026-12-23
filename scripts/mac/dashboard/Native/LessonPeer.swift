@@ -101,7 +101,7 @@ enum LessonPeer {
 
   // Derive the expected identity from the running validator, never the peer.
   // Bind it back to both dynamic instances with the exact CDHash requirement.
-  private static func hostIdentity(_ checker: SecCode, executable: String)
+  static func hostIdentity(_ checker: SecCode, executable: String)
     -> (hash: String, sealed: String)?
   {
     var image: SecStaticCode?
@@ -123,7 +123,7 @@ enum LessonPeer {
     return (hash.map { String(format: "%02x", $0) }.joined(), sealed)
   }
 
-  private static func requirement(_ image: String, executable: String, host: String?) -> SecRequirement? {
+  static func requirement(_ image: String, executable: String, host: String?) -> SecRequirement? {
     let app = host != nil
     var flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures
       | kSecCSRestrictSymlinks).union(.noNetworkAccess)

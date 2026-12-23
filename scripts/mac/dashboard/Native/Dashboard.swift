@@ -9,6 +9,7 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
   var web: LocalWebView!
   var opening = false
   var bridge: Bridge?
+  var sources: ProposalSettings?
   let lessonReceipt = LessonReceipt()
   var closed = false
   // Finder can launch the same app from /private/var or /var. Resolve only

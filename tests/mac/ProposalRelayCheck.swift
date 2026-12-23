@@ -1,0 +1,59 @@
+import Darwin
+import Foundation
+
+// Compiled solely into the disposable driver. The release uses the kernel
+// client checks instead. Never accept a destination through process input.
+final class ProposalClient {
+  static func capture() -> Self? { nil }
+  let agent: String
+  var build: String { String(repeating: agent == "claude" ? "a" : "b", count: 64) }
+  let checkout: String
+  private let denyBegin: Bool
+  private var joined = false
+  init(agent: String, checkout: String, denyBegin: Bool = false) {
+    self.agent = agent
+    self.checkout = checkout
+    self.denyBegin = denyBegin
+  }
+  func stillRunning() -> Bool { FileManager.default.currentDirectoryPath == checkout }
+  func current() -> Bool {
+    guard stillRunning(), !denyBegin || !joined else { return false }
+    joined = true
+    return true
+  }
+}
+
+@main struct RelayCheck {
+  static func main() async {
+    let args = CommandLine.arguments
+    guard args.count == 2 else { exit(2) }
+    if args[1] == "--check-lesson-host" { exit(LessonPeer.permitted() ? 0 : 1) }
+    guard let path = Bundle.main.object(forInfoDictionaryKey: "DisposableCheckout") as? String,
+      FileManager.default.currentDirectoryPath == path else { exit(2) }
+    if args[1] == "enroll" {
+      do {
+        guard let home = Bundle.main.object(forInfoDictionaryKey: "DisposableHome") as? String
+        else { exit(2) }
+        let contents = Bundle.main.bundleURL.appendingPathComponent("Contents")
+        let builds = ["claude": String(repeating: "a", count: 64),
+          "codex": String(repeating: "b", count: 64)]
+        func request(_ expected: String?) async throws -> ProposalEnrollment {
+          let channel = try LessonChannel(contents: contents, opening: true, enrollment: true)
+          return try await ProposalEnrollment.request(channel, home: home, checkout: path,
+            builds: builds, setup: path, setupId: nil, action: expected == nil ? "status" : "apply",
+            agents: expected == nil ? [] : Array(builds.keys), expected: expected, current: { true })
+        }
+        let initial = try await request(nil)
+        guard initial.learning, initial.active.isEmpty else { exit(3) }
+        let result = try await request(initial.token)
+        guard result.state == "ready", result.token != initial.token,
+          Set(result.active) == Set(builds.keys) else { exit(4) }
+        exit(0)
+      } catch { exit(5) }
+    }
+    guard ["claude", "codex", "grok", "claude-denied"].contains(args[1]) else { exit(2) }
+    let denied = args[1] == "claude-denied"
+    exit(ProposalLaunch.relay(ProposalClient(agent: denied ? "claude" : args[1],
+      checkout: path, denyBegin: denied)) ? 0 : 1)
+  }
+}

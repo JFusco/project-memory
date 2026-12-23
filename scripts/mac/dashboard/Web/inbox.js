@@ -154,15 +154,15 @@ function lessons(result, view) {
         `<button role="tab" id="lesson-tab-${key}" data-action="lesson-${key}" aria-selected="${kind === key}" aria-controls="lesson-panel" tabindex="${kind === key ? 0 : -1}">${label}</button>`,
     )
     .join("");
-  const message = confirmedLessonOutcome(outcome)
+  let message = Object.hasOwn(lessonOutcomes, outcome)
     ? lessonOutcomes[outcome]
-    : result.interrupted === true && !reports
-      ? "An earlier review ended before confirmation. Check For review and Saved in the original checkout before deciding again."
-      : Object.hasOwn(lessonOutcomes, outcome)
-        ? lessonOutcomes[outcome]
-        : outcome
-          ? lessonOutcomes.uncertain
-          : "";
+    : outcome
+      ? lessonOutcomes.uncertain
+      : "";
+  if (result.interrupted === true && !reports && !confirmedLessonOutcome(outcome)) {
+    const reason = ["stale", "blocked"].includes(outcome) ? message + " " : "";
+    message = reason + "An earlier review ended before confirmation. Check For review and Saved in the original checkout before deciding again.";
+  }
   const notice =
     message &&
     (result.state !== "needs-recovery" || confirmedLessonOutcome(outcome))

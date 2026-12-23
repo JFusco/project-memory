@@ -42,6 +42,7 @@ export function initialWriters(
   s: Store,
   origin: ProposalOrigin,
   roster: ProposalRoster,
+  deadline?: number,
 ): () => void {
   const { project, epoch, home } = origin;
   if (
@@ -71,7 +72,7 @@ export function initialWriters(
       throw Error("Invalid approval");
     seen.add(id);
     stamps.add(stamp);
-    const revision = checkoutRevision(project, writer);
+    const revision = checkoutRevision(project, writer, deadline);
     if (
       stamp === origin.stamp &&
       id === expected &&

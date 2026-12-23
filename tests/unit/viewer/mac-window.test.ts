@@ -1205,3 +1205,82 @@ for (const [firstOutcome, secondOutcome] of [
     );
   });
 }
+
+for (const [state, message] of [
+  ["stale", "The list changed."],
+  ["blocked", "Review paused."],
+]) {
+  test(
+    "a " + state + " opening preserves both explanations in one status",
+    async (t) => {
+      await interact(
+        t,
+        `
+    await settle();
+    session.labels.saved="Approved";
+    const draft={operation:"test",symptom:"timeout",problem:"Old problem",agents:["claude","codex"],sameRevision:true,blocked:false};
+    const list={treeLabel:"123456789abc",value:{items:[draft],more:false,full:false,withheld:0}};
+    replies.lessonList={...list,interrupted:true};
+    await visit("view",6);
+    const decision=hold("lessonOpen");
+    await click("lesson-open-0");
+    replies.lessonList={...list,interrupted:true,value:{...list.value,items:[
+      {...draft,problem:"Updated problem",blocked:true},
+      {...draft,problem:"Other problem"}
+    ]}};
+    session.generation=2;
+    let focused;
+    screenRoot.querySelector=selector=>({disabled:selector.includes("lesson-open-0"),focus(){focused=selector;},scrollIntoView(){}});
+    decision.resolve({state:"${state}"});
+    await settle();
+    const page=screenRoot.innerHTML;
+    assert.match(page,/Claude Code, Codex CLI/);
+    assert.doesNotMatch(page,/Old problem|Lesson saved privately|Result unknown/);
+    assert.equal(page.split('id="lesson-outcome"').length,2);
+    const notice=page.split('id="lesson-outcome"')[1].split("</p>")[0];
+    assert.match(notice,/An earlier review ended before confirmation/);
+    assert.equal(focused,"${state}"==="stale"?"#lesson-outcome":'[data-action="lesson-open-1"]');
+    assert.ok(notice.includes("${message}"));
+    assert.equal(calls.filter(c=>c.action==="lessonOpen").length,1);
+    `,
+      );
+    },
+  );
+}
+
+test("the native enrollment return refresh discards cards and supersedes delayed lesson replies", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved="Approved";
+    const card={operation:"test",symptom:"timeout",problem:"Revoked private card",agents:["claude"],sameRevision:true,blocked:false};
+    const list=items=>({treeLabel:"123456789abc",value:{items,more:false,full:false,withheld:0}});
+    replies.lessonList=list([card]);
+    await visit("view",6);
+    assert.match(screenRoot.innerHTML,/Revoked private card/);
+    const decision=hold("lessonOpen");
+    await click("lesson-open-0");
+    const count=calls.length;
+    const old=hold("lessonList");
+    const reading=visit("view",6);
+    await settle();
+    const refresh=hold("refresh");
+    const returning=visit("refresh");
+    assert.equal(screenRoot.innerHTML,"");
+    assert.doesNotMatch(JSON.stringify(snapshot),/Revoked private card/);
+    replies.lessonList=list([]);
+    refresh.resolve({labels:session.labels,generation:2});
+    await returning;
+    const fresh=screenRoot.innerHTML;
+    assert.match(fresh,/No suggestions for review/);
+    old.resolve(list([card]));
+    decision.resolve({state:"saved"});
+    await reading;
+    await settle();
+    assert.equal(screenRoot.innerHTML,fresh);
+    assert.deepEqual(calls.slice(count).map(c=>c.action),["view","lessonList","refresh","lessonList"]);
+    assert.doesNotMatch(fresh,/Revoked private card|lesson-open-|Lesson saved privately/);
+  `,
+  );
+});

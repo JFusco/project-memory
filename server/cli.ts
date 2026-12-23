@@ -1,4 +1,5 @@
 import { lessonCommand } from "./agents/lesson-command.ts";
+import { proposalCommand } from "./agents/proposal-command.ts";
 import { dashboard } from "./viewer/dashboard.ts";
 import { isolatedHome } from "./privacy/isolated.ts";
 import { desktopReview } from "./agents/codex/desktop-resume.ts";
@@ -38,6 +39,12 @@ async function read() {
   return JSON.parse(text || "{}");
 }
 async function run() {
+  if (action === "lesson-enrollment" || action === "lesson-proposals") {
+    if (process.argv.length !== 3 || process.platform !== "darwin")
+      throw Error();
+    await proposalCommand(action);
+    return;
+  }
   if (action === "lesson-review") {
     if (process.argv.length !== 3 || process.platform !== "darwin")
       throw Error();

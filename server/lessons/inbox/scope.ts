@@ -1,5 +1,5 @@
 import { storage } from "../../privacy/storage.ts";
-import { identity } from "../../projects/identity.ts";
+import { checkoutIdentity } from "../../projects/checkout.ts";
 import type {
   ProposalOrigin,
   ProposalRoster,
@@ -15,17 +15,26 @@ export type InboxScope = Pick<
 >;
 export type ProposalHost = {
   current: () => ProposalOrigin | undefined;
+  relatedCurrent?: () => boolean;
   initial: () => ProposalRoster | undefined;
+  checkoutId?: string;
+  deadline?: number;
+  reserve?: (s: Store) => boolean;
 };
 export function selected(scope: InboxScope) {
   if (!scope.epoch || !scope.home || storage(scope.home) !== scope.home)
     throw Error("Unavailable selection");
   return scope.home;
 }
-export function currentCheckout(scope: InboxScope) {
+export function currentCheckout(
+  scope: InboxScope,
+  expected?: string,
+  deadline?: number,
+) {
   selected(scope);
-  const repo = identity(scope.root);
+  const { repo, checkoutId } = checkoutIdentity(scope.root, deadline);
   if (
+    (expected !== undefined && expected !== checkoutId) ||
     repo.root !== scope.root ||
     repo.project !== scope.project ||
     repo.tree !== scope.tree
@@ -35,8 +44,13 @@ export function currentCheckout(scope: InboxScope) {
 }
 export function attested(
   expected: ProposalOrigin,
-  live: ProposalOrigin | undefined,
+  current: () => ProposalOrigin | undefined,
+  checkoutId?: string,
+  deadline?: number,
 ) {
+  if (currentCheckout(expected, checkoutId, deadline) !== expected.revision)
+    return false;
+  const live = current();
   return (
     !!live &&
     !!expected.stamp &&
@@ -48,8 +62,7 @@ export function attested(
     live.epoch === expected.epoch &&
     live.tree === expected.tree &&
     live.root === expected.root &&
-    live.revision === expected.revision &&
-    currentCheckout(expected) === expected.revision
+    live.revision === expected.revision
   );
 }
 export function sample(clock: () => number) {

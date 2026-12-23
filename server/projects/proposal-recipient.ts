@@ -1,5 +1,6 @@
 import { isAbsolute } from "node:path";
 import { identity, type Identity } from "./identity.ts";
+import { localProvider } from "./proposal-routes.ts";
 import { automaticRecipient, unresolvedDesktopSelection } from "./recipient.ts";
 
 export type ProposalRecipient = Pick<Identity, "tree" | "root"> & {
@@ -25,14 +26,19 @@ export function validRecipient({
     automaticRecipient(agent) &&
     typeof provider === "string" &&
     /^[a-z0-9._-]{1,128}$/i.test(provider) &&
+    (!/^pm\./i.test(provider) || provider === localProvider(agent)) &&
     !unresolvedDesktopSelection(agent, provider)
   );
 }
 
 // A host may need to revoke a valid approval after the checkout has
 // disappeared. Check the live directory only when admitting a writer.
-export function checkoutRevision(project: string, w: ProposalRecipient) {
-  const here = identity(w.root);
+export function checkoutRevision(
+  project: string,
+  w: ProposalRecipient,
+  deadline?: number,
+) {
+  const here = identity(w.root, deadline);
   if (here.project !== project || here.tree !== w.tree || here.root !== w.root)
     throw Error("Checkout changed");
   return here.revision;

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { realpathSync, statSync } from "node:fs";
 import { basename } from "node:path";
+import { reservationTimeout } from "./reservation-timeout.ts";
 export const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 function identify(dir: string) {
@@ -9,11 +10,12 @@ function identify(dir: string) {
     s = statSync(name);
   return digest(JSON.stringify([name, s.dev, s.ino, s.birthtimeMs]));
 }
-export function identity(cwd: string) {
+export function identity(cwd: string, deadline?: number) {
   const git = (...args: string[]) =>
     execFileSync("git", ["rev-parse", ...args], {
       cwd,
-      timeout: 3000,
+      timeout: reservationTimeout(deadline),
+      ...(deadline === undefined ? {} : { killSignal: "SIGKILL" as const }),
       maxBuffer: 65536,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
@@ -26,12 +28,14 @@ export function identity(cwd: string) {
       },
     }).trimEnd();
   const root = realpathSync(git("--show-toplevel"));
-  return {
+  const repo = {
     root,
     name: basename(root),
     project: identify(git("--path-format=absolute", "--git-common-dir")),
     tree: identify(git("--absolute-git-dir")),
     revision: git("--verify", "HEAD^{commit}"),
   };
+  reservationTimeout(deadline);
+  return repo;
 }
 export type Identity = ReturnType<typeof identity>;

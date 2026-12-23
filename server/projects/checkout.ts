@@ -1,8 +1,8 @@
 import { realpathSync, statSync } from "node:fs";
 import { digest, identity } from "./identity.ts";
 
-export function checkoutIdentity(root: string) {
-  const repo = identity(root);
+export function checkoutIdentity(root: string, deadline?: number) {
+  const repo = identity(root, deadline);
   if (repo.root !== realpathSync(root)) throw Error("Checkout changed");
   const { dev, ino, birthtimeMs } = statSync(repo.root);
   const checkoutId = digest(

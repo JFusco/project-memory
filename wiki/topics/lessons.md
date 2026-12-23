@@ -4,9 +4,9 @@ An explicitly opted-in, verified connection can use [optional lesson tools](less
 
 ## Private review inbox
 
-A pending suggestion is unverified. Its reported check describes what the writer says it tried. It confers no task access, independent proof, recall eligibility or sharing permission. The Mac app can review submissions. No live client submits them yet. The existing task-bound candidate path continues independently.
+A pending suggestion is unverified. Its reported check describes what the writer says it tried. It confers no task access, independent proof, recall eligibility or sharing permission. The Mac app can review submissions. Writer approval and registration are separate. The existing task-bound candidate path continues independently.
 
-A trusted host selects an existing saved folder and attests the actual client, fixed provider, checkout, revision and current approval. A proposal carries only the six draft fields. Under the first write reservation, the configuration owner must supply a complete current roster for this folder, project and learning period. The first accepted write installs the inbox and that roster atomically. Versions 5, 6 and 7 become 8, 9 and 10 respectively. Once installed, only the stored proposal approvals apply, even when the list is empty. Replacing an approval removes its pending copies. A disconnected writer must receive fresh approval before submitting again.
+A trusted host selects an existing saved folder and attests the actual client, local installation, checkout, revision and current approval. A proposal carries only the six draft fields. Under the first write reservation, the configuration owner must supply a complete current roster for this folder, project and learning period. The first accepted write installs the inbox and that roster atomically. Versions 5, 6 and 7 become 8, 9 and 10 respectively. Once installed, only the stored proposal approvals apply, even when the list is empty. Replacing an approval removes its pending copies. A disconnected writer must receive fresh approval before submitting again.
 
 The [local preview](../../server/lessons/inbox/preview.ts) rechecks stored fields, counts withheld items and shows one valid copy per equivalent fix in this checkout. A retry across commits keeps the original time. Each source copy occupies one pending slot. Warn the operator and refuse new distinct drafts at 200 pending or 400 total pending and dismissal markers per project. Leave existing work intact.
 
@@ -15,6 +15,35 @@ The [local preview](../../server/lessons/inbox/preview.ts) rechecks stored field
 An explicit [save](../../server/lessons/inbox/save.ts) consumes the original copies and suppresses that original from all writers across commits in this checkout, even after edits. It does not silently suppress different wording. Read the private version in **Saved**. Confirm [Forget](../../server/retention/lesson-saved.ts) to allow a new proposal. A corrupt save is withheld. Turning learning off clears withheld entries along with every other private save for the project.
 
 If a result is unknown, refresh both collections before making another decision. A lost acknowledgment does not prove that the write failed. Follow the [recovery guidance](../../README.md#if-a-store-is-unavailable) before changing versions.
+
+## Lesson sources on this Mac
+
+Choose the exact checkout and its local saved tasks folder in Setup. Use **Project Memory → Lesson Sources** in the menu bar. Check the project and saved folder shown. Choose **Enable learning** if needed. Check the clients you want to change, choose the action and preview its impact. Confirm the action in this window. Approval lets a compatible installation send an unverified suggestion. It grants no access to tasks or ability to save or share a lesson. Learning and storage capacity are shared by checkouts of the same project.
+
+**Client registration.** Use a single operator-managed stdio registration named `project_memory_proposals` with command `/Applications/Project Memory.app/Contents/MacOS/ProjectMemory` and the single argument `--lesson-proposals`. Start it in the working checkout. Never point a global registration at one fixed project. Allow only `suggest_lesson` on that exact trusted command. Check effective settings, including imports and project overrides, before granting an exception. If a substitution could inherit it or prompts cannot be narrowed to this one tool, leave the registration off. No existing Activity or task registration grants this permission.
+
+| Surface | What must be established |
+| --- | --- |
+| Claude Code | Use a private local project registration. Check the signed foreground client and the inherited checkout in a standalone Apple Terminal shell. |
+| Grok CLI | Check the direct signed foreground launch and the inherited checkout. Check for imported Claude and Cursor duplicates. The detached runtime path is unavailable. |
+| Codex CLI | The foreground client and the server process must both start at the checkout. The signed npm installation must use the expected global package directory and, when wrapped, the signed Node binary in /usr/local/bin. A server starting in the Codex configuration folder cannot qualify. |
+| Codex Desktop | A shared app server does not establish which checkout owns a call. Unavailable. |
+| Cursor | The shared desktop host does not establish the active checkout. Unavailable. |
+| Grok Build | The Agents Window can share the Cursor host. Unavailable without trustworthy workspace evidence. |
+
+Integrated terminals and nested agents with another host in the process chain are unsupported. A pseudo-terminal cannot prove that a person initiated a call. A subagent sharing its parent's connection can look like that parent. The client name describes an installation. It says nothing about which person, model or chat wrote a suggestion. An unidentified sender or a shared host without individual client and checkout proof cannot submit a draft. No current desktop route qualifies. Approvals alone do not demonstrate a live submission. The mode check rejects known noninteractive launches. A word such as review in a startup argument can also match. Start the client in the checkout, then enter your request in the session.
+
+Before activation, use disposable projects to test two different checkouts concurrently, workspace changes, cached tool discovery, denied requests, a third unrelated project and repeat calls without prompts. Verify every reader and writer uses the compatible layout. Test a registered client separately from its static signature. A missing event does not establish failure.
+
+**What the client sends.** The [tool](../../server/mcp/suggestion.ts) asks the primary session for a concrete failure, a changed approach and a successful reported check, plus the operation and symptom. The host supplies the version and destination. No transcript, task text, proof or history is requested. A malformed or unsafe input can produce a fixed error based on the submitted fields alone. Every private outcome gives the same unconfirmed response. Do not retry. Equivalent content is suppressed in this checkout. New wording can produce a separate suggestion. Human review determines whether the proposed fix is useful.
+
+For a reviewed fix the primary session waits for the matching commit and independent review. Check the structured eligibility result for this checkout and the matched revision. A missing or stale result, an unrelated finding or an unavailable checkout means skip the suggestion. Send one newly written description only. The helper supplies no draft text. This is guidance for the caller. A reviewed repair carries no proof badge or review identifier.
+
+**Changes and recovery.** Revoke removes the selected approvals and their pending copies in the approved store and learning period. If the store changed or an old approval is from an obsolete learning period at a missing or replaced checkout, revocation removes only the installation approval and leaves stored copies untouched. A saved lesson remains until forgotten or learning is withdrawn. Review related checkouts before withdrawing learning. It removes lesson data for the entire project. Enabling learning again requires fresh approvals. Updating a signed client can pause an existing approval. Check the new build and repeat the qualification steps, then renew the client in Lesson Sources. Renewing a compatible build preserves its pending work. Reconcile removes incomplete permissions without granting new ones. Refresh after a lost response. Never repeat an uncertain write automatically.
+
+A missing approved checkout can prevent the first submission for the whole project. Select it from the related checkout list and revoke its approvals. Stop proposal routing for rollback. Keep compatible readers. Never downgrade a migrated folder or withdraw learning to roll back the app.
+
+The installation keeps approvals in one owner-only SQLite file. The installation lock precedes the project lock. Each file commits separately. If one commit fails, reconcile the incomplete permission before trying again. The approval file uses DELETE journaling, EXTRA synchronization and fullfsync. These settings cannot guarantee a particular disk survives sudden power loss. A cancellation observed before the final transaction check aborts the write. After that point, check the list locally because a missing reply cannot establish whether the draft arrived.
 
 ## Version 1
 

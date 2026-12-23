@@ -50,7 +50,7 @@ extension Smoke {
   }
 
   static func reviewPreview(_ name: String) async throws {
-    try await expect("Claude Code, Codex Desktop · Same commit")
+    try await expect("Claude Code, Codex CLI · Same commit")
     try await verify("document.querySelectorAll('.inbox-card button').length===2 && !JSON.stringify(snapshot).includes('Flush the last') && !JSON.stringify(snapshot).includes('Compared row counts')")
     if !name.contains("light") { try await interruptedList() }
     let panel = try await openDraft()
