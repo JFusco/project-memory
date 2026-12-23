@@ -131,6 +131,56 @@ esac
     precondition((try? a.request("records",invalid,stamp:"s"))==nil)
   }
   precondition((try? a.request("explorer",["offset":3],stamp:"s"))==nil)
+  let folder=try Folder(root)
+  func offer(_ items:[Object],_ kind:String="pending") throws -> LessonOffer {
+   let value:Object=["items":items,"more":false,"full":false,"withheld":1]
+   let data:Object=["value":value,"stamp":token,"checkoutId":token,"revisionId":token,
+      "binding":token,"treeLabel":tag]
+   return try LessonOffer(data:data,kind:kind,page:0,folder:root.path,checkout:folder)
+  }
+  let blocked:Object=["ref":token,"operation":"test","symptom":"timeout","agents":["claude"],
+    "sameRevision":true,"problem":"A test timed out","fix":"Split the test",
+    "check":"Ran both test cases","blocked":true]
+  let other=String(repeating:"b",count:64)
+  var allowed=blocked
+  allowed["ref"]=other
+  allowed["blocked"]=false
+  let list=try offer([blocked,allowed])
+  let cards=list.value["items"] as! [Object]
+  precondition(cards.count==2 && flag(cards[0]["blocked"])==true && flag(cards[1]["blocked"])==false)
+  let publicFields:Set<String>=["operation","symptom","problem","agents","sameRevision","blocked"]
+  precondition(cards.allSatisfy { Set($0.keys)==publicFields })
+  precondition((try? list.opening(0))==nil)
+  let open=try list.opening(1)
+  precondition(open["ref"] as? String==other && open["blocked"]==nil)
+  precondition((try? offer([blocked,blocked]))==nil)
+  var missing=allowed
+  missing["blocked"]=nil
+  precondition((try? offer([missing]))==nil)
+  for incorrect in [NSNull(),1,"false"] as [Any] {
+    var bad=blocked
+    bad["blocked"]=incorrect
+    precondition((try? offer([bad]))==nil)
+  }
+  var saved=blocked
+  saved["agents"]=[String]()
+  saved["sameRevision"]=NSNull()
+  precondition((try? offer([saved],"saved"))==nil)
+  saved["blocked"]=false
+  for (kind,original) in [("pending",allowed),("saved",saved)] {
+    for (problem,preview) in [("First sentence. Private second sentence.","First sentence."),
+      (String(repeating:"x",count:138)+"📄Private tail",String(repeating:"x",count:138)+"📄…")] {
+      var candidate=original
+      candidate["problem"]=problem
+      let projected=try offer([candidate],kind)
+      let cards=projected.value["items"] as! [Object]
+      precondition(cards[0]["problem"] as? String==preview)
+      let opening=try projected.opening(0)
+      precondition(opening["ref"] as? String==original["ref"] as? String && opening["problem"]==nil)
+    }
+  }
+  let forgotten=try offer([saved],"saved").opening(0)
+  precondition(forgotten["ref"] as? String==token)
   var s=Selection()
   try s.select("project",folder:Folder(root))
   try s.select("saved",folder:Folder(root))
@@ -157,9 +207,15 @@ esac
       [
         "swiftc",
         "-parse-as-library",
-        ...["Reader", "Selection", "Reply", "Activity", "Lessons"].map((name) =>
-          join(dir, name + ".swift"),
-        ),
+        ...[
+          "Reader",
+          "Selection",
+          "Reply",
+          "Activity",
+          "Lessons",
+          "LessonOffer",
+          "LessonPanelInput",
+        ].map((name) => join(dir, name + ".swift")),
         main,
         "-o",
         exe,

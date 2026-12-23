@@ -3,7 +3,7 @@ import AppKit
 extension Smoke {
   static func verify(_ expression: String) async throws {
     guard try await js(expression) == "true" else {
-      print("Failed", expression, try await js("document.body.innerText.slice(0,500)"))
+      print("Navigation check failed")
       throw Refusal.invalid
     }
   }
@@ -43,7 +43,7 @@ extension Smoke {
     try await ready()
     for (action, name) in [
       ("1", "Saved tasks"), ("2", "Connections"), ("4", "Client health"),
-      ("3", "Setup"), ("0", "Overview"), ("6", "Private reports"), ("5", "Activity"),
+      ("3", "Setup"), ("0", "Overview"), ("6", "Lessons"), ("5", "Activity"),
     ] {
       try await click("#side [data-action='\(action)']")
       try await screen(name)
@@ -65,11 +65,32 @@ extension Smoke {
   }
 
   static func lessonScreen() async throws {
+    try await checkSender()
     useLessons = true
     try await click("#picker")
     try await press("saved")
     try await press("6")
-    try await screen("Private reports")
+    try await screen("Lessons")
+    try await expect("The final row was skipped")
+    try await expect("The test run missed")
+    try await verify("document.querySelectorAll('.inbox-card').length === 2")
+    try await verify("!JSON.stringify(snapshot).includes('binding') && !JSON.stringify(snapshot).includes('ref\"')")
+    host.window.setContentSize(NSSize(width: 1190, height: 780))
+    if try await js("document.body.classList.contains('light')") == "true" { try await press("theme") }
+    try await capture("inbox-dark")
+    try await reviewPreview("in-app-review-dark")
+    try await press("theme")
+    host.window.setContentSize(NSSize(width: 880, height: 640))
+    try await capture("inbox-light-compact")
+    try await reviewPreview("in-app-review-light-compact")
+    try await press("lesson-saved")
+    try await expect("Keyboard focus went back")
+    try await capture("saved-lessons-light")
+    try await press("theme")
+    try await capture("saved-lessons-dark")
+    try await decisionChecks()
+    try await press("lesson-reports")
+    try await screen("Lessons")
     try await verify("getComputedStyle(document.querySelector('.lesson-checkout')).textTransform === 'none'")
     try await expect("demo · " + args[6])
     try await expect("2 reports")
@@ -81,7 +102,7 @@ extension Smoke {
     try await expect("Independently verified")
     try await expect("Approval records currently retained · 0")
     try await expect("Codex (Desktop or CLI)")
-    try await verify("document.activeElement === document.querySelector('h1')")
+    try await verify("document.activeElement === document.querySelector('.lesson-switch [aria-selected=true]')")
     try await verify("!document.querySelector('#screen [data-action^=task]')")
     host.window.setContentSize(NSSize(width: 1190, height: 780))
     if try await js("document.body.classList.contains('light')") == "true" { try await press("theme") }
@@ -105,6 +126,7 @@ extension Smoke {
     try await verify("document.activeElement === $('lesson-evidence')")
     try await press("refresh")
     try await expect("Read every page")
+    try await verify("document.activeElement === $('lesson-tab-reports')")
     try await js("window.invalidLesson=true,post('lessons',{generation,source:'bad'}).then(()=>window.invalidLesson=false,()=>window.invalidLesson='rejected')")
     try await pause()
     try await verify("window.invalidLesson==='rejected'")

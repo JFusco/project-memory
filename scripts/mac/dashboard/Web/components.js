@@ -41,7 +41,7 @@ const screens = [
   ["Setup", "shield"],
   ["Client health", "target"],
   ["Activity", "clock"],
-  ["Private reports", "book"],
+  ["Lessons", "book"],
 ];
 const row = (title, text, tag = "", style = "") =>
   '<div class="line row"><div><h3>' +

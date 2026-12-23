@@ -9,9 +9,11 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
   var web: LocalWebView!
   var opening = false
   var bridge: Bridge?
+  let lessonReceipt = LessonReceipt()
+  var closed = false
   // Finder can launch the same app from /private/var or /var. Resolve only
   // the bundle root. LocalAssets still rejects links inside the bundle.
-  var bundleRoot = Bundle.main.bundleURL
+  private let bundleRoot = Bundle.main.bundleURL
   var contents: URL { bundleRoot.resolvingSymlinksInPath().appendingPathComponent("Contents") }
   var picker: @MainActor (String) -> URL? = Dashboard.choose
   var cursorInstallation: @Sendable () -> String = { CursorInstallation.check() }
@@ -44,7 +46,7 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     WKContentRuleListStore.default().compileContentRuleList(
       forIdentifier: "PMDashboard", encodedContentRuleList: rules
     ) { [weak self] list, _ in
-      guard let self else { return }
+      guard let self, !self.closed else { return }
       guard let list,
         let assets = try? LocalAssets(resources: self.contents.appendingPathComponent("Resources"))
       else {
@@ -64,7 +66,7 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
     cfg.userContentController.add(list)
     let handler = Bridge(
-      contents: contents, choose: picker,
+      contents: contents, choose: picker, receipt: lessonReceipt,
       installationChecks: [
         "cursorInstallation": cursorInstallation,
         "grokBuildInstallation": grokBuildInstallation,
@@ -81,7 +83,12 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     web.allowsBackForwardNavigationGestures = false
     web.allowsLinkPreview = false
     web.underPageBackgroundColor = window.backgroundColor
-    window.contentView = web
+    let workspace = LessonWorkspace(frame: window.contentLayoutRect)
+    web.frame = workspace.bounds
+    web.autoresizingMask = [.width, .height]
+    workspace.addSubview(web)
+    handler.review.workspace = workspace
+    window.contentView = workspace
     opening = true
     web.load(URLRequest(url: LocalAssets.entry))
   }

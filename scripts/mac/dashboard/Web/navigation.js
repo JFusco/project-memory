@@ -104,20 +104,31 @@ async function query(action, key, extra = {}) {
     return { state: "unavailable" };
   }
 }
-function failed(error) {
+function failed(error, outcome) {
   stopMotion();
   clientReturn = timelineReturn = undefined;
-  snapshot = {};
+  snapshot = page === 6 ? { lessonView: snapshot.lessonView } : {};
   $("privacy").textContent = "Read stopped";
+  const notice =
+    page === 6 &&
+    (confirmedLessonOutcome(outcome) ||
+      ["uncertain", "needs-recovery"].includes(outcome))
+      ? `<p id="lesson-outcome" role="status" tabindex="-1">${lessonOutcomes[outcome]}</p>`
+      : "";
   render(
     heading(screens[page][0], "", btn("Setup", "3")) +
+      notice +
       panel("Couldn’t load this view", "", issue(error)),
-    true,
+    !notice,
     begin("error"),
   );
+  if (notice)
+    screenRoot.querySelector("#lesson-outcome")?.focus({ preventScroll: true });
 }
-async function visit(action, where = page, index) {
+async function visit(action, where = page, index, lessonTarget) {
   menu(false);
+  if (page === 6 && openingEpoch === epoch)
+    document.querySelector('[data-action="theme"]').disabled = false;
   const id = ++epoch,
     previous = snapshot;
   if (!$("loading").hidden) $("privacy").textContent = "Read only";
@@ -136,7 +147,8 @@ async function visit(action, where = page, index) {
       : undefined;
   const row = action === "record" && previous.records?.value?.items[index];
   timelineReturn = row?.id ? { id: row.id, top: scrollTop } : undefined;
-  snapshot = {};
+  snapshot =
+    where === 6 ? { lessonView: lessonTarget ?? previous.lessonView } : {};
   if (where !== 5 || page !== 5 || action === "close") activity = initial();
   if (action === "refresh") activity = { ...initial(), tab: activity.tab };
   page = where;
@@ -169,7 +181,13 @@ async function visit(action, where = page, index) {
       if (labels.project && page !== 3) {
         if (action !== "close") startLoading(id, change.route);
         const reads = page === 5 ? requests() : {};
-        if (page === 6) reads.lessons = query("lessons", "saved");
+        if (page === 6) {
+          next.lessonView = lessonTarget ?? {
+            kind: previous.lessonView?.kind ?? "pending",
+            page: 0,
+          };
+          reads.lessons = lessonRead(next.lessonView);
+        }
         if (page === 0 || page === 1) reads.catalog = query("catalog", "saved");
         if ([0, 2, 4].includes(page))
           reads.permissions = query("permissions", "saved");
@@ -194,9 +212,25 @@ async function visit(action, where = page, index) {
       (r) => r.state === "checkout-changed",
     );
     if (changed || (next.detail && !next.detail.value))
-      return failed(changed || next.detail);
+      return failed(changed || next.detail, lessonTarget?.outcome);
+    if (
+      lessonTarget &&
+      next.lessonView &&
+      previousLessonPage(lessonTarget, next.lessons)
+    ) {
+      return visit("view", 6, undefined, {
+        ...lessonTarget,
+        page: lessonTarget.page - 1,
+        position: { index: 19, previous: true },
+      });
+    }
     snapshot = next;
-    $("privacy").textContent = "Read only";
+    $("privacy").textContent =
+      next.lessons?.value &&
+      !next.lessons.state &&
+      next.lessonView.kind !== "reports"
+        ? "Review on Mac"
+        : "Read only";
     const html =
       page === 3
         ? setup()
@@ -209,12 +243,17 @@ async function visit(action, where = page, index) {
               : page === 5
                 ? dashboard(next)
                 : page === 6
-                  ? lessons(next.lessons)
+                  ? lessons(next.lessons, next.lessonView)
                   : connections(next, page === 4);
-    render(html, epoch > 1, change);
+    const restoreTab =
+      lessonTarget ||
+      (action === "refresh" && next.lessonView?.kind === "reports");
+    render(html, epoch > 1 && !restoreTab, change);
+    if (restoreTab && next.lessonView)
+      restoreLesson(next.lessonView, next.lessons);
     if (returning) restoreRecord(returning, next.records);
   } catch {
-    if (epoch === id) failed({ state: "unavailable" });
+    if (epoch === id) failed({ state: "unavailable" }, lessonTarget?.outcome);
   } finally {
     if (epoch === id) stopLoading();
   }
@@ -230,7 +269,9 @@ document.addEventListener("click", (e) => {
   ) {
     clientReturn = { key: a.slice(7), top: screenRoot.parentElement.scrollTop };
   }
+  if (a.startsWith("lesson-")) return lessonAction(b);
   if (a === "theme") {
+    if (b.disabled) return;
     b.textContent = document.body.classList.toggle("light")
       ? "Dark mode"
       : "Light mode";

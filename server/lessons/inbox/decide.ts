@@ -1,0 +1,59 @@
+import { forgetReviewed } from "../../retention/lesson-saved.ts";
+import type { Store } from "../../store/access.ts";
+import { inboxCard } from "./card.ts";
+import { dismissGroup } from "./dismiss.ts";
+import { reviewTargets, type ReviewKind } from "./review.ts";
+import { alreadySaved, saveReviewed } from "./save.ts";
+import type { InboxScope } from "./scope.ts";
+
+export type LessonChoice =
+  | {
+      action: "save";
+      operation?: string;
+      symptom?: string;
+      problem: string;
+      fix: string;
+      check: string;
+    }
+  | { action: "dismiss" }
+  | { action: "forget" };
+
+// Only the trusted native decision adapter may supply a choice. Rebuild the
+// currently eligible page before acting. Let any error roll back the operation.
+export function decideLesson(
+  s: Store,
+  scope: InboxScope,
+  revision: string,
+  kind: ReviewKind,
+  page: number,
+  ref: string,
+  choice: LessonChoice,
+): "done" | "stale" | "blocked" | "invalid-edit" {
+  const view = reviewTargets(s, scope, revision, kind, page);
+  const target = view?.targets.find(({ item }) => item.ref === ref);
+  if (!target) return "stale";
+  const { item, key, token, group } = target;
+  if (kind === "saved") {
+    if (choice.action !== "forget") return "stale";
+    forgetReviewed(s, scope, key, token);
+    return "done";
+  }
+  if (!group) return "stale";
+  if (item.blocked) return "blocked";
+  if (choice.action === "dismiss")
+    return dismissGroup(s, scope, group) ? "done" : "stale";
+  if (choice.action !== "save" || alreadySaved(s, scope, key)) return "stale";
+  const {
+    operation = item.operation,
+    symptom = item.symptom,
+    problem,
+    fix,
+    check,
+  } = choice;
+  const edited = inboxCard(
+    { ...scope, revision },
+    { version: 1, operation, symptom, problem, fix, check },
+  );
+  if (!edited) return "invalid-edit";
+  return saveReviewed(s, scope, group, edited.card) ? "done" : "stale";
+}

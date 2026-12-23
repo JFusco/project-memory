@@ -13,7 +13,10 @@ const source = [
   "timeline",
   "filters",
   "loading",
+  "lesson-patterns",
   "lessons",
+  "inbox",
+  "lesson-actions",
   "navigation",
 ]
   .map((name) => readFileSync(web + name + ".js", "utf8"))
@@ -60,7 +63,7 @@ test("before choosing a project, each destination is usable and no data is read"
       "Setup",
       "Client health",
       "Activity",
-      "Private reports",
+      "Lessons",
     ].entries()) {
       for (const action of ["view", "refresh", "project"]) {
         await app.visit(action, action === "view" ? id : undefined);

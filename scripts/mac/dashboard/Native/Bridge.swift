@@ -7,6 +7,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   private let contents: URL
   private let choose: @MainActor (String) -> URL?
   private let installationChecks: [String: @Sendable () -> String]
+  let review: LessonReview
   private var checkingInstallation = false
   private var selection = Selection()
   private var timeline = Activity()
@@ -14,15 +15,17 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   private var jobs = [String: Reader]()
 
   init(
-    contents: URL, choose: @escaping @MainActor (String) -> URL?,
+    contents: URL, choose: @escaping @MainActor (String) -> URL?, receipt: LessonReceipt,
     installationChecks: [String: @Sendable () -> String]
   ) {
     self.contents = contents
+    review = LessonReview(receipt)
     self.choose = choose
     self.installationChecks = installationChecks
   }
 
   func invalidate() {
+    review.clear()
     timeline = Activity()
     generation += 1
     for job in jobs.values { job.cancel() }
@@ -82,6 +85,25 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     guard let token = integer(input["generation"]), token == generation,
       jobs[action] == nil
     else { throw Refusal.invalid }
+    if ["lessonList", "lessonOpen"].contains(action) {
+      if action == "lessonOpen" && (review.presenting || review.receipt.waiting) { return ["state": "busy"] }
+      while review.receipt.waiting {
+        try await Task.sleep(for: .milliseconds(40))
+        guard owner != nil, token == generation else { throw Refusal.invalid }
+      }
+      let (reply, headers, selectionChanged) = try await review.request(
+        input, action, selection: selection, contents: contents)
+      var result = reply
+      guard owner != nil, token == generation else { throw Refusal.invalid }
+      if selectionChanged {
+        _ = changed()
+        return reply
+      }
+      if let headers, !selection.bind(headers, key: "saved") { return changed() }
+      if headers != nil && review.receipt.interrupted { result["interrupted"] = true }
+      if result["state"] as? String == "checkout-changed" { return changed() }
+      return result
+    }
     if let check = installationChecks[action] {
       guard input.count == 2, !checkingInstallation else { throw Refusal.invalid }
       checkingInstallation = true

@@ -51,7 +51,11 @@ extension Dashboard {
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { false }
-  func windowWillClose(_ notification: Notification) { bridge?.close() }
+  func windowWillClose(_ notification: Notification) {
+    closed = true
+    bridge?.close()
+    bridge = nil
+  }
   func applicationWillTerminate(_ notification: Notification) { bridge?.close() }
 
   func webView(
@@ -67,9 +71,17 @@ extension Dashboard {
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     guard webView === web else { return }
-    bridge?.close()
+    let previous = bridge
+    previous?.close()
     window.contentView = nil
     web = nil
-    openPage()
+    // Wait for cancellation before allowing another project or card to open.
+    Task { @MainActor [weak self] in
+      while previous?.review.receipt.waiting == true {
+        try? await Task.sleep(for: .milliseconds(100))
+      }
+      guard let self, !self.closed, previous != nil, self.bridge === previous else { return }
+      self.openPage()
+    }
   }
 }

@@ -148,8 +148,10 @@ const nodes = {}, listeners = {};
 const node = id => nodes[id] ??= { id, parentElement: {}, value: "", textContent: "",
   setAttribute(k, v) { this[k] = v; }, removeAttribute(k) { delete this[k]; },
   replaceChildren() { this.innerHTML = ""; },
-  querySelectorAll: () => [], querySelector: () => null };
+  contains: button => !button.detached, querySelectorAll: () => [], querySelector: () => null };
+let light=false;
 const document = { getElementById: node, querySelector: node,
+  body:{classList:{contains:key=>key==="light"&&light,toggle:()=>light=!light}},
   addEventListener(type, listener) { (listeners[type] ??= []).push(listener); } };
 const writes = [], alarms = [];
 function setTimeout(callback, ms) {
@@ -207,6 +209,8 @@ ${readFileSync(web + "filters.js", "utf8")}
 ${readFileSync(web + "loading.js", "utf8")}
 ${readFileSync(web + "lesson-patterns.js", "utf8")}
 ${readFileSync(web + "lessons.js", "utf8")}
+${readFileSync(web + "inbox.js", "utf8")}
+${readFileSync(web + "lesson-actions.js", "utf8")}
 ${readFileSync(web + "navigation.js", "utf8")}
 (async () => { ${scenario} })()
 `,
@@ -226,18 +230,18 @@ test("lesson reads require the saved source and drop replies across folder chang
   await settle();
   await visit("view",6);
   assert.match(screenRoot.innerHTML,/Choose a saved tasks folder/);
-  assert.ok(!calls.some(c=>c.action==="lessons"));
+  assert.ok(!calls.some(c=>["lessons","lessonList"].includes(c.action)));
   session.labels.saved="Approved";
   for(const stale of [
     {state:"busy"},
     {treeLabel:"a1a2a3a4a5a6",value:{learning:true,items:[],withheld:1}},
   ]){
     const delayedRead=hold("lessons");
-    const first=visit("view",6);
+    const first=visit("view",6,undefined,{kind:"reports",page:0});
     await settle();
     assert.equal(labels.saved,"Approved");
     assert.equal(generation,1);
-    delayed("Loading private reports…");
+    delayed("Loading lessons…");
     assert.deepEqual(calls.at(-1),{action:"lessons",generation:1});
     replies.saved={generation:2,labels:{project:"Calendar",saved:"Other"}};
     replies.lessons={treeLabel:"f001c0defeed",value:{learning:true,items:[],withheld:0}};
@@ -269,7 +273,7 @@ test("switching projects discards the old checkout label and counts", async (t) 
   await settle();
   session.labels.saved="Approved";
   const prior=hold("lessons");
-  const pending=visit("view",6);
+  const pending=visit("view",6,undefined,{kind:"reports",page:0});
   await settle();
   assert.deepEqual(calls.at(-1),{action:"lessons",generation:1});
   replies.project={generation:2,labels:{project:"Replacement"}};
@@ -631,3 +635,573 @@ test("invalid search keeps the scoped results, draft and applied event type unti
   `,
   );
 });
+
+test("lesson navigation requests one list at a time and never submits card data or decisions", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  const draft={operation:"import",symptom:"timeout",agents:["codex"],blocked:false,sameRevision:true,
+    problem:"Stopped. Extra detail.",fix:"Split the request",check:"Checked both results",ref:"Private ref"};
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[draft],more:true,withheld:0,full:false}};
+  await visit("view",6);
+  assert.deepEqual(calls.at(-1),{action:"lessonList",generation:1,kind:"pending",page:0});
+  assert.ok(!calls.some(c=>c.action==="lessons"));
+  assert.match(screenRoot.innerHTML,/lesson-pending" aria-selected="true"/);
+  assert.doesNotMatch(screenRoot.innerHTML,/Private ref/);
+  assert.match(screenRoot.innerHTML,/Stopped[.]/);
+  assert.doesNotMatch(JSON.stringify(snapshot),/Extra detail|Private ref|Split the request|Checked both results/);
+  checkScreen(false,"","Review on Mac");
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[draft],more:false,withheld:0,full:false}};
+  session.generation=2;
+  assert.deepEqual(await click("lesson-next"),[{action:"view"},{action:"lessonList",generation:2,kind:"pending",page:1}]);
+  assert.doesNotMatch(screenRoot.innerHTML,/lesson-next/);
+  session.generation=3;
+  assert.deepEqual(await click("lesson-prev"),[{action:"view"},{action:"lessonList",generation:3,kind:"pending",page:0}]);
+  const start=calls.length;
+  for (const action of ["lesson-next","lesson-prev","lesson-open-1","lesson-open-20","lesson-save","lesson-open-0"]) {
+    await dispatch("click",{closest:()=>({dataset:{action},detached:action==="lesson-open-0"})});
+  }
+  assert.equal(calls.length,start);
+  const choice=hold("lessonOpen");
+  const review={dataset:{action:"lesson-open-0"}};
+  await dispatch("click",{closest:()=>review});
+  assert.equal(review.disabled,true);
+  assert.equal(review.textContent,"Opening…");
+  const theme=document.querySelector('[data-action="theme"]');
+  assert.equal(theme.disabled,true);
+  await click("lesson-open-0");
+  assert.deepEqual(calls.slice(start),[{action:"lessonOpen",generation:3,index:0,dark:true}]);
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[],more:false,withheld:0,full:false}};
+  session.generation=4;
+  choice.resolve({state:"saved"});
+  await settle();
+  assert.deepEqual(calls.slice(start+1),[{action:"view"},{action:"lessonList",generation:4,kind:"pending",page:0}]);
+  assert.match(screenRoot.innerHTML,/Lesson saved privately/);
+  assert.doesNotMatch(screenRoot.innerHTML,/Stopped/);
+  assert.equal(theme.disabled,false);
+  await dispatch("click",{closest:()=>Object.assign(theme,{dataset:{action:"theme"}})});
+  assert.equal(light,true);
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[{...draft,agents:[],sameRevision:null}],more:false,withheld:0,full:false}};
+  session.generation=5;
+  await click("lesson-saved");
+  assert.deepEqual(calls.at(-1),{action:"lessonList",generation:5,kind:"saved",page:0});
+  assert.match(screenRoot.innerHTML,/View saved lesson/);
+  assert.doesNotMatch(screenRoot.innerHTML,/Lesson saved privately/);
+  const failure=hold("lessonOpen");
+  await click("lesson-open-0");
+  session.generation=6;
+  failure.reject(Error("Private failure"));
+  await settle();
+  assert.match(screenRoot.innerHTML,/Result unknown. Refresh and check both For review and Saved/);
+  assert.doesNotMatch(screenRoot.innerHTML,/Private failure/);
+  assert.equal(calls.filter(c=>c.action==="lessonOpen").length,2);
+  assert.deepEqual(calls.filter(c=>c.action==="lessonOpen").at(-1),{action:"lessonOpen",generation:5,index:0,dark:false});
+  assert.deepEqual(calls.at(-1),{action:"lessonList",generation:6,kind:"saved",page:0});
+  replies.lessons={value:{learning:true,items:[],withheld:0}};
+  session.generation=7;
+  let focused;
+  screenRoot.querySelector=selector=>({focus(){focused=selector;}});
+  await click("lesson-reports");
+  assert.equal(focused,".lesson-switch [aria-selected=true]");
+  assert.deepEqual(calls.at(-1),{action:"lessons",generation:7});
+  assert.match(screenRoot.innerHTML,/No retained reports/);
+  checkScreen(false);
+  focused=undefined;
+  await visit("refresh");
+  assert.equal(focused,".lesson-switch [aria-selected=true]");
+  assert.match(screenRoot.innerHTML,/id="lesson-tab-reports"[^>]*aria-selected="true"/);
+  await visit("view",6);
+  assert.equal(focused,"h1");
+  `,
+  );
+});
+
+test("late lists and decisions cannot repopulate a replaced Lessons view", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  const first=hold("lessonList");
+  const loading=visit("view",6);
+  await settle();
+  await visit("view",3);
+  first.resolve({treeLabel:"123456789abc",value:{items:[],withheld:5,full:true,more:false}});
+  await loading;
+  assert.doesNotMatch(screenRoot.innerHTML,/withheld|inbox is full/);
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[{operation:"build",symptom:"timeout",agents:["cursor"],blocked:false,sameRevision:false,
+    problem:"Old problem",fix:"Changed job",check:"Ran tests"}],more:false,withheld:0,full:false}};
+  await visit("view",6);
+  const decision=hold("lessonOpen");
+  await click("lesson-open-0");
+  replies.close={labels:{},generation:2};
+  await visit("close",0);
+  const count=calls.length;
+  decision.resolve({state:"saved"});
+  await settle();
+  assert.equal(calls.length,count);
+  assert.equal(page,0);
+  assert.equal(document.querySelector('[data-action="theme"]').disabled,false);
+  assert.doesNotMatch(screenRoot.innerHTML,/Old problem|Lesson saved privately|Approved/);
+  `,
+  );
+});
+
+test("interrupted lesson changes require recovery and refresh only reads the list", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[{operation:"build",symptom:"timeout",agents:["cursor"],blocked:false,sameRevision:true,
+    problem:"Stopped",fix:"Changed job",check:"Ran tests"}],more:false,withheld:0,full:false}};
+  await visit("view",6);
+  const failure=hold("lessonOpen");
+  await click("lesson-open-0");
+  replies.lessonList={state:"needs-recovery"};
+  const start=calls.length;
+  failure.reject(Error("Private failure"));
+  await settle();
+  assert.match(screenRoot.innerHTML,/folder needs recovery/);
+  assert.match(screenRoot.innerHTML,/last change is unknown.*recover this folder.*refresh and check/);
+  assert.doesNotMatch(screenRoot.innerHTML,/Retry|Private failure|lesson-open|saved privately|Stopped/);
+  assert.equal(screenRoot.innerHTML.match(/id="lesson-outcome"/g).length,1);
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[],more:false,withheld:0,full:false}};
+  await visit("refresh");
+  assert.deepEqual(calls.slice(start).map(c=>c.action),["view","lessonList","refresh","lessonList"]);
+  assert.match(screenRoot.innerHTML,/No suggestions for review/);
+  assert.doesNotMatch(screenRoot.innerHTML,/unknown|recovery|saved privately/);
+  `,
+  );
+});
+
+test("lesson tab arrows only move focus and Enter or Space replaces an open review with a fresh list", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  const item={operation:"test",symptom:"timeout",agents:["claude"],blocked:false,sameRevision:true,
+    problem:"Stopped",fix:"Split checks",check:"Ran tests"};
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[item],more:false,full:false,withheld:0}};
+  await visit("view",6);
+  assert.match(screenRoot.innerHTML,/role="tablist" aria-label="Lesson views"/);
+  assert.match(screenRoot.innerHTML,/role="tabpanel" aria-labelledby="lesson-tab-pending"/);
+  assert.equal(screenRoot.innerHTML.match(/aria-selected="true" aria-controls="lesson-panel" tabindex="0"/g).length,1);
+  assert.equal(screenRoot.innerHTML.match(/aria-selected="false" aria-controls="lesson-panel" tabindex="-1"/g).length,2);
+  let focused=0;
+  const tabs=["pending","saved","reports"].map((kind,index)=>({
+    dataset:{action:"lesson-"+kind},
+    parentElement:{querySelectorAll:()=>tabs}, matches:selector=>selector===".lesson-switch [role=tab]",
+    focus(){focused=index;},
+    click(){dispatch("click",{closest:()=>this});}
+  }));
+  const key=async key=>{
+    let prevented=false;
+    const sent=await dispatch("keydown",tabs[focused],{key,preventDefault(){prevented=true;}});
+    assert.equal(prevented,true);
+    return sent;
+  };
+  const first=hold("lessonOpen");
+  await click("lesson-open-0");
+  for (const [name,index] of [["ArrowLeft",2],["ArrowRight",0],["End",2],["Home",0],["ArrowRight",1]]) {
+    assert.deepEqual(await key(name),[]);
+    assert.equal(focused,index);
+  }
+  session.generation=2;
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[{...item,agents:[],sameRevision:null}],more:false,full:false,withheld:0}};
+  assert.deepEqual(await key("Enter"),[{action:"view"},{action:"lessonList",generation:2,kind:"saved",page:0}]);
+  assert.match(screenRoot.innerHTML,/role="tabpanel" aria-labelledby="lesson-tab-saved"/);
+  const second=hold("lessonOpen");
+  assert.deepEqual(await click("lesson-open-0"),[{action:"lessonOpen",generation:2,index:0,dark:true}]);
+  const count=calls.length;
+  first.resolve({state:"saved"});
+  await settle();
+  assert.equal(calls.length,count);
+  assert.doesNotMatch(screenRoot.innerHTML,/Lesson saved privately/);
+  assert.deepEqual(await click("lesson-open-0"),[]);
+  replies.lessons={value:{learning:true,items:[],withheld:0}};
+  session.generation=3;
+  assert.deepEqual(await key("ArrowRight"),[]);
+  assert.deepEqual(await key(" "),[{action:"view"},{action:"lessons",generation:3}]);
+  second.reject(Error("Previous panel closed"));
+  await settle();
+  assert.equal(calls.length,count+2);
+  assert.match(screenRoot.innerHTML,/No retained reports/);
+  assert.doesNotMatch(screenRoot.innerHTML,/Result unknown|Previous panel closed/);
+  `,
+  );
+});
+
+test("a project picker change invalidates an open native review before its reply", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[{operation:"test",symptom:"timeout",agents:["grok"],blocked:false,sameRevision:true,
+    problem:"Past issue",fix:"Split job",check:"Reran tests"}],more:false,full:false,withheld:0}};
+  await visit("view",6);
+  const waiting=hold("lessonOpen");
+  await click("lesson-open-0");
+  replies.project={labels:{project:"Replacement"},generation:2};
+  const start=calls.length;
+  await visit("project");
+  assert.equal(page,3);
+  assert.match(screenRoot.innerHTML,/Replacement/);
+  waiting.resolve({state:"saved"});
+  await settle();
+  assert.deepEqual(calls.slice(start),[{action:"project"}]);
+  assert.doesNotMatch(screenRoot.innerHTML,/Past issue|Lesson saved privately|Approved/);
+  `,
+  );
+});
+
+test("returning to the list restores focus and position, then the same slot opens only with a fresh generation", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  const item={operation:"build",symptom:"timeout",agents:["claude"],blocked:false,sameRevision:true,problem:"A build timed out"};
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[item,item],more:false,full:false,withheld:0}};
+  await visit("view",6);
+  const scroll=screenRoot.parentElement;
+  scroll.scrollTop=365;
+  let focused="",revealed=false;
+  screenRoot.querySelector=selector=>selector.startsWith("[data-action=") ? {
+    offsetTop:500,
+    focus(options){assert.equal(options.preventScroll,true);focused=selector;},
+    scrollIntoView(options){revealed=options.block==="nearest";}
+  } : null;
+  const prior={dataset:{action:"lesson-open-1"},offsetTop:450};
+  const decision=hold("lessonOpen");
+  await dispatch("click",{closest:()=>prior});
+  session.generation=2;
+  decision.resolve({state:"cancelled"});
+  await settle();
+  assert.equal(focused,'[data-action="lesson-open-1"]');
+  assert.equal(scroll.scrollTop,415);
+  assert.equal(revealed,true);
+  prior.detached=true;
+  assert.deepEqual(await dispatch("click",{closest:()=>prior}),[]);
+  const next=hold("lessonOpen");
+  assert.deepEqual(await click("lesson-open-1"),[{action:"lessonOpen",generation:2,index:1,dark:true}]);
+  session.generation=3;
+  next.resolve({state:"stale"});
+  await settle();
+  assert.match(screenRoot.innerHTML,/list changed/);
+  `,
+  );
+});
+
+test("forgetting the last saved lesson on a later page opens the previous page once with a new offer", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  const item={operation:"build",symptom:"timeout",agents:[],blocked:false,sameRevision:null,problem:"A build timed out"};
+  const last={treeLabel:"123456789abc",value:{items:[item],more:false,full:false,withheld:0}};
+  replies.lessonList=last;
+  await visit("view",6,undefined,{kind:"saved",page:1});
+  let focused;
+  screenRoot.querySelector=selector=>selector.startsWith("[data-action=") ? {
+    focus(){focused=selector;},scrollIntoView(){}
+  } : null;
+  const decision=hold("lessonOpen");
+  await click("lesson-open-0");
+  const start=calls.length;
+  let serial=1;
+  Object.defineProperty(replies,"view",{get(){return {...session,generation:++serial};}});
+  Object.defineProperty(replies,"lessonList",{get(){
+    return {treeLabel:"123456789abc",value:{items:serial===2?[]:Array(20).fill(item),more:false,full:false,withheld:0}};
+  }});
+  decision.resolve({state:"forgotten"});
+  await settle();
+  assert.deepEqual(calls.slice(start),[
+    {action:"view"},{action:"lessonList",generation:2,kind:"saved",page:1},
+    {action:"view"},{action:"lessonList",generation:3,kind:"saved",page:0}
+  ]);
+  assert.equal(focused,'[data-action="lesson-open-19"]');
+  assert.match(screenRoot.innerHTML,/Lesson forgotten/);
+  assert.doesNotMatch(screenRoot.innerHTML,/lesson-prev|No visible lessons/);
+  `,
+  );
+});
+
+test("a checkout-wide withheld count survives a return to the previous saved page", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[{operation:"test",symptom:"timeout",problem:"A run timed out",agents:[],blocked:false,sameRevision:null}],more:false,withheld:1,full:false}};
+  await visit("view",6,undefined,{kind:"saved",page:1});
+  const decision=hold("lessonOpen");
+  await click("lesson-open-0");
+  const prior=replies.lessonList;
+  let serial=1;
+  Object.defineProperty(replies,"view",{get(){return {...session,generation:++serial};}});
+  Object.defineProperty(replies,"lessonList",{get(){
+    return serial===2?{treeLabel:"123456789abc",value:{items:[],more:false,withheld:1,full:false}}:prior;
+  }});
+  const start=calls.length;
+  decision.resolve({state:"forgotten"});
+  await settle();
+  assert.deepEqual(calls.slice(start),[
+    {action:"view"},{action:"lessonList",generation:2,kind:"saved",page:1},
+    {action:"view"},{action:"lessonList",generation:3,kind:"saved",page:0}]);
+  assert.match(screenRoot.innerHTML,/1 item withheld/);
+  assert.match(screenRoot.innerHTML,/A run timed out/);
+  assert.doesNotMatch(screenRoot.innerHTML,/lesson-prev/);
+  `,
+  );
+});
+
+test("blocked and malformed offers cannot post an open, and a newly blocked decision refreshes the visible card", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  const draft={operation:"build",symptom:"timeout",agents:["claude"],sameRevision:true,problem:"A build timed out"};
+  const blocked={...draft,blocked:true};
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[blocked,draft,{...draft,blocked:false}],more:false,full:false,withheld:0}};
+  await visit("view",6);
+  assert.deepEqual(await click("lesson-open-0"),[]);
+  assert.deepEqual(await click("lesson-open-1"),[]);
+  const decision=hold("lessonOpen");
+  assert.deepEqual(await click("lesson-open-2"),[{action:"lessonOpen",generation:1,index:2,dark:true}]);
+  session.generation=2;
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[blocked,blocked,blocked],more:false,full:false,withheld:1}};
+  decision.resolve({state:"blocked"});
+  await settle();
+  assert.match(screenRoot.innerHTML,/Review paused. A matching copy is withheld/);
+  assert.doesNotMatch(screenRoot.innerHTML,/list changed|Lesson saved privately/);
+  assert.match(screenRoot.innerHTML,/disabled data-action="lesson-open-2"/);
+  assert.deepEqual(await click("lesson-open-2"),[]);
+  `,
+  );
+});
+
+test("only a single valid decision state can claim success", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  const draft={operation:"build",symptom:"timeout",agents:["claude"],sameRevision:true,problem:"A build timed out",blocked:false};
+  replies.lessonList={treeLabel:"123456789abc",value:{items:[draft],more:false,full:false,withheld:0}};
+  await visit("view",6);
+  let getter=false;
+  for(const reply of [
+    {state:"saved",extra:"Private text"}, {state:["saved"]}, {state:"forgotten"},
+    Object.create({state:"saved"}), {get state(){getter=true;return "saved";}},
+    {state:"dismissed",[Symbol()]:true}, {state:"unknown-state"}, {state:"uncertain"}, null
+  ]){
+    replies.lessonOpen=reply;
+    const before=session.generation++;
+    assert.deepEqual(await click("lesson-open-0"),[
+      {action:"lessonOpen",generation:before,index:0,dark:true},
+      {action:"view"},{action:"lessonList",generation:before+1,kind:"pending",page:0}]);
+    assert.match(screenRoot.innerHTML,/Result unknown. Refresh and check both For review and Saved/);
+    assert.doesNotMatch(screenRoot.innerHTML,/Private text|Lesson saved privately|Lesson forgotten|Matching suggestions/);
+  }
+  assert.equal(getter,false);
+  `,
+  );
+});
+
+test("a local-only open refusal gives the local disk guidance", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved="Approved";
+    const item={operation:"build",symptom:"timeout",agents:["claude"],blocked:false,sameRevision:true,problem:"A build timed out"};
+    replies.lessonList={treeLabel:"123456789abc",value:{items:[item],more:false,full:false,withheld:0}};
+    await visit("view",6);
+    const decision=hold("lessonOpen");
+    await click("lesson-open-0");
+    session.generation=2;
+    replies.lessonList={state:"local-only"};
+    decision.resolve({state:"local-only"});
+    await settle();
+    assert.match(screenRoot.innerHTML,/id="lesson-outcome"[^>]*>Choose a folder on a local disk, outside cloud storage\./);
+    assert.doesNotMatch(screenRoot.innerHTML,/Result unknown|lesson-open-|A build timed out/);
+    assert.equal(calls.filter(c=>c.action==="lessonOpen").length,1);
+    `,
+  );
+});
+
+test("the first list from a cloud folder gives local disk guidance without stale cards", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved="Approved";
+    replies.lessonList={state:"local-only"};
+    await visit("view",6);
+    assert.match(screenRoot.innerHTML,/Choose a folder on a local disk, outside cloud storage/);
+    assert.doesNotMatch(screenRoot.innerHTML,/Result unknown|lesson-open-/);
+    `,
+  );
+});
+
+test("an interrupted review gives one neutral warning per list until another review opens", async (t) => {
+  await interact(
+    t,
+    `
+  await settle();
+  session.labels.saved="Approved";
+  const draft={operation:"test",symptom:"timeout",problem:"Old problem",agents:["claude"],sameRevision:true,blocked:false};
+  const list={treeLabel:"123456789abc",value:{items:[draft],more:false,full:false,withheld:0}};
+  replies.lessonList=list;
+  await visit("view",6);
+  const decision=hold("lessonOpen");
+  await click("lesson-open-0");
+  const fresh={treeLabel:"fedcba098765",value:{...list.value,items:[{...draft,problem:"New problem"}]}};
+  replies.lessonList={...fresh,interrupted:true};
+  session.generation=2;
+  session.labels.project="Replacement";
+  await visit("view",6);
+  const warning="An earlier review ended before confirmation. Check For review and Saved in the original checkout before deciding again.";
+  assert.equal(screenRoot.innerHTML.split(warning).length,2);
+  assert.match(screenRoot.innerHTML,/New problem/);
+  const before=screenRoot.innerHTML;
+  decision.resolve({state:"saved"});
+  await settle();
+  assert.equal(screenRoot.innerHTML,before);
+  assert.doesNotMatch(before,/Old problem|Lesson saved privately|123456789abc|Calendar/);
+  session.generation=3;
+  await visit("view",6);
+  assert.equal(screenRoot.innerHTML.split(warning).length,2);
+  const cancel=hold("lessonOpen");
+  await click("lesson-open-0");
+  session.generation=4;
+  replies.lessonList=fresh;
+  cancel.resolve({state:"cancelled"});
+  await settle();
+  assert.ok(!screenRoot.innerHTML.includes(warning));
+  assert.match(screenRoot.innerHTML,/Review cancelled/);
+  for(const extra of [{interrupted:false},{interrupted:"true"},{interrupted:true,private:"old"},{state:"busy"}]){
+    replies.lessonList={...fresh,...extra};
+    await visit("view",6);
+    assert.match(screenRoot.innerHTML,/Lessons unavailable/);
+    assert.doesNotMatch(screenRoot.innerHTML,/earlier review|New problem|lesson-open/);
+  }
+  `,
+  );
+});
+
+for (const [kind, outcome, message] of [
+  ["pending", "saved", "Lesson saved privately"],
+  ["pending", "dismissed", "Matching suggestions in this checkout are hidden"],
+  ["saved", "forgotten", "Lesson forgotten"],
+]) {
+  for (const [readState, guidance] of [
+    ["needs-recovery", "/folder needs recovery.*recover this folder/s"],
+    ["checkout-changed", "/project changed.*Refresh/"],
+    ["local-only", "/Choose a folder on a local disk, outside cloud storage/"],
+    ["missing", "/Choose a saved tasks folder/"],
+    ["unavailable", "/Can’t read this folder/"],
+  ]) {
+    test(`${outcome} acknowledgment survives the ${readState} list response`, async (t) => {
+      await interact(
+        t,
+        `
+        await settle();
+        session.labels.saved="Approved";
+        const kind=${JSON.stringify(kind)}, outcome=${JSON.stringify(outcome)};
+        const item={operation:"build",symptom:"timeout",agents:kind==="pending"?["claude"]:[],blocked:false,sameRevision:kind==="pending"?true:null,problem:"Synthetic old card"};
+        replies.lessonList={treeLabel:"123456789abc",value:{items:[item],more:false,full:false,withheld:0}};
+        await visit("view",6,undefined,{kind,page:0});
+        let focused;
+        screenRoot.querySelector=selector=>({focus(){focused=selector;}});
+        const decision=hold("lessonOpen");
+        await click("lesson-open-0");
+        replies.lessonList={state:${JSON.stringify(readState)}};
+        session.generation=2;
+        decision.resolve({state:outcome});
+        await settle();
+        assert.ok(screenRoot.innerHTML.includes(${JSON.stringify(message)}));
+        assert.match(screenRoot.innerHTML,${guidance});
+        assert.doesNotMatch(screenRoot.innerHTML,/last change is unknown|Result unknown|Synthetic old card|lesson-open-/);
+        assert.equal(screenRoot.innerHTML.match(/id="lesson-outcome"/g).length,1);
+        assert.equal(focused,"#lesson-outcome");
+        assert.equal(calls.filter(c=>c.action==="lessonOpen").length,1);
+      `,
+      );
+    });
+  }
+}
+
+test("a lost acknowledgment followed by a changed checkout still warns against an uncertain retry", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved="Approved";
+    const item={operation:"build",symptom:"timeout",agents:["claude"],blocked:false,sameRevision:true,problem:"Synthetic old card"};
+    replies.lessonList={treeLabel:"123456789abc",value:{items:[item],more:false,full:false,withheld:0}};
+    await visit("view",6);
+    const decision=hold("lessonOpen");
+    await click("lesson-open-0");
+    replies.lessonList={state:"checkout-changed"};
+    session.generation=2;
+    decision.reject(Error("Private failure"));
+    await settle();
+    assert.match(screenRoot.innerHTML,/Result unknown. Refresh and check both For review and Saved/);
+    assert.match(screenRoot.innerHTML,/project changed.*Refresh/);
+    assert.doesNotMatch(screenRoot.innerHTML,/Private failure|Synthetic old card|lesson-open-|Lesson saved privately/);
+    assert.equal(calls.filter(c=>c.action==="lessonOpen").length,1);
+  `,
+  );
+});
+
+for (const [firstOutcome, secondOutcome] of [
+  ["saved", "dismissed"],
+  ["blocked", "blocked"],
+]) {
+  test(`a disabled replacement slot after ${firstOutcome} focuses the nearest enabled row before the status fallback`, async (t) => {
+    await interact(
+      t,
+      `
+    await settle();
+    session.labels.saved="Approved";
+    const item={operation:"build",symptom:"timeout",agents:["claude"],blocked:false,sameRevision:true,problem:"A build timed out"};
+    const blocked={...item,blocked:true};
+    const value=items=>({treeLabel:"123456789abc",value:{items,more:false,full:false,withheld:0}});
+    replies.lessonList=value([item,blocked,blocked,item,item]);
+    await visit("view",6);
+    let focused;
+    screenRoot.querySelector=selector=>{
+      const match=/lesson-open-(\\d+)/.exec(selector);
+      if(match) return {disabled:snapshot.lessons.value.items[Number(match[1])].blocked,focus(){focused=selector;},scrollIntoView(){}};
+      return {focus(){focused=selector;}};
+    };
+    const first=hold("lessonOpen");
+    await click("lesson-open-3");
+    session.generation=2;
+    replies.lessonList=value([item,blocked,blocked,blocked,item]);
+    first.resolve({state:${JSON.stringify(firstOutcome)}});
+    await settle();
+    assert.equal(focused,'[data-action="lesson-open-4"]');
+    const second=hold("lessonOpen");
+    await click("lesson-open-4");
+    session.generation=3;
+    replies.lessonList=value([blocked]);
+    second.resolve({state:${JSON.stringify(secondOutcome)}});
+    await settle();
+    assert.equal(focused,"#lesson-outcome");
+    assert.deepEqual(calls.filter(c=>c.action==="lessonOpen"),[
+      {action:"lessonOpen",generation:1,index:3,dark:true},
+      {action:"lessonOpen",generation:2,index:4,dark:true}
+    ]);
+  `,
+    );
+  });
+}

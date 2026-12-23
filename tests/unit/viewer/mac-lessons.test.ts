@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const source = ["components", "pages", "lesson-patterns", "lessons"]
+const source = [
+  "components",
+  "pages",
+  "lesson-patterns",
+  "lessons",
+  "inbox",
+  "lesson-actions",
+]
   .map((name) =>
     readFileSync("scripts/mac/dashboard/Web/" + name + ".js", "utf8"),
   )
@@ -21,7 +28,7 @@ const report = {
   created: 10,
   checked: null,
 };
-function render(data: object, call = "lessons(data)") {
+function render(data: object, call = 'lessons(data,{kind:"reports",page:0})') {
   return String(
     runInNewContext(source + "\n" + call, {
       labels: { project: "A <b>", saved: "<i>Chosen", activity: "Other" },

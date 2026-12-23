@@ -133,17 +133,8 @@ function lessonBody(result) {
     <p class="lesson-limits">Independent verification does not grant permission to share. Approval counts exclude revoked or replaced approvals. A retained record may no longer apply.</p>`;
 }
 
-function lessons(result) {
-  const checkout = `Checkout · <bdi>${escapeText(labels.project)}</bdi>`;
-  const tag = result.treeLabel ? " · " + escapeText(result.treeLabel) : "";
+function lessonReports(result) {
   return (
-    title(
-      `<span class="lesson-checkout">${checkout}${tag}</span>`,
-      "Private reports",
-      "Problems, fixes and independent checks on this Mac",
-      btn("Setup", "3"),
-    ) +
-    `<div class="lesson-source">${ico("folder")}<span>Saved tasks · ${sourceName("saved")}</span><span>Last 30 days</span></div>` +
     lessonBody(result) +
     '<details class="lesson-limits"><summary>Why can the counts differ?</summary><p>Activity counts client events. A saved task alone doesn’t create a report. Office guidance comes from team work. Publishing to Brain is separate.</p></details>'
   );
@@ -152,6 +143,7 @@ function lessons(result) {
 document.addEventListener("change", ({ target }) => {
   if (
     page !== 6 ||
+    snapshot.lessonView?.kind !== "reports" ||
     !["lesson-operation", "lesson-evidence"].includes(target.id)
   )
     return;

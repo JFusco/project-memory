@@ -10,7 +10,10 @@ const source = [
   "pages",
   "activity",
   "loading",
+  "lesson-patterns",
   "lessons",
+  "inbox",
+  "lesson-actions",
   "navigation",
 ]
   .map((part) => readFileSync(web + part + ".js", "utf8"))
