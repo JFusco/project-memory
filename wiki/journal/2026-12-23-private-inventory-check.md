@@ -2,6 +2,8 @@
 date: 2026-12-23
 topics: [architecture, lessons]
 plans: [2026-12-23-check-saved-test-file-selection-independently-30eb1a521e.md]
+issue: 'https://github.com/jfusco/project-memory/issues/332'
+issues: ['https://github.com/jfusco/project-memory/issues/332']
 ---
 
 # Separate a search comparison from a verified change
