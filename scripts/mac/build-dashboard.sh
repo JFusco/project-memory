@@ -56,11 +56,11 @@ done
 install -m 644 "$mac/dashboard/connection-sample.mjs" "$resources/connection-sample.mjs"
 install -m 644 "$mac/dashboard/codex-discovery.mjs" "$resources/codex-discovery.mjs"
 mkdir "$resources/Web"
-cp "$mac"/dashboard/Web/*.{html,js,css} "$resources/Web/"
+cp "$mac"/dashboard/Web/*.{html,js} "$mac"/dashboard/Web/ui/*.css "$resources/Web/"
 # Compile Activity's input tokens into the signed native palette.
 for mode in Dark Light; do
-    style="$resources/Web/pilot.css"
-    if test "$mode" = Light; then style="$resources/Web/app.css"; fi
+    style="$resources/Web/base.css"
+    if test "$mode" = Light; then style="$resources/Web/layout.css"; fi
     for token in soft mint; do
         hex=$(awk -v key="--$token:" '$1==key {print substr($2,2,6)}' "$style")
         [[ "$hex" =~ ^[[:xdigit:]]{6}$ ]]
