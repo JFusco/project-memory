@@ -48,7 +48,8 @@ test("For review displays escaped text, fixed categories and client names withou
   assert.match(html, /Calendar &lt;a&gt;.*&lt;tree&gt;/);
   assert.match(html, /Saved tasks · &lt;b&gt;Saved/);
   assert.match(html, /Build · Missing dependency/);
-  assert.match(html, /Unverified/);
+  assert.match(html, /<span class="inbox-flag">Unverified<\/span>/);
+  assert.doesNotMatch(html, /Open to check/);
   assert.match(
     html,
     /Codex CLI, Codex Desktop, Claude Code, Grok CLI, Cursor, Grok Build · Different commit/,
@@ -82,12 +83,20 @@ test("For review displays escaped text, fixed categories and client names withou
   assert.doesNotMatch(foreign, /unsafe-|__proto__/);
 });
 
-test("saved lessons stay unverified and have no automatic 30-day cutoff", () => {
+test("saved lessons defer checks to the native reader and have no automatic 30-day cutoff", () => {
   const html = render(
     {
       value: {
         ...blank,
-        items: [{ ...draft, agents: [], sameRevision: null }],
+        items: [
+          {
+            ...draft,
+            agents: [],
+            sameRevision: null,
+            measurement: "verified",
+            claim: "node-test-inventory/v1",
+          },
+        ],
       },
     },
     "saved",
@@ -95,7 +104,8 @@ test("saved lessons stay unverified and have no automatic 30-day cutoff", () => 
   assert.match(html, /lesson-saved" aria-selected="true"/);
   assert.match(html, /Saved privately/);
   assert.doesNotMatch(html, /Install|Ran |Reported check|<dl>|>Fix</);
-  assert.match(html, /Unverified/);
+  assert.match(html, /<span class="inbox-flag">Open to check<\/span>/);
+  assert.doesNotMatch(html, /verified|node-test-inventory|Search compared/i);
   assert.match(html, /until forgotten or learning is turned off/);
   assert.match(html, /data-action="lesson-open-0"[^>]*>View saved lesson</);
   assert.doesNotMatch(

@@ -7,6 +7,7 @@ struct LessonPanelInput: Decodable {
   let agents: [String]
   let sameRevision: Bool?
   let correction: Correction?
+  let measurement: LessonMeasurement?
 
   enum Correction: String, Decodable {
     case problem, fix, check, distinct, substantive
@@ -96,12 +97,15 @@ struct LessonPanelInput: Decodable {
   }
   var category: String { Self.label(operation) + " · " + Self.label(symptom) }
 
-  static func parse(_ data: Data) -> Self? {
+  static func parse(_ data: Data, listing: Bool = false) -> Self? {
     guard data.count <= 65536,
       let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
       let input = try? JSONDecoder().decode(Self.self, from: data),
-      object["sameRevision"] != nil, object.count == (input.correction == nil ? 11 : 12),
-      input.pending || input.correction == nil,
+      object["sameRevision"] != nil,
+      object.count == (input.measurement == nil && input.correction == nil ? 11 : 12),
+      input.correction == nil || (input.pending && !listing),
+      (input.measurement != nil) == (!input.pending && !listing),
+      input.measurement?.allows(input.operation, input.symptom) != false,
       ["pending", "saved"].contains(input.kind),
       operations.contains(input.operation), symptoms.contains(input.symptom),
       input.agents.allSatisfy({ clients[$0] != nil }),

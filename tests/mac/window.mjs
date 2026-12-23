@@ -1,4 +1,5 @@
 import { signDriver } from "./lesson-driver.mjs";
+import { inventoryReader } from "./lesson-inventory.mjs";
 import { verifyLessonLocation } from "./lesson-location.mjs";
 import { seedReview } from "./lesson-fixture.mjs";
 import { proposalDriver } from "./proposal-driver.mjs";
@@ -73,7 +74,8 @@ try {
     }) !== "candidate"
   )
     throw Error("Synthetic repeat unavailable");
-  await seedReview(example, await proposalDriver(bundle, f.root, example));
+  const relay = await proposalDriver(bundle, f.root, example);
+  await seedReview(example, relay);
   const project = f.init("Calendar");
   writeFileSync(
     join(project.root, "README.md"),
@@ -253,6 +255,7 @@ try {
         "Reply",
         "Lessons",
         "LessonPanel",
+        "LessonMeasurement",
         "LessonPanelColors",
         "LessonPanelActions",
         "LessonLocation",
@@ -287,6 +290,7 @@ try {
       "tests/mac/WindowCheck.swift",
       "tests/mac/ProposalSettingsCheck.swift",
       "tests/mac/LessonPanelCheck.swift",
+      "tests/mac/LessonMeasurementCheck.swift",
       "tests/mac/LessonReviewCheck.swift",
       "tests/mac/LessonChannelCheck.swift",
       "tests/mac/LessonInterruptionCheck.swift",
@@ -318,6 +322,7 @@ try {
     stdio: "inherit",
     timeout: deadline ? 720000 : 360000,
   });
+  if (!deadline) await inventoryReader(example, relay, probe, args);
   console.log("Synthetic window captures", shots);
 } finally {
   closeLesson?.();

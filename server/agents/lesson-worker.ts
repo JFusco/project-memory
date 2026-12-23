@@ -1,5 +1,6 @@
 import { parentPort, workerData } from "node:worker_threads";
 import { randomUUID } from "node:crypto";
+import { approvalDirectory } from "./approval-directory.ts";
 import { reviewOnMac } from "./mac-review.ts";
 import { authorizedLessonHost } from "./lesson-peer.ts";
 import type { PanelItem } from "./lesson-panel.ts";
@@ -39,5 +40,12 @@ function present(display: PanelItem) {
     parentPort!.postMessage({ nonce, display });
   });
 }
-const result = await reviewOnMac(raw, present, Date.now, live, accept);
+const result = await reviewOnMac(
+  raw,
+  present,
+  Date.now,
+  live,
+  accept,
+  approvalDirectory,
+);
 parentPort!.postMessage({ result });

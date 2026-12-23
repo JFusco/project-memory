@@ -9,6 +9,7 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
   private var clock: Task<Void, Never>?
   private let actions = LessonPanelActions()
   private weak var discard: NSButton?
+  private var confirmedText: [String]?
   private var active = false
   private var editors: [LessonPanelText] { view.fields.map(\.text) }
   private var values: [String] { editors.map(\.string) }
@@ -33,8 +34,10 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
     }
     for picker in [view.operation, view.symptom] {
       picker.target = self
-      picker.action = #selector(update)
+      picker.action = #selector(edited)
     }
+    view.claim.target = self
+    view.claim.action = #selector(associate(_:))
     view.primary.target = self
     view.primary.action = #selector(commit)
     update()
@@ -57,6 +60,7 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
 
   private func stop() {
     active = false
+    confirmedText = nil
     completion = nil
     clock?.cancel()
     clock = nil
@@ -98,7 +102,7 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
     else { return }
     let dismiss = sender === view.dismiss
     guard !dismiss || input.pending else { return }
-    let changed = input.changed(values, view.operation.value, view.symptom.value)
+    let changed = confirmedText != nil || input.changed(values, view.operation.value, view.symptom.value)
     if changed && discard !== sender {
       discard = sender
       view.hint.textColor = view.colors.error
@@ -123,21 +127,38 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
         let symptom = view.symptom.value
       else { return }
       let text = values
-      finish([
+      var reply = [
         "action": "save", "operation": operation, "symptom": symptom,
         "problem": text[0], "fix": text[1], "check": text[2],
-      ])
+      ]
+      if view.claim.isEnabled, view.claim.state == .on, let confirmedText,
+        zip(text, confirmedText).allSatisfy({ $0.utf8.elementsEqual($1.utf8) })
+      { reply["claim"] = LessonMeasurement.claim }
+      finish(reply)
       return
     }
     actions.confirmForget(view) { [weak self] in self?.finish(["action": "forget"]) }
   }
 
-  func textDidChange(_ notification: Notification) { update() }
+  func textDidChange(_ notification: Notification) { edited() }
 
-  @objc private func update() {
+  @objc private func edited() {
+    confirmedText = nil
+    update()
+  }
+
+  @objc private func associate(_ sender: NSButton) {
+    guard active, sender === view.claim, actions.allows(sender, in: view) else { return }
+    confirmedText = view.claim.state == .on ? values : nil
+    update()
+  }
+
+  private func update() {
     guard completion != nil else { return }
     discard = nil
     let issue = input.issue(values)
+    view.updateClaim(available: input.pending && input.sameRevision == true,
+      valid: issue == nil, selected: confirmedText != nil)
     let classified = !input.pending || (view.operation.value != nil && view.symptom.value != nil)
     view.primary.isEnabled = issue == nil && classified
     view.primary.alphaValue = view.primary.isEnabled ? 1 : 0.55

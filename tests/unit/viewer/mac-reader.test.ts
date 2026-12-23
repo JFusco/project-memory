@@ -168,6 +168,11 @@ esac
   precondition((try? offer([saved],"saved"))==nil)
   saved["blocked"]=false
   for (kind,original) in [("pending",allowed),("saved",saved)] {
+    var injected=original
+    injected["measurement"]="verified"
+    precondition((try? offer([injected],kind))==nil)
+    injected["sameRevision"]=nil
+    precondition((try? offer([injected],kind))==nil)
     for (problem,preview) in [("First sentence. Private second sentence.","First sentence."),
       (String(repeating:"x",count:138)+"📄Private tail",String(repeating:"x",count:138)+"📄…")] {
       var candidate=original
@@ -181,6 +186,36 @@ esac
   }
   let forgotten=try offer([saved],"saved").opening(0)
   precondition(forgotten["ref"] as? String==token)
+  func display(_ item:Object, _ kind:String, _ extra:Object) throws -> LessonPanelInput? {
+    var frame=item.filter { !["ref","blocked"].contains($0.key) }
+    frame["project"]="demo"
+    frame["checkout"]="/Projects/demo"
+    frame["folder"]="/Saved"
+    frame["kind"]=kind
+    frame["symptom"]="incomplete-result"
+    frame.merge(extra) { _, replacement in replacement }
+    return LessonPanelInput.parse(try JSONSerialization.data(withJSONObject:frame))
+  }
+  let savedWithoutResult=try display(saved,"saved",[:])
+  let draft=try display(allowed,"pending",[:])
+  precondition(savedWithoutResult==nil && draft != nil)
+  for state in ["verified","compared","contradicted","unsupported","unavailable","unassociated"] {
+    let result:Object=["measurement":state]
+    let reader=try display(saved,"saved",result)
+    let pending=try display(allowed,"pending",result)
+    precondition(reader?.measurement?.rawValue==state && pending==nil)
+  }
+  for bad:Any in [NSNull(),false,1,"unknown","Verified",["verified"],["state":"compared"]] as [Any] {
+    let reader=try display(saved,"saved",["measurement":bad])
+    precondition(reader==nil)
+  }
+  for bad:Object in [["claim":"node-test-inventory/v1"],["raw":"unexpected"],
+      ["operation":"build"],["symptom":"timeout"],["sameRevision":true],["correction":"fix"]] {
+    var frame=bad
+    frame["measurement"]="verified"
+    let reader=try display(saved,"saved",frame)
+    precondition(reader==nil)
+  }
   var s=Selection()
   try s.select("project",folder:Folder(root))
   try s.select("saved",folder:Folder(root))
@@ -214,6 +249,7 @@ esac
           "Activity",
           "Lessons",
           "LessonOffer",
+          "LessonMeasurement",
           "LessonPanelInput",
         ].map((name) => join(dir, name + ".swift")),
         main,

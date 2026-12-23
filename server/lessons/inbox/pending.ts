@@ -32,7 +32,14 @@ export const scopedWriters =
   "FROM proposal_writers WHERE epoch=? AND tree=? AND root=?";
 
 export function membership(copies: readonly Copy[]) {
-  return { key: copies[0].key, tokens: copies.map(({ token }) => token) };
+  const members = copies.map(({ token, agent, provider, stamp, revision }) => ({
+    token,
+    agent,
+    provider,
+    stamp,
+    revision,
+  }));
+  return { key: copies[0].key, members };
 }
 export type Membership = ReturnType<typeof membership>;
 
@@ -46,24 +53,36 @@ const matching =
 export function completeGroup(
   { db, now }: Store,
   { epoch, tree, root }: InboxScope,
-  { key, tokens }: Membership,
+  { key, members }: Membership,
 ) {
-  const expected = new Set(tokens);
-  if (!expected.size || expected.size !== tokens.length) return false;
+  const expected = new Map(members.map((m) => [m.token, m]));
+  if (!expected.size || expected.size !== members.length) return false;
   const rows = db
-    .prepare("SELECT token FROM lesson_pending" + matching)
+    .prepare(
+      "SELECT token,writer_stamp,revision FROM lesson_pending" + matching,
+    )
     .iterate(key, cutoff(now), epoch, tree, root);
-  for (const { token } of rows)
-    if (typeof token !== "string" || !expected.delete(token)) return false;
+  for (const { token, writer_stamp, revision } of rows) {
+    if (typeof token !== "string") return false;
+    const expectedCopy = expected.get(token);
+    if (
+      !expectedCopy ||
+      expectedCopy.stamp !== writer_stamp ||
+      expectedCopy.revision !== revision
+    )
+      return false;
+    expected.delete(token);
+  }
   return expected.size === 0;
 }
 
 export function consumeCopies(
   { db, now }: Store,
   { epoch, tree, root }: InboxScope,
-  { key, tokens }: Membership,
+  { key, members }: Membership,
 ) {
   // Never broaden the deletion to an unseen copy with the same key.
+  const tokens = members.map(({ token }) => token);
   if (!tokens.length || tokens.length > 200) throw Error("Stale proposal");
   const placeholders = tokens.map(() => "?").join(",");
   const deleted = db

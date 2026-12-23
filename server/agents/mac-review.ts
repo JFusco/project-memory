@@ -1,11 +1,9 @@
 import { decideLesson } from "../lessons/inbox/decide.ts";
 import { reviewDraft } from "../lessons/draft.ts";
-import { reviewPage } from "../lessons/inbox/review.ts";
+import { measureSaved } from "../lessons/inbox/measurement.ts";
+import { lessonInspection } from "./lesson-inspection.ts";
 import { decisionTime, sample } from "../lessons/inbox/scope.ts";
-import { digest } from "../projects/identity.ts";
-import { access, type Store } from "../store/access.ts";
-import { hasInbox } from "../store/inbox.ts";
-import { read } from "../store/read.ts";
+import { access } from "../store/access.ts";
 import { lessonSelection } from "./lesson-selection.ts";
 import { panelChoice, type PanelItem } from "./lesson-panel.ts";
 
@@ -32,20 +30,12 @@ export async function reviewOnMac(
   clock: () => number = Date.now,
   live: () => boolean = () => true,
   accept: () => boolean = () => true,
+  installation?: () => string,
 ) {
   let writing = false;
   try {
-    const {
-      kind,
-      page,
-      ref,
-      confirm,
-      expected,
-      home,
-      repo,
-      checkoutId,
-      revisionId,
-    } = lessonSelection(raw);
+    const selection = lessonSelection(raw);
+    const { kind, page, ref, confirm, expected, home, repo } = selection;
     const parent = process.ppid;
     const active = () => parent === process.ppid && parent > 1 && live();
     let lastTime = 0;
@@ -55,29 +45,12 @@ export async function reviewOnMac(
       lastTime = now;
       return now;
     };
-    const projectPage = (s: Store) => {
-      const { scope, anchor } = confirm(s);
-      if (!hasInbox(s.db)) throw Error("Not initialized");
-      const value = reviewPage(
-        { ...s, now: readTime() },
-        scope,
-        repo.revision,
-        kind,
-        page,
-      );
-      confirm(s);
-      return {
-        value,
-        epoch: scope.epoch,
-        binding: anchor,
-        checkoutId,
-        revisionId,
-        stamp: digest(JSON.stringify([revisionId, home])),
-        treeLabel: repo.tree.slice(0, 12),
-      };
-    };
-    const inspect = () => read(home, repo.project, projectPage);
-    const { epoch, ...snapshot } = inspect();
+    const { inspect, projectPage } = lessonInspection(
+      selection,
+      readTime,
+      installation,
+    );
+    const { epoch, proof, ...snapshot } = inspect();
     if (!ref) return { data: snapshot };
     const found = snapshot.value.items.find((item) => item.ref === ref);
     if (!found) return { state: "stale" };
@@ -97,6 +70,14 @@ export async function reviewOnMac(
       agents,
       sameRevision,
     };
+    if (kind === "saved")
+      item.measurement = measureSaved(
+        repo.root,
+        repo.revision,
+        proof,
+        active,
+        () => inspect().proof,
+      );
     let choice;
     for (;;) {
       if (!active()) return { state: "cancelled" };

@@ -1,5 +1,6 @@
 import { forgetReviewed } from "../../retention/lesson-saved.ts";
 import type { Store } from "../../store/access.ts";
+import { inventoryClaim, type InventoryClaim } from "./provenance.ts";
 import { inboxCard } from "./card.ts";
 import { dismissGroup } from "./dismiss.ts";
 import { reviewTargets, type ReviewKind } from "./review.ts";
@@ -9,6 +10,7 @@ import type { InboxScope } from "./scope.ts";
 export type LessonChoice =
   | {
       action: "save";
+      claim?: InventoryClaim;
       operation?: string;
       symptom?: string;
       problem: string;
@@ -55,5 +57,15 @@ export function decideLesson(
     { version: 1, operation, symptom, problem, fix, check },
   );
   if (!edited) return "invalid-edit";
-  return saveReviewed(s, scope, group, edited.card) ? "done" : "stale";
+  if (
+    choice.claim !== undefined &&
+    (choice.claim !== inventoryClaim ||
+      item.sameRevision !== true ||
+      edited.card.operation !== "test" ||
+      edited.card.symptom !== "incomplete-result")
+  )
+    return "invalid-edit";
+  return saveReviewed(s, scope, group, edited.card, choice.claim)
+    ? "done"
+    : "stale";
 }

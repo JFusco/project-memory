@@ -30,7 +30,7 @@ struct LessonOffer {
       ]
       let bytes = try JSONSerialization.data(
         withJSONObject: item.merging(context) { _, fixed in fixed })
-      guard let input = LessonPanelInput.parse(bytes) else { throw Refusal.invalid }
+      guard let input = LessonPanelInput.parse(bytes, listing: true) else { throw Refusal.invalid }
       keys.append(blocked ? nil : ref)
       var card = item.filter {
         ["operation", "symptom", "problem", "agents", "sameRevision"].contains($0.key)

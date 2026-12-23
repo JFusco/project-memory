@@ -45,7 +45,7 @@ function inboxCard(item, index, pending) {
       : "Other symptom";
   return `<article class="lesson-card inbox-card panel block" aria-labelledby="lesson-heading-${index}">
     <div class="inbox-heading"><h2 id="lesson-heading-${index}">${name} · ${detail}</h2>
-    <span class="inbox-flag">Unverified</span></div>
+    <span class="inbox-flag">${pending ? "Unverified" : "Open to check"}</span></div>
     <p class="inbox-summary" id="lesson-summary-${index}"><bdi>${escapeText(problemPreview(problem))}</bdi></p>
     <p class="inbox-byline">${pending ? inboxSource(item) : "Saved privately"}${warning}</p>
     <button class="btn${pending && !blocked ? " main" : ""}" ${blocked ? "disabled " : ""}data-action="lesson-open-${index}" aria-describedby="lesson-heading-${index} lesson-summary-${index}${blocked ? " lesson-hold-" + index : ""}">${pending ? "Review" : "View saved lesson"}</button>

@@ -160,7 +160,7 @@ final class LessonPanelActions {
 
 extension LessonPanelLayout {
   func freeze() {
-    for button in [primary, dismiss, back, cancel] { button.invalidate() }
+    for button in [primary, dismiss, back, cancel, claim] { button.invalidate() }
     for picker in [operation, symptom] {
       picker.isEnabled = false
       picker.menu?.cancelTracking()
@@ -169,7 +169,7 @@ extension LessonPanelLayout {
   }
 
   func configureFocus() {
-    let actions = dismiss.isHidden ? [cancel, primary] : [dismiss, cancel, primary]
+    let actions = dismiss.isHidden ? [cancel, primary] : [claim, dismiss, cancel, primary]
     let header: [NSView] = dismiss.isHidden ? [back] : [back, operation, symptom]
     let order: [NSView] = header + fields.map(\.text) + actions + [folder.text, scope.text]
     for (item, next) in zip(order, order.dropFirst() + [back]) { item.nextKeyView = next }

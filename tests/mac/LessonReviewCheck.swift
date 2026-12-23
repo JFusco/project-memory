@@ -130,6 +130,51 @@ extension Smoke {
     try await press("6")
   }
 
+  static func measurementCheck() async throws {
+    try await selectLessons()
+    if args[8] == "denied" {
+      try await press("lesson-saved")
+      let reader = try await openDraft()
+      guard reader.view.badge.stringValue == "Unavailable",
+        reader.view.fields[0].text.string.contains("manual count")
+      else { throw Refusal.invalid }
+      try await capture("reader-denied")
+      reader.view.back.performClick(nil)
+      try await outcome("Review cancelled")
+      print("Signed reader withheld evidence after installation denial")
+      return
+    }
+    let verified = args[8] == "verified"
+    if (try await js("document.body.classList.contains('light')") == "true") == verified {
+      try await press("theme")
+    }
+    let panel = try await openDraft()
+    guard !panel.view.claim.isHidden, panel.view.claim.state == .off else {
+      print("Missing test-file selection choice")
+      throw Refusal.invalid
+    }
+    let problem = panel.view.fields[0].text.string
+    panel.view.claim.performClick(nil)
+    guard panel.view.claim.state == .on else { throw Refusal.invalid }
+    try await capture("linked-" + args[8])
+    panel.view.primary.performClick(nil)
+    try await outcome("Lesson saved privately")
+    try await press("lesson-saved")
+    try await verify("!JSON.stringify(snapshot).includes('node-test-inventory') && !document.body.innerText.includes('Search compared') && !document.body.innerText.includes('Fix verified')")
+    let reader = try await openDraft()
+    let expected = verified ? "Fix verified" : "Search compared"
+    guard reader.view.fields[0].text.string == problem,
+      reader.view.badge.stringValue == expected, reader.view.detail.stringValue.contains("No tests ran")
+    else {
+      print("Signed reader failed to reproduce", expected, reader.view.badge.stringValue)
+      throw Refusal.invalid
+    }
+    try await capture("reader-" + args[8])
+    reader.view.back.performClick(nil)
+    try await outcome("Review cancelled")
+    print("Signed inbox reader reproduced", expected)
+  }
+
   static func cancelledReviewCheck() async throws {
     let sibling = try LessonChannel(contents: URL(fileURLWithPath: args[7]), opening: false)
     defer { sibling.cancel() }

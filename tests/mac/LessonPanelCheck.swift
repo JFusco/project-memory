@@ -16,6 +16,7 @@ enum LessonPanelCheck {
       "agents": saved ? [] : ["codex-desktop", "claude"],
     ]
     data["sameRevision"] = saved ? NSNull() : true as Any
+    if saved { data["measurement"] = "unassociated" }
     if let correction { data["correction"] = correction }
     func parse(_ key: String, _ value: Any) throws -> LessonPanelInput? {
       var candidate = data
@@ -32,7 +33,7 @@ enum LessonPanelCheck {
     return input
   }
 
-  private static func capture(_ window: NSWindow, _ destination: URL) async throws {
+  static func capture(_ window: NSWindow, _ destination: URL) async throws {
     try await Task.sleep(for: .milliseconds(450))
     guard window.isVisible, window.windowNumber > 0 else { throw Failure.display }
     let process = Process()
@@ -84,6 +85,7 @@ enum LessonPanelCheck {
     defer { window.close() }
     window.center()
     window.makeKeyAndOrderFront(nil)
+    try await LessonMeasurementCheck.verify(window, shots)
     guard let host = window.contentView else { throw Failure.display }
     var replies = [[String: String]]()
     func open(_ input: LessonPanelInput, dark: Bool = false, time: Double = 540)
@@ -103,7 +105,7 @@ enum LessonPanelCheck {
       let input = try card()
       let long = LessonPanelInput(kind: input.kind, project: "example-with-a-long-name", checkout: path, folder: input.folder,
         operation: input.operation, symptom: input.symptom, problem: input.problem, fix: input.fix,
-        check: input.check, agents: input.agents, sameRevision: input.sameRevision, correction: nil)
+        check: input.check, agents: input.agents, sameRevision: input.sameRevision, correction: nil, measurement: nil)
       let panel = open(long, dark: true)
       defer { panel.detach() }
       let view = panel.view
