@@ -1,17 +1,17 @@
 # Graph Report - project-memory  (2026-12-24)
 
 ## Corpus Check
-- 327 files · ~111,721 words
+- 327 files · ~111,791 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: .command 3, .plist 1)
 
 ## Summary
-- 2268 nodes · 6899 edges · 117 communities (89 shown, 28 thin omitted)
+- 2268 nodes · 6901 edges · 117 communities (89 shown, 28 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 345 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dad424be`
+- Built from commit: `085389b5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
