@@ -19,7 +19,7 @@ const SCAN_WAIT_BUDGET = 10 * 60_000;
 const UNKNOWN_READS = 6;
 const PASSING = new Set(["SUCCESS", "SKIPPED", "NEUTRAL"]);
 // A person must look at these, so the job fails after the scan; the other PRs are still handled.
-const FAILING = new Set(["error", "rebuild unconfirmed", "needs a person", "required check missing"]);
+const FAILING = new Set(["checks failed", "error", "rebuild unconfirmed", "needs a person", "required check missing"]);
 
 const MAX_REBUILDS = 3;
 const replayMarker = (head) => `<!-- wiki-sync-merge replay ${head} -->`;
@@ -261,7 +261,10 @@ async function mergeWikiSync({ repository = process.env.GITHUB_REPOSITORY, check
       if (current.changedFiles !== fileCount) return "incomplete file list";
       if (current.mergeable === "CONFLICTING") return replayConflict(current, currentTip);
       if (current.baseRefOid !== baseOid || currentTip !== tip) return "moved before merge";
-      if (current.mergeable !== "MERGEABLE" || greenState(current, pull.head.sha) !== "passed") return "not ready at merge";
+      if (current.mergeable !== "MERGEABLE") return "not ready at merge";
+      const finalChecks = greenState(current, pull.head.sha);
+      if (finalChecks === "failed") return "checks failed";
+      if (finalChecks !== "passed") return "not ready at merge";
       try {
         gh("pr", "merge", number, "--repo", repository, "--merge", "--match-head-commit", pull.head.sha);
       } catch (error) {
@@ -287,6 +290,7 @@ async function mergeWikiSync({ repository = process.env.GITHUB_REPOSITORY, check
       outcome = "error";
       log(`::error::PR #${pull.number}: ${oneLine(error.message)}`);
     }
+    if (outcome === "checks failed") log(`::error::Wiki PR #${pull.number}: checks failed on ${pull.head.sha}. Inspect the failed check before replaying.`);
     log(`PR #${pull.number}: ${outcome}`);
     results.push({ number: pull.number, outcome });
   }
