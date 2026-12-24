@@ -1,9 +1,4 @@
-import {
-  desktopSavePair,
-  inspectDesktop,
-  inspectDesktopPage,
-  needsRecovery,
-} from "./desktop-recovery.ts";
+import { inspectDesktopPage, needsRecovery } from "./desktop-recovery.ts";
 import { reviewDraft } from "../lessons/draft.ts";
 import { revalidate } from "../lessons/desktop/preview.ts";
 import { retireDraft } from "../lessons/desktop/retire.ts";
@@ -14,11 +9,10 @@ import { physicalFiles } from "../store/proposal-roster.ts";
 import { queueTime } from "../retention/desktop.ts";
 import { storage } from "../privacy/storage.ts";
 import { saveUnassigned } from "./unassigned-save.ts";
-import { reviewDestination } from "./desktop-destination.ts";
+import { desktopOffer, reviewDestination } from "./desktop-destination.ts";
 import {
   desktopRequest,
   desktopDecision,
-  desktopPathDisplay,
   type DesktopPanel,
 } from "./desktop-panel.ts";
 
@@ -39,7 +33,8 @@ export async function desktopReview(
   let committing = false;
   try {
     const request = desktopRequest(raw);
-    const { ref, selected } = request;
+    const { ref, comparison } = request;
+    let { selected } = request;
     const directory = host.installation();
     if (!host.live()) return { state: "cancelled" };
     if (storage(directory) !== directory) throw Error();
@@ -68,33 +63,16 @@ export async function desktopReview(
     );
     if (!ref) return value;
     if (!entry) return { state: "stale" };
-    const { grant, draft, project } = entry;
-    const checkout = desktopPathDisplay(grant.root);
-    const folder = desktopPathDisplay(grant.home);
-    const destination =
-      checkout === grant.root && folder === grant.home
-        ? inspectDesktop(directory, selected, () =>
-            reviewDestination(directory, entry, selected, fresh()),
-          )
-        : undefined;
-    const revision = destination?.target.repo.revision;
-    const { operation, symptom, problem, fix, check } = draft;
-    let item: DesktopPanel = {
-      kind: "unassigned",
-      project,
-      checkout,
-      folder,
-      operation,
-      symptom,
-      problem,
-      fix,
-      check,
-      canSave: !!destination,
-      sameRevision: revision ? revision === entry.revision : null,
-      ...(destination && {
-        savePair: desktopSavePair(location, grant.checkoutId, grant.physical),
-      }),
-    };
+    const { grant, draft } = entry;
+    let { item, destination } = desktopOffer(
+      directory,
+      entry,
+      location,
+      selected,
+      fresh,
+      "opening",
+      comparison,
+    );
     const beforeCommit = () => {
       committing = true;
     };
@@ -111,6 +89,32 @@ export async function desktopReview(
       if (!host.live()) return { state: "cancelled" };
       const choice = desktopDecision(await host.present(item));
       if (!choice || !host.live()) return { state: "cancelled" };
+      if (choice.action === "confirm") {
+        if (!item.canConfirm || destination) return { state: "stale" };
+        withQueue(directory, {}, (q) => revalidate(q, entry, fresh()));
+        if (!host.live()) return { state: "cancelled" };
+        // Only this draft's original grant can be confirmed. A fresh
+        // presentation and a separate human decision are still required.
+        selected = {
+          checkout: grant.root,
+          source: grant.home,
+          checkoutId: grant.checkoutId,
+          revisionId:
+            comparison?.checkout === grant.root
+              ? comparison.revisionId
+              : undefined,
+        };
+        ({ item, destination } = desktopOffer(
+          directory,
+          entry,
+          location,
+          selected,
+          fresh,
+          "confirmation",
+        ));
+        if (!destination) return { state: "stale" };
+        continue;
+      }
       if (choice.action === "dismiss") {
         withQueue(directory, { beforeCommit }, (q) => {
           revalidate(q, entry, fresh());
@@ -119,6 +123,7 @@ export async function desktopReview(
         });
         return { state: "dismissed" };
       }
+      const revision = destination?.target.repo.revision;
       if (!destination || !revision) return { state: "stale" };
       const { edit } = choice;
       const { tree, epoch } = grant;

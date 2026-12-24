@@ -166,6 +166,7 @@ for (const { name, label, saved, escaped } of [
         assert.equal(panel.checkout, saved ? repo.root : join(root, escaped));
         assert.equal(panel.folder, saved ? join(root, escaped) : home);
         assert.equal(panel.canSave, false);
+        assert.equal(panel.canConfirm, undefined);
         assert.equal(panel.sameRevision, null);
         return choice;
       });

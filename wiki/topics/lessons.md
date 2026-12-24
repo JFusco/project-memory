@@ -64,9 +64,9 @@ For the [optional edit reminder](./automatic.md#optional-desktop-draft-reminder)
 
 Open **Lessons** and look under **Desktop drafts** on **For review**. With no project selected the Desktop list is available from Lessons directly. You can review a suggestion before choosing a project. Its presence means a client proposed a lesson. The reported check is the client's description. Independent verification is separate.
 
-- Select **Review** to inspect the problem, fix and reported check. Check the checkout and saved folder. If the selection differs, return to the original project and saved folder before saving. A different checkout of the same project cannot receive this draft.
+- Select **Review** to inspect the problem, fix and reported check. Check the checkout and saved folder. If **Confirm project** appears, use it to unlock editing for the displayed folders. This leaves your dashboard selection unchanged. Only the separate save action keeps a lesson. A different checkout of the same project cannot receive this draft.
 - If the project changed after the draft arrived, check that the lesson still applies. Changes while the editor is open invalidate the decision. Review a fresh copy before saving.
-- **Save privately to this project** keeps the edited lesson and removes the suggestion in one operation. **Cancel** leaves it for later. **Dismiss this draft** removes its text. Either decision suppresses the original suggestion until its original 30-day deadline, even if you forget a saved lesson.
+- **Save privately** keeps the edited lesson and removes the suggestion in one operation. **Cancel** leaves it for later. **Dismiss this draft** removes its text. Either decision suppresses the original suggestion until its original 30-day deadline, even if you forget a saved lesson.
 - If the app cannot confirm a decision, check both **Desktop drafts** and **Saved** before trying again. Select the original project and saved folder for recovery. If recovery stays blocked, keep all project and queue files in place, including SQLite journals. Never remove a journal by hand.
 
 Intake is separate from saving, verification, recall and sharing. Live client registration requires separate delivery. The checks here use disposable projects.

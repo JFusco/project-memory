@@ -5,6 +5,19 @@ import AppKit
 @MainActor
 final class LessonPanelButton: NSButton {
   private var retired = false
+  var palette: (colors: LessonPanelColors, accent: Bool)? { didSet { updateButtonColors() } }
+  override var isEnabled: Bool { didSet { updateButtonColors() } }
+  var disabledInk: NSColor? { palette?.colors.muted }
+  // AppKit normally fades the title a second time on a disabled control.
+  // Keep native hit testing and accessibility, and draw the token color once.
+  override func draw(_ dirtyRect: NSRect) {
+    guard !isEnabled, let disabledInk else { super.draw(dirtyRect); return }
+    let title = NSMutableAttributedString(attributedString: attributedTitle)
+    title.addAttribute(.foregroundColor, value: disabledInk, range: NSRange(location: 0, length: title.length))
+    let height = ceil(title.size().height)
+    title.draw(in: NSRect(x: 0, y: floor((bounds.height - height) / 2), width: bounds.width, height: height))
+  }
+
   private var tracking = false
   private let created = ProcessInfo.processInfo.systemUptime
 
@@ -41,6 +54,7 @@ final class LessonPanelButton: NSButton {
 @MainActor
 final class LessonPanelPath: NSScrollView {
   let text = LessonPanelText(frame: NSRect(x: 0, y: 0, width: 100, height: 20))
+  var leading = false
   private var length: CGFloat = 0
   private var inspecting = false
   func configure(_ value: String, size: CGFloat, colors: LessonPanelColors) {
@@ -76,7 +90,7 @@ final class LessonPanelPath: NSScrollView {
     guard text.frame.width != width else { return }
     text.textContainer?.lineBreakMode = inspecting ? .byClipping : .byTruncatingMiddle
     text.textContainer?.containerSize = NSSize(width: width, height: 22)
-    text.alignment = inspecting && length > contentSize.width ? .left : .right
+    text.alignment = leading || (inspecting && length > contentSize.width) ? .left : .right
     text.setFrameSize(NSSize(width: width, height: contentSize.height))
     if inspecting { text.scrollRangeToVisible(text.selectedRange()) }
     else { contentView.scroll(to: .zero) }
@@ -155,25 +169,5 @@ final class LessonPanelActions {
         confirmed()
       }
     }
-  }
-}
-
-extension LessonPanelLayout {
-  func freeze() {
-    for button in [primary, dismiss, back, cancel, claim, recall, classification, evidence] { button.invalidate() }
-    for picker in [operation, symptom] {
-      picker.isEnabled = false
-      picker.menu?.cancelTracking()
-    }
-    for field in fields { field.text.isEditable = false }
-  }
-
-  func configureFocus() {
-    let actions = [claim, recall, dismiss, cancel, primary].filter { !$0.isHidden && $0.superview != nil }
-    let controls: [NSView] = [back, classification, operation, symptom, evidence]
-    let header = controls.filter { !$0.isHidden && $0.superview != nil }
-    let order: [NSView] = header + fields.map(\.text) + actions + [folder.text, scope.text]
-    for (item, next) in zip(order, order.dropFirst() + [back]) { item.nextKeyView = next }
-    layoutSubtreeIfNeeded()
   }
 }

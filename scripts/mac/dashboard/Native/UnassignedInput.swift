@@ -9,11 +9,13 @@ extension LessonPanelInput {
   static func unassigned(_ value: Object) -> Self? {
     let correction = (value["correction"] as? String).flatMap(Correction.init(rawValue:))
     let same = flag(value["sameRevision"])
+    let confirm = value["canConfirm"] != nil
     let pair = value["savePair"] as? String
     guard
       value["kind"] as? String == "unassigned",
       let save = flag(value["canSave"]), correction == nil || save,
-      value.count == 11 + (save ? 1 : 0) + (correction == nil ? 0 : 1),
+      !confirm || (!save && flag(value["canConfirm"]) == true),
+      value.count == 11 + (save || confirm ? 1 : 0) + (correction == nil ? 0 : 1),
       save ? pair.map(UnassignedPage.validBinding) == true : value["savePair"] == nil,
       save ? same != nil : value["sameRevision"] is NSNull,
       let project = value["project"] as? String, plain(project, 255, path: true), !project.contains("/"),
@@ -27,14 +29,15 @@ extension LessonPanelInput {
     return Self(kind: "unassigned", project: project, checkout: root, folder: folder,
       operation: operation, symptom: symptom, problem: problem, fix: fix, check: check,
       agents: [], sameRevision: same, correction: correction, measurement: nil,
-      hintOptIn: nil, canSave: save, savePair: pair)
+      hintOptIn: nil, canSave: save, canConfirm: confirm, savePair: pair)
   }
 
   var reviewSource: String {
     if desktopDraft {
-      if !permitsSave { return "Codex Desktop  ·  Choose \(project) to save this draft." }
+      if canConfirm == true { return project }
+      if !permitsSave { return project + "  ·  Read only" }
       let note = sameRevision == false ? " since this draft arrived. Check the fix again." : ""
-      return "Codex Desktop  ·  " + revision + note
+      return project + "  ·  " + revision + note
     }
     let names = agents.compactMap { Self.clients[$0] }.sorted()
     return names.joined(separator: ", ") + "  ·  " + revision
@@ -42,13 +45,14 @@ extension LessonPanelInput {
 
   var reviewGuide: String {
     guard desktopDraft else { return guidance }
+    if canConfirm == true { return "Confirm to edit. Nothing is saved yet." }
     return permitsSave
-      ? "Save confirms both the project shown above and your edits. It doesn’t verify or share this lesson."
-      : "Cancel, choose the project shown above, then select its saved folder in Project settings."
+      ? "Saving keeps this lesson private and unverified."
+      : "If the project changed, reopen Lessons and choose Refresh. Otherwise check the saved folder."
   }
 
   var reviewPolicy: String {
-    desktopDraft ? "Dismiss hides this draft and matching repeats until its original expiry. Cancel keeps it for later." : policy
+    desktopDraft ? "Cancel keeps this draft. Dismiss hides matching drafts until expiry." : policy
   }
 }
 
@@ -62,7 +66,7 @@ extension LessonPanelLayout {
     button(cancel, input.pending ? "Cancel" : "Done", input.pending ? colors.bright : colors.onAccent, main: !input.pending)
     cancel.keyEquivalent = "\r"
     let ink = input.pending ? colors.onAccent : colors.error
-    let action = desktop ? "Save privately to this project" : input.pending ? "Save privately" : "Forget…"
+    let action = input.pending ? "Save privately" : "Forget…"
     button(primary, action, ink, main: input.pending)
     if desktop { primary.setAccessibilityHelp(input.reviewGuide) }
     primary.hasDestructiveAction = !input.pending

@@ -15,6 +15,7 @@ export type DesktopPanel = {
   fix: string;
   check: string;
   canSave: boolean;
+  canConfirm?: true;
   sameRevision: boolean | null;
   savePair?: string;
   correction?: Correction;
@@ -83,12 +84,22 @@ export function desktopRequest(raw: unknown) {
   }
   if (
     typeof checkout !== "string" ||
-    typeof source !== "string" ||
     !safeDesktopPath(checkout) ||
-    !safeDesktopPath(source) ||
     (checkoutId !== undefined && !hash(checkoutId)) ||
     (revisionId !== undefined && !hash(revisionId))
   )
+    throw Error("Invalid selection");
+  // A checkout pinned by Activity is only a constraint. It cannot
+  // substitute for a saved folder or authorize project inspection.
+  if (open && source === undefined && (checkoutId || revisionId)) {
+    return {
+      page,
+      ref: binding,
+      inspection,
+      comparison: { checkout, checkoutId, revisionId },
+    };
+  }
+  if (typeof source !== "string" || !safeDesktopPath(source))
     throw Error("Invalid selection");
   return {
     page,
@@ -100,6 +111,11 @@ export function desktopRequest(raw: unknown) {
 
 // The native Desktop editor never offers a claim, hint or sharing choice.
 export function desktopDecision(raw: unknown) {
+  if ((raw as { action?: unknown } | null)?.action === "confirm") {
+    const message = fields(raw, ["action"]);
+    if (!Object.hasOwn(message, "action")) throw Error("Invalid decision");
+    return { action: "confirm" as const };
+  }
   const choice = panelChoice(raw, "pending");
   if (!choice || choice.action === "dismiss") return choice;
   if (choice.action !== "save" || "claim" in choice)

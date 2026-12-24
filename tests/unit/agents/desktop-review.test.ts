@@ -88,7 +88,7 @@ test("a Desktop decision saves exactly the reviewed words and consumes only that
   assert.equal(inspect().rows[0].state, "saved");
 });
 
-test("opening without a matching project allows cancellation and dismissal only", async (t) => {
+test("an unconfirmed preview refuses direct saves but allows cancellation and dismissal", async (t) => {
   const { open, repo, git, home, root, run, save, stored, inspect, request } =
     await proposed(t);
   const linked = join(root, "linked");
