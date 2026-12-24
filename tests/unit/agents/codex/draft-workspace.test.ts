@@ -45,6 +45,36 @@ test("one ordinary composer turn supplies only a per-call workspace claim", () =
     assert.equal(draftWorkspace(metadata({ workspaces })), undefined);
 });
 
+test("the Codex client label belongs only to the Desktop turn", () => {
+  const desktop = { source: "codex" };
+  for (const source of ["codex", "interactive", "startup", "resume"])
+    assert.equal(draftWorkspace(metadata({ source })), root);
+
+  for (const source of ["Codex", "codex ", "automation", "unknown", null, 1])
+    assert.equal(draftWorkspace(metadata({ source })), undefined);
+  assert.equal(draftWorkspace({ ...metadata(desktop), ...desktop }), undefined);
+  assert.equal(
+    draftWorkspace(metadata({ ...desktop, workspaces: { [root]: desktop } })),
+    undefined,
+  );
+  for (const conflict of [
+    { turnTrigger: "automation" },
+    { threadSource: "agent_created_thread" },
+    { session_source: "background" },
+    { sessionSource: "worker" },
+    { mode: "review" },
+    { is_reviewer: true },
+    { interactive: false },
+    { parent_thread_id: "other" },
+    { "x-codex-agent-id": "worker" },
+    { workspaces: { [root]: {}, "/other": {} } },
+  ])
+    assert.equal(
+      draftWorkspace(metadata({ ...desktop, ...conflict })),
+      undefined,
+    );
+});
+
 test("require consistent turn labels and reject delegated or background work", () => {
   for (const patch of [
     { session_id: "other" },
