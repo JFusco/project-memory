@@ -10,7 +10,7 @@ export function excludedModes(terminal: boolean) {
     : "exec|e|review|exec-review";
   return "(^|[[:space:]])(" + modes + ")([[:space:]]|$)";
 }
-function codexHost() {
+export function codexHost(): "desktop" | "terminal" | false {
   let pid = process.ppid;
   for (let n = 0; n < 4 && pid > 1; n++) {
     const line = execFileSync(
@@ -27,7 +27,7 @@ function codexHost() {
       const terminal = tty !== "??" && tty !== "?";
       if (!foregroundMode(String(pid), parent, excludedModes(terminal)))
         return false;
-      if (terminal) return true;
+      if (terminal) return "terminal";
       const launcher = execFileSync("/bin/ps", ["-p", parent, "-o", "comm="], {
         encoding: "utf8",
         timeout: 500,
@@ -35,7 +35,8 @@ function codexHost() {
       return (
         /^\/Applications\/(ChatGPT|Codex)\.app\//.test(command) &&
         /^\/Applications\/(ChatGPT|Codex)\.app\//.test(launcher) &&
-        process.env.CODEX_INTERNAL_ORIGINATOR_OVERRIDE === "Codex Desktop"
+        process.env.CODEX_INTERNAL_ORIGINATOR_OVERRIDE === "Codex Desktop" &&
+        "desktop"
       );
     }
     if (!["node", "zsh", "bash", "sh"].includes(name)) return false;
@@ -46,7 +47,7 @@ function codexHost() {
 export function interactive(
   agent: string,
   env: NodeJS.ProcessEnv = process.env,
-  codex = codexHost,
+  codex = () => Boolean(codexHost()),
 ) {
   if (
     env.CI ||

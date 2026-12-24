@@ -218,6 +218,8 @@ No setup runs automatically. To remove the integration, close the test host and 
 
 Of the two hook paths, only `auto-hook` can return [baseline context](../../server/baseline/context.ts) at startup or on an eligible Claude Code or Codex `UserPromptSubmit`. It supplies current [reviewed facts](./baseline.md) once per distinct context for that checkout, client and conversation.
 
+For an explicitly configured Desktop observer, [an edit reminder](../../server/agents/codex/draft-reminder.ts) can return fixed additional context after a recorded patch. The [claim](../../server/sessions/claim-reminder.ts) runs inside the observation transaction. One digest per checkout, client, session and turn expires with other deliveries. A recoverable claim failure preserves activity. Only a committed result reaches the client. If the client misses that reply, the observer does not retry. The hook never opens the draft queue or grants access. See [setup and rollback](./automatic.md#optional-desktop-draft-reminder).
+
 ## Follow one automatic handoff
 
 This path is internal. A normal client installation cannot enable it.
