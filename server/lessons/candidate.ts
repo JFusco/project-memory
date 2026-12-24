@@ -1,9 +1,7 @@
 import { digest } from "../projects/identity.ts";
 import type { Store } from "../store/access.ts";
 import { source, type Source } from "./source.ts";
-import { observation, receipt } from "./validate.ts";
-
-const skipped = receipt({ version: 1, status: "skipped" });
+import { observation, receipt, skipped } from "./validate.ts";
 
 // Run inside the caller's authorized transaction. A database error must
 // escape to access() so partial writes cannot be committed.

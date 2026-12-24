@@ -99,6 +99,8 @@ For a [linked test file check](lessons.md#check-test-file-selection), the [priva
 
 ### Stage a Desktop draft
 
+[Tool discovery](../../server/mcp/proposal-protocol.ts) uses the advertised schema. The host and worker each [compile the validation rules](../../server/lessons/validate.ts) from a private copy on first use. The [Mac build](../../scripts/mac/build-dashboard.sh) also checks the packaged validator. A listing alone cannot demonstrate that the agent saw the tool or submitted a draft.
+
 The signed [Desktop launcher](../../scripts/mac/dashboard/Native/DesktopDraftClient.swift) verifies the running installation and its ancestry. The [stdio worker](../../server/agents/proposal-stream.ts) recognizes a [single eligible workspace](../../server/agents/codex/draft-workspace.ts) without passing the rest of the metadata to storage. The [admission check](../../server/lessons/desktop/admit.ts) pins the approved build, checkout and learning period. It takes a read snapshot of the project before reserving the [installation queue](../../server/store/desktop-queue.ts). Intake can write only to that queue.
 
 [Native Lesson Sources](../../scripts/mac/dashboard/Native/DesktopSettings.swift) sends previewed changes through a separate authenticated channel to [Desktop enrollment](../../server/projects/desktop-enrollment.ts). [Clock recovery](../../server/retention/desktop.ts) runs under a queue-only lock. The [operator guide](lessons.md#codex-desktop-drafts) explains limits, withdrawal and expiry. Neither the CLI roster nor the WebKit bridge carries unassigned text.
