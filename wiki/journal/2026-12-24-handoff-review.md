@@ -1,6 +1,8 @@
 ---
 topics: [ask-me, architecture]
 plans: [2026-12-24-review-changes-to-saved-handoffs-397ca467a9.md]
+issue: 'https://github.com/jfusco/project-memory/issues/394'
+issues: ['https://github.com/jfusco/project-memory/issues/394']
 ---
 # Show what a reviewed handoff will replace
 
