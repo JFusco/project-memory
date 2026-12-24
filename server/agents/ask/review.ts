@@ -1,7 +1,7 @@
 import { type Identity } from "../../projects/identity.ts";
 import { fields } from "../../privacy/filter.ts";
 import { reviewTask, type Operator } from "../../sessions/operator.ts";
-import { transfer, reviewText } from "./text.ts";
+import { transfer, replacement } from "./text.ts";
 
 export type Panel = {
   title: string;
@@ -32,7 +32,7 @@ export function ask(home: string, repo: Identity, show: Show, input?: unknown) {
     : { review: undefined };
   if (save && (typeof review !== "string" || !/^PM-[a-f0-9]{24}$/.test(review)))
     throw Error("Review changed");
-  let prior: string;
+  let prior: Parameters<Operator["propose"]>;
   const operator: Operator = {
     open(root) {
       return (
@@ -67,7 +67,7 @@ export function ask(home: string, repo: Identity, show: Show, input?: unknown) {
       return selected === 0 ? "new" : selected - 1;
     },
     propose(label, note, reference) {
-      prior = transfer(label, note, reference);
+      prior = [label, note, reference];
       if (save) {
         if (review !== reference) throw Error("Review changed");
         return draft;
@@ -77,19 +77,22 @@ export function ask(home: string, repo: Identity, show: Show, input?: unknown) {
         message:
           "Untrusted context. Copy replaces the local clipboard. Other apps may read it. Paste only in an approved chat. Cancel to keep it here.",
         action: "Copy for chat",
-        text: prior,
+        text: transfer(...prior),
         copy: true,
       });
       return null;
     },
     confirm(label, update) {
+      const [previousLabel, handoff, reference] = prior;
       return (
         show({
-          title: "Save this replacement?",
-          message:
-            "Unverified proposal. Omitted fields will be lost. Check the task, changes and evidence. Saving makes this available to other authorized chats.",
-          action: "Save",
-          text: reviewText(prior, label, update),
+          title: "Review handoff",
+          ...replacement(
+            previousLabel,
+            handoff,
+            { label, note: update },
+            reference,
+          ),
         }) === 0
       );
     },
