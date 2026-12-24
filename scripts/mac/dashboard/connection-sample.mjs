@@ -120,7 +120,10 @@ export async function sample(cli, parent, check, finished = idle, { terminalStop
       for (const dir of dirs) mkdirSync(dir, { mode: 0o700 });
       original = snapshot();
       run("/usr/bin/git", ["init", "--template=", "-q"]);
-      run("/usr/bin/git", ["-c", "core.hooksPath=/dev/null", "-c", "user.name=Sample", "-c",
+      // A detached maintenance process can change .git after the safety snapshot.
+      // Only this throwaway commit opts out. The cleanup checks stay strict.
+      run("/usr/bin/git", ["-c", "maintenance.auto=false", "-c", "core.hooksPath=/dev/null",
+        "-c", "user.name=Sample", "-c",
         "user.email=sample@example.invalid", "commit", "--allow-empty", "-qm", "Sample"]);
       stage = "The local Project Memory check was unavailable.";
       if (readdirSync(cwd).join() !== ".git" || readdirSync(memory).length) throw Error();
