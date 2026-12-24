@@ -55,6 +55,12 @@ extension Dashboard {
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { false }
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    (sender.contentView as? LessonWorkspace)?.keepEditing() != true
+  }
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    (window?.contentView as? LessonWorkspace)?.keepEditing() == true ? .terminateCancel : .terminateNow
+  }
   func windowWillClose(_ notification: Notification) {
     closed = true
     sources?.detach()

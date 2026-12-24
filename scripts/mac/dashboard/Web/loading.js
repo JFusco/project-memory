@@ -1,4 +1,5 @@
-function loadingCaption({ action, page, tab }) {
+function loadingCaption({ action, page, tab, reports }) {
+  if (reports) return "Loading task reports…";
   if (action === "task") return "Loading task…";
   if (action === "record") return "Loading event…";
   if (page === 5 && labels.project) {

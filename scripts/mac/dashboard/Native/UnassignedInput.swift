@@ -32,6 +32,7 @@ extension LessonPanelInput {
 
   var reviewSource: String {
     if desktopDraft {
+      if !permitsSave { return "Codex Desktop  ·  Choose \(project) to save this draft." }
       let note = sameRevision == false ? " since this draft arrived. Check the fix again." : ""
       return "Codex Desktop  ·  " + revision + note
     }
@@ -43,7 +44,7 @@ extension LessonPanelInput {
     guard desktopDraft else { return guidance }
     return permitsSave
       ? "Save confirms both the project shown above and your edits. It doesn’t verify or share this lesson."
-      : "To save, choose the matching checkout and saved folder in Setup, then reopen this draft."
+      : "Cancel, choose the project shown above, then select its saved folder in Project settings."
   }
 
   var reviewPolicy: String {
@@ -54,11 +55,11 @@ extension LessonPanelInput {
 extension LessonPanelLayout {
   func configureActions(_ input: LessonPanelInput) {
     let desktop = input.desktopDraft
-    button(back, desktop ? "←  Unassigned" : input.pending ? "←  For review" : "←  Saved", colors.mint)
+    button(back, desktop ? "←  For review" : input.pending ? "←  For review" : "←  Saved", colors.mint)
     button(dismiss, desktop ? "Dismiss this draft" : "Dismiss", colors.bright)
     dismiss.isHidden = !input.pending
     dismiss.setAccessibilityHelp(input.reviewPolicy)
-    button(cancel, "Cancel", colors.bright)
+    button(cancel, input.pending ? "Cancel" : "Done", input.pending ? colors.bright : colors.onAccent, main: !input.pending)
     cancel.keyEquivalent = "\r"
     let ink = input.pending ? colors.onAccent : colors.error
     let action = desktop ? "Save privately to this project" : input.pending ? "Save privately" : "Forget…"

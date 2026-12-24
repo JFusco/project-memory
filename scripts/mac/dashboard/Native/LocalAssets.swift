@@ -57,11 +57,15 @@ final class LocalAssets: NSObject, WKURLSchemeHandler {
 }
 
 final class LocalWebView: WKWebView {
+  private var canFocus: Bool {
+    guard let pane = superview as? LessonWorkspace else { return true }
+    return pane.sourceView == nil && pane.editor == nil && pane.unassignedView?.inline != false
+  }
   override var acceptsFirstResponder: Bool {
-    (superview as? LessonWorkspace)?.sourceView == nil && super.acceptsFirstResponder
+    canFocus && super.acceptsFirstResponder
   }
   override var canBecomeKeyView: Bool {
-    (superview as? LessonWorkspace)?.sourceView == nil && super.canBecomeKeyView
+    canFocus && super.canBecomeKeyView
   }
   override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) { menu.removeAllItems() }
   override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { [] }

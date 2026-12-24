@@ -82,12 +82,12 @@ extension Smoke {
     try await verify(
       """
       getComputedStyle(document.querySelector('#screen [data-action=add-client]')).backgroundColor !==
-        getComputedStyle(document.querySelector("#screen [data-action='3']")).backgroundColor
+        getComputedStyle(document.querySelector('#screen [data-action=lesson-sources]')).backgroundColor
       """)
   }
 
   static func clientsWithProject() async throws {
-    let table = "document.querySelector('#screen table').innerText"
+    let table = "JSON.stringify([...document.querySelectorAll('#screen table')].map(t => t.textContent))"
     let before = try await js(table)
     try await checkPrimaryAction()
     try await click("#screen [data-action=add-client]")
@@ -125,7 +125,7 @@ extension Smoke {
     try await press("client-done")
     try await screen("Connections")
     try await expect("Saved access from Saved")
-    try await expect("Last activity from Activity")
+    try await verify("labels.activity === 'Activity' && !document.body.innerText.includes('Last activity from Activity')")
     guard try await js(table) == before else {
       print("Client access or activity changed after viewing instructions")
       throw Refusal.invalid
@@ -158,7 +158,8 @@ extension Smoke {
     projectFixture = "Reminders"
     defer { projectFixture = "Calendar" }
     try await click("#projects [data-action=project]")
-    try await screen("Setup")
+    try await screen("Lessons")
+    try await openProjectSettings()
     try await expect("Reminders")
     try await expect("No folder selected")
     try await press("2")
@@ -166,14 +167,12 @@ extension Smoke {
     try await verify("!$('client-command') && !$('client-search')")
     try await verify("!document.body.innerText.includes('1 recipient')")
     try await press("add-client")
-    try await click("#picker")
-    try await click("#projects [data-action=close]")
-    try await screen("Overview")
+    try await closeProject()
     try await verify("!$('client-search') && !document.body.innerText.includes('Reminders')")
     try await press("2")
     try await screen("Connections")
     try await expect("Choose project")
-    try await press("0")
-    try await screen("Overview")
+    try await press("6")
+    try await screen("Lessons")
   }
 }

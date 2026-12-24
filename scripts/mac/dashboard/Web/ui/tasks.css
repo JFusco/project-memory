@@ -1,3 +1,27 @@
+table,
+#client-health,
+#client-health p {
+  margin-top: var(--spacing-panel);
+}
+#client-health summary {
+  @apply cursor-pointer text-accent rounded-control px-control-inset py-row;
+  font-weight: var(--font-weight-label);
+}
+#client-health summary:hover {
+  background: var(--color-hover);
+}
+.sources,
+td,
+th,
+.sheet > .row p {
+  overflow-wrap: anywhere;
+}
+.sheet > .row > div {
+  min-width: 0;
+}
+.sheet > .row p:empty {
+  display: none;
+}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -57,9 +81,6 @@ td small {
   }
   .sheet .row {
     flex-wrap: wrap;
-  }
-  .sheet .row .link {
-    font-size: var(--text-caption);
   }
   .task-grid {
     gap: 10px;

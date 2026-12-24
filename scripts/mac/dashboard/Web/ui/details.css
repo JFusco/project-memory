@@ -120,5 +120,5 @@ button:focus-visible {
   gap: 6px 20px;
   color: var(--color-edge);
   font-size: var(--text-label);
-  margin-bottom: 12px;
+  margin-bottom: var(--spacing-panel);
 }

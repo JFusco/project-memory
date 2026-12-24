@@ -6,26 +6,54 @@ import AppKit
   private(set) var editor: LessonPanelController?
   private(set) weak var unassignedView: UnassignedView?
   private weak var beforeDrafts: NSResponder?
+  private weak var pageNext: NSView?
+  private var draftsAutomatic = true
+  private weak var beforeEditor: NSResponder?
 
   private(set) weak var sourceView: ProposalSettingsView?
   private weak var desktopView: DesktopSettingsView?
   private let shield = NSView()
   private var automatic = true
 
+  // Keep unsaved changes in the native editor even for sidebar clicks,
+  // Cmd-W and Quit. Invalidations (e.g. a renderer crash) still retire it.
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    guard let hit = super.hitTest(point) else { return nil }
+    if let editor, !hit.isDescendant(of: editor.view), editor.hasChanges { return self }
+    return hit
+  }
+
+  override func mouseDown(with event: NSEvent) {
+    if !keepEditing() { super.mouseDown(with: event) }
+  }
+
+  func keepEditing() -> Bool {
+    guard let editor, editor.hasChanges else { return false }
+    editor.resetDiscard()
+    let hint = editor.view.hint
+    hint.textColor = editor.view.colors.error
+    hint.stringValue = "Save your changes or select Cancel twice to discard them before leaving."
+    NSAccessibility.post(element: hint, notification: .valueChanged)
+    return true
+  }
+
   func showUnassigned(_ view: UnassignedView) {
+    let takeFocus = !view.inline || unassignedView != nil
     if unassignedView == nil, let window {
-      beforeDrafts = window.firstResponder
-      automatic = window.autorecalculatesKeyViewLoop
+      if view.inline { pageNext = subviews.first?.nextKeyView }
+      else { beforeDrafts = window.firstResponder }
+      // Lesson Sources can temporarily cover the strip with its own loop.
+      draftsAutomatic = window.autorecalculatesKeyViewLoop
       window.autorecalculatesKeyViewLoop = false
     }
     unassignedView?.retire()
     unassignedView?.removeFromSuperview()
-    subviews.first?.setAccessibilityHidden(true)
+    subviews.first?.setAccessibilityHidden(!view.inline)
     unassignedView = view
     addSubview(view, positioned: .above, relativeTo: nil)
     needsLayout = true
     layoutSubtreeIfNeeded()
-    view.configureFocus(nil)
+    view.configureFocus(nil, takeFocus: takeFocus)
   }
 
   func hideUnassigned() {
@@ -35,13 +63,28 @@ import AppKit
     view.removeFromSuperview()
     unassignedView = nil
     subviews.first?.setAccessibilityHidden(false)
-    window?.autorecalculatesKeyViewLoop = automatic
+    if view.inline {
+      subviews.first?.nextKeyView = pageNext
+      pageNext = nil
+    }
+    window?.autorecalculatesKeyViewLoop = draftsAutomatic
+    guard !view.inline else {
+      // Closing an unedited draft can restore its loading strip just before
+      // removal. Only repair focus if AppKit fell back to the window itself.
+      if let window, window.firstResponder === window, window.attachedSheet == nil,
+        sourceView == nil, let page = subviews.first, !page.isHiddenOrHasHiddenAncestor
+      {
+        window.makeFirstResponder(page)
+      }
+      return
+    }
     window?.makeFirstResponder(beforeDrafts)
     beforeDrafts = nil
   }
 
   func showSources(_ view: ProposalSettingsView) {
     subviews.first?.setAccessibilityHidden(true)
+    unassignedView?.isHidden = true
     shield.wantsLayer = true
     shield.layer?.backgroundColor = view.colors.canvas.withAlphaComponent(0.30).cgColor
     addSubview(shield)
@@ -79,6 +122,7 @@ import AppKit
     window?.autorecalculatesKeyViewLoop = automatic
     shield.removeFromSuperview()
     sourceView = nil
+    unassignedView?.isHidden = false
     subviews.first?.setAccessibilityHidden(false)
   }
 
@@ -86,7 +130,10 @@ import AppKit
     super.layout()
     let rail: CGFloat = bounds.width > 1080 ? 212 : 188
     let content = NSRect(x: rail, y: 0, width: max(0, bounds.width - rail), height: bounds.height)
-    unassignedView?.frame = content
+    // Keep this reservation constant, including when the private list is empty.
+    if let view = unassignedView {
+      view.frame = view.inline ? NSRect(x: rail, y: 0, width: content.width, height: 186) : content
+    }
     editor?.view.frame = content
     shield.frame = bounds
     sourceView?.frame = content
@@ -98,8 +145,10 @@ import AppKit
     editor = nil
     old?.detach()
     old?.view.removeFromSuperview()
-    unassignedView?.isHidden = false
-    subviews.first?.setAccessibilityHidden(unassignedView != nil)
+    unassignedView?.isHidden = sourceView != nil
+    if let beforeEditor { window?.makeFirstResponder(beforeEditor) }
+    beforeEditor = nil
+    subviews.first?.setAccessibilityHidden(unassignedView?.inline == false || sourceView != nil)
   }
 
   func display(_ input: LessonPanelInput, dark: Bool, deadline: TimeInterval,
@@ -107,6 +156,7 @@ import AppKit
   {
     hideEditor()
     let active = LessonPanelController(input, deadline: deadline, dark: dark, completion: send)
+    beforeEditor = window?.firstResponder
     editor = active
     unassignedView?.isHidden = true
     subviews.first?.setAccessibilityHidden(true)

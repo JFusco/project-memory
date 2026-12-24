@@ -11,6 +11,8 @@ const source = [
   "client-details",
   "add-client",
   "loading",
+  "lesson-actions",
+  "lesson-section",
   "navigation",
 ]
   .map((name) => readFileSync(web + name + ".js", "utf8"))
@@ -56,7 +58,7 @@ async function card(id: string) {
       disconnect() { delete screen.changed; }
     }
     const nodes = {screen};
-    const document = {getElementById: id => /^(client-|cursor-|codex-desktop-|grok-build-|no-apps)/.test(id)
+    const document = {body:{classList:{contains:()=>false}},getElementById: id => /^(client-|cursor-|codex-desktop-|grok-build-|no-apps)/.test(id)
       ? screen.firstElementChild?.ids[id] : nodes[id] ??= node(), querySelector:node, addEventListener(){}};
     const takePosition = () => null, showMotion = () => {}, stopMotion = () => {};
     const initial = () => ({}); let activity;

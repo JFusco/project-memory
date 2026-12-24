@@ -64,9 +64,9 @@ struct UnassignedPage {
     case "cancelled": return "Review cancelled. No changes were made."
     case "duplicate": return "A matching lesson already exists. Check For review and Saved in the project."
     case "stale": return "The draft or checkout changed. Refresh before reviewing again."
-    case "clock": return "Check this Mac’s time, then go back to Lessons and open Lesson Sources."
+    case "clock": return "Check this Mac’s time, then open Lesson Sources in Connections."
     case "recovery":
-      return "Recovery needed. Select the original project and saved folder, then reopen Unassigned. If still blocked, leave the files in place."
+      return "Recovery needed. Select the original project and saved folder, then refresh Desktop drafts. If still blocked, leave the files in place."
     case "invalid-edit": return "The edit wasn’t accepted. Reopen the draft and check the three fields."
     case "uncertain": return "Result unknown. Refresh this list and check Saved in the project before trying again."
     default: return "Couldn’t check unassigned drafts. Try refreshing."

@@ -10,7 +10,6 @@
 @import "./ui/panels.css" layer(components);
 @import "./ui/content.css" layer(components);
 @import "./ui/motion.css" layer(components);
-@import "./ui/pip.css" layer(components);
 @import "./ui/layout.css" layer(components);
 @import "./ui/screens.css" layer(components);
 @import "./ui/compact.css" layer(components);
@@ -21,4 +20,5 @@
 @import "./ui/clients.css" layer(components);
 @import "./ui/lessons.css" layer(components);
 @import "./ui/inbox.css" layer(components);
+@import "./ui/segments.css" layer(components);
 @import "./ui/controls.css" layer(components);

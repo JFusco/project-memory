@@ -100,6 +100,7 @@ enum LessonMeasurementCheck {
         guard view.claim.state == .off, view.claim.isEnabled, view.recall.state == .off, view.recall.isHidden
         else { throw Failure.editing }
       }
+      try LessonPresentationCheck.expand(view)
       for (picker, other) in [(view.operation, "Import"), (view.symptom, "Timeout")] {
         let original = picker.indexOfSelectedItem
         try optIn(view)
@@ -221,12 +222,15 @@ enum LessonMeasurementCheck {
       (.contradicted, "Contradicted", "pattern missed files"),
       (.unsupported, "Unsupported", "no supported Node"),
       (.unavailable, "Unavailable", "couldn’t check"),
-      (.unassociated, "No check linked", "no independent check"),
+      (.unassociated, "No independent check", "no independent check"),
     ] {
       for dark in [false, true] {
         let panel = open(card(result), dark)
         defer { panel.detach() }
         let view = panel.view
+        try LessonPresentationCheck.reader(view)
+        guard window.firstResponder === view.cancel else { throw Failure.reader }
+        if result == .unassociated { try LessonPresentationCheck.evidence(view) }
         let text = [view.title, view.badge, view.source, view.detail]
         guard view.savedHints.superview == nil, view.stopHints.superview == nil,
           view.claim.superview == nil, view.recall.superview == nil, view.badge.stringValue == badge,
@@ -234,7 +238,7 @@ enum LessonMeasurementCheck {
           view.badge.accessibilityLabel()?.contains(phrase) == true,
           view.badge.accessibilityLabel()?.contains("No tests ran") == true,
           view.fields.map({ $0.title.stringValue }) == ["Reported problem", "Reported fix", "Reported check"],
-          view.primary.title == "Forget…", view.primary.isEnabled, window.firstResponder === view.cancel
+          view.primary.title == "Forget…", view.primary.isEnabled, !view.source.isHidden, !view.detail.isHidden
         else { throw Failure.reader }
         // The smallest width also applies to tall windows with larger text and wider margins.
         for height: CGFloat in [700, 640] {

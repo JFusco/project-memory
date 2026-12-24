@@ -3,12 +3,12 @@ const post = (action, fields = {}) =>
 let labels = {},
   epoch = 0,
   generation,
-  page = 0,
+  page = 6,
   snapshot = {};
 const side = $("side"),
   screenRoot = $("screen");
 document.querySelector(".brand").innerHTML = ico("mark") + "<b>Memory</b>";
-side.innerHTML = [0, 1, 5, 6, 2, 4, 3]
+side.innerHTML = [6, 1, 2]
   .map((i) => btn(ico(screens[i][1]) + screens[i][0], i, "nav-item"))
   .join("");
 function picker() {
@@ -20,8 +20,9 @@ function picker() {
     ico("down");
   $("projects").innerHTML =
     btn(labels.project ? "Change project" : "Choose project", "project", "") +
-    (labels.project ? btn("Close project", "close", "") : "");
-  $("close").hidden = !labels.project;
+    (labels.project
+      ? btn("Project settings", "3", "") + btn("Close project", "close", "")
+      : "");
 }
 function menu(open) {
   $("projects").hidden = !open;
@@ -40,21 +41,24 @@ document.addEventListener("keydown", (e) => {
   }
 });
 let clientReturn, timelineReturn;
-function begin(action, kind = "list", index) {
+function begin(action, kind = "list", index, inPlace = false) {
   const route = {
     action,
     page,
     kind,
     index,
     tab: page === 5 ? activity.tab : 0,
+    reports: page === 6 && snapshot.lessonView?.kind === "reports",
   };
   side.querySelectorAll("button").forEach((b) => {
-    const current = page === Number(b.dataset.action);
+    const owner =
+      page === 5 ? 2 : snapshot.lessonView?.kind === "reports" ? 1 : page;
+    const current = owner === Number(b.dataset.action);
     b.classList.toggle("on", current);
     if (current) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
-  return { route, before: takePosition(route) };
+  return { route, before: inPlace ? stopMotion() : takePosition(route) };
 }
 // Client cards and Back replace the sheet synchronously, without a bridge read.
 function clientTransition() {
@@ -107,20 +111,30 @@ async function query(action, key, extra = {}) {
 function failed(error, outcome) {
   stopMotion();
   clientReturn = timelineReturn = undefined;
-  snapshot = page === 6 ? { lessonView: snapshot.lessonView, failed: true } : {};
+  snapshot =
+    page === 6 ? { lessonView: snapshot.lessonView, failed: true } : {};
+  $("workspace").removeAttribute("data-desktop-section");
   $("privacy").textContent = "Read stopped";
+  const reports = snapshot.lessonView?.kind === "reports";
   const notice =
     page === 6 &&
+    !reports &&
     (confirmedLessonOutcome(outcome) ||
       ["uncertain", "needs-recovery"].includes(outcome))
       ? `<p id="lesson-outcome" role="status" tabindex="-1">${lessonOutcomes[outcome]}</p>`
       : "";
   render(
-    heading(screens[page][0], "", btn("Setup", "3")) +
+    heading(
+      reports ? "Task reports" : screens[page][0],
+      "",
+      reports ? link("Saved tasks", "1") : "",
+    ) +
       notice +
       panel(
         "Couldn’t load this view",
-        page === 6 ? btn("Unassigned", "lesson-unassigned") : "",
+        page === 6 && !reports
+          ? btn("Open Desktop drafts", "lesson-unassigned")
+          : "",
         issue(error),
       ),
     !notice,
@@ -133,6 +147,8 @@ async function visit(action, where = page, index, lessonTarget) {
   menu(false);
   if (page === 6 && openingEpoch === epoch)
     document.querySelector('[data-action="theme"]').disabled = false;
+  const was = page,
+    oldLabels = labels;
   const id = ++epoch,
     previous = snapshot;
   if (!$("loading").hidden) $("privacy").textContent = "Read only";
@@ -151,13 +167,31 @@ async function visit(action, where = page, index, lessonTarget) {
       : undefined;
   const row = action === "record" && previous.records?.value?.items[index];
   timelineReturn = row?.id ? { id: row.id, top: scrollTop } : undefined;
-  snapshot =
-    where === 6 ? { lessonView: lessonTarget ?? previous.lessonView } : {};
+  const priorView = action === "close" ? undefined : previous.lessonView;
+  snapshot = where === 6 ? { lessonView: lessonTarget ?? priorView } : {};
   if (where !== 5 || page !== 5 || action === "close") activity = initial();
   if (action === "refresh") activity = { ...initial(), tab: activity.tab };
   page = where;
-  let change = begin(action, index === undefined ? "list" : action, index);
-  screenRoot.replaceChildren();
+  const selected =
+    where === 6 && lessonTarget && !lessonTarget.outcome
+      ? "lesson-" + lessonTarget.kind
+      : where === 5
+        ? "pane-" + activity.tab
+        : null;
+  const tab =
+    selected &&
+    was === where &&
+    action === "view" &&
+    screenRoot.querySelector('.segments [data-action="' + selected + '"]');
+  let change = begin(
+    action,
+    index === undefined ? "list" : action,
+    index,
+    !!tab,
+  );
+  let panel;
+  if (tab) panel = startPane(tab);
+  else screenRoot.replaceChildren();
   try {
     if (["view", "refresh", "task", "record"].includes(action))
       startLoading(id, change.route);
@@ -166,6 +200,17 @@ async function visit(action, where = page, index, lessonTarget) {
       const response = await post(action);
       if (epoch !== id) return;
       ({ labels, generation } = response);
+      $("workspace").removeAttribute("data-desktop-section");
+      if (
+        panel &&
+        ["project", "activity", "saved"].some(
+          (key) => oldLabels[key] !== labels[key],
+        )
+      ) {
+        panel = null;
+        screenRoot.replaceChildren();
+        change = begin(action);
+      }
       picker();
       if (response.cancelled && clientView) {
         snapshot = previous;
@@ -178,7 +223,8 @@ async function visit(action, where = page, index, lessonTarget) {
       clientReturn = undefined;
       if (response.cancelled) change.route.action = "cancelled";
       if (action === "project" && labels.project && !response.cancelled) {
-        page = 3;
+        if (page !== 3) page = 6;
+        snapshot = {};
         activity = initial();
         change = begin(action);
       }
@@ -187,15 +233,14 @@ async function visit(action, where = page, index, lessonTarget) {
         const reads = page === 5 ? requests() : {};
         if (page === 6) {
           next.lessonView = lessonTarget ?? {
-            kind: previous.lessonView?.kind ?? "pending",
+            kind: snapshot.lessonView?.kind ?? "pending",
             page: 0,
           };
           reads.lessons = lessonRead(next.lessonView);
         }
-        if (page === 0 || page === 1) reads.catalog = query("catalog", "saved");
-        if ([0, 2, 4].includes(page))
-          reads.permissions = query("permissions", "saved");
-        if ([0, 2, 4].includes(page))
+        if (page === 1) reads.catalog = query("catalog", "saved");
+        if (page === 2) reads.permissions = query("permissions", "saved");
+        if (page === 2)
           reads.clientActivity = query("clientActivity", "activity");
         await Promise.all(
           Object.keys(reads).map(async (k) => {
@@ -235,24 +280,27 @@ async function visit(action, where = page, index, lessonTarget) {
       next.lessonView.kind !== "reports"
         ? "Review on Mac"
         : "Read only";
+    if (panel) {
+      updatePane(panel, next);
+      showDesktopSection(id);
+      if (returning) restoreRecord(returning, next.records);
+      return;
+    }
     const html =
       page === 3
         ? setup()
         : !labels.project
           ? welcome(page)
-          : page === 0
-            ? overview(next)
-            : page === 1
-              ? tasks(next, index)
-              : page === 5
-                ? dashboard(next)
-                : page === 6
-                  ? lessons(next.lessons, next.lessonView)
-                  : connections(next, page === 4);
-    const restoreTab =
-      lessonTarget ||
-      (action === "refresh" && next.lessonView?.kind === "reports");
+          : page === 1
+            ? tasks(next, index)
+            : page === 5
+              ? dashboard(next)
+              : page === 6
+                ? lessons(next.lessons, next.lessonView)
+                : connections(next);
+    const restoreTab = lessonTarget && next.lessonView?.kind !== "reports";
     render(html, epoch > 1 && !restoreTab, change);
+    showDesktopSection(id);
     if (restoreTab && next.lessonView)
       restoreLesson(next.lessonView, next.lessons);
     if (returning) restoreRecord(returning, next.records);
@@ -273,16 +321,23 @@ document.addEventListener("click", (e) => {
   ) {
     clientReturn = { key: a.slice(7), top: screenRoot.parentElement.scrollTop };
   }
+  if (a === "lesson-sources") return openSources(b);
+  if (a === "lesson-reports" && page === 1)
+    return visit("view", 6, undefined, { kind: "reports", page: 0 });
   if (a.startsWith("lesson-")) return lessonAction(b);
   if (a === "theme") {
     if (b.disabled) return;
     b.textContent = document.body.classList.toggle("light")
       ? "Dark mode"
       : "Light mode";
-  } else if (/^\d+$/.test(a)) visit("view", Number(a));
+    if (page === 6 && $("workspace").hasAttribute("data-desktop-section"))
+      showDesktopSection(epoch);
+  } else if (a === "6" && snapshot.lessonView?.kind === "reports")
+    visit("view", 6, undefined, { kind: "pending", page: 0 });
+  else if (["1", "2", "3", "5", "6"].includes(a)) visit("view", Number(a));
   else if (a.startsWith("task-")) visit("task", page, Number(a.slice(5)));
   else if (page === 2 && clientAction(a)) return;
   else if (page === 5 && changeFilter(a) !== false) return;
-  else visit(a, a === "close" ? 0 : page);
+  else visit(a, a === "close" ? 6 : page);
 });
 visit("view");

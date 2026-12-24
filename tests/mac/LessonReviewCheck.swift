@@ -54,8 +54,9 @@ extension Smoke {
     try await verify("document.querySelectorAll('.inbox-card button').length===2 && !JSON.stringify(snapshot).includes('Flush the last') && !JSON.stringify(snapshot).includes('Compared row counts')")
     if !name.contains("light") { try await interruptedList() }
     let panel = try await openDraft()
+    try LessonPresentationCheck.collapsed(panel.view)
     try await checkRail(panel)
-    guard host.window.attachedSheet == nil, host.window.firstResponder === panel.view.operation,
+    guard host.window.attachedSheet == nil, host.window.firstResponder === panel.view.fields[0].text,
       panel.view.frame.maxX == host.window.contentView?.bounds.maxX else { throw Refusal.invalid }
     try await js("window.duplicate='',post('lessonOpen',{generation,index:1,dark:true}).then(r=>window.duplicate=r.state),undefined")
     let colors = LessonPanelColors(dark: !name.contains("light"))
@@ -86,6 +87,7 @@ extension Smoke {
     guard !saved.view.fields[0].text.isEditable, host.window.firstResponder === saved.view.cancel,
       saved.view.savedHints.superview == nil, saved.view.stopHints.superview == nil
     else { throw Refusal.invalid }
+    try LessonPresentationCheck.reader(saved.view)
     try await capture("in-app-saved-dark")
     saved.view.primary.performClick(nil)
     try await pause()
@@ -99,6 +101,7 @@ extension Smoke {
     let edit = "Omit the password label"
     first.view.fields[1].text.string = edit
     first.view.fields[1].text.didChangeText()
+    try await guardUnsavedEdit(first.view)
     first.view.primary.performClick(nil)
     let corrected = try await waitForEditor(replacing: first)
     let fix = corrected.view.fields[1].text
@@ -119,7 +122,7 @@ extension Smoke {
     let last = try await openDraft()
     last.view.dismiss.performClick(nil)
     try await outcome("hidden for 30 days")
-    try await expect("No suggestions for review")
+    try await expect("No suggestions for review in this checkout")
     print("Signed in-app review, correction, save, forget and dismissal passed")
   }
 
@@ -127,6 +130,8 @@ extension Smoke {
     useLessons = true
     try await ready()
     try await click("#picker")
+    try await screen("Lessons")
+    try await openProjectSettings()
     try await press("saved")
     try await press("6")
   }
@@ -171,6 +176,7 @@ extension Smoke {
     try await verify("!JSON.stringify(snapshot).includes('node-test-inventory') && !document.body.innerText.includes('Search compared') && !document.body.innerText.includes('Fix verified')")
     try await verify("!JSON.stringify(snapshot).includes('hintOptIn') && !document.body.innerText.includes('automatic hints')")
     let reader = try await openDraft()
+    try LessonPresentationCheck.reader(reader.view)
     let expected = verified ? "Fix verified" : "Search compared"
     guard reader.view.fields[0].text.string == problem,
       (reader.view.savedHints.superview === reader.view) == verified,

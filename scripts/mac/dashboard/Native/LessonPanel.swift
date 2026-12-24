@@ -13,8 +13,9 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
   private var active = false
   private var editors: [LessonPanelText] { view.fields.map(\.text) }
   private var values: [String] { editors.map(\.string) }
+  var hasChanges: Bool { active && (choice.linked || input.changed(values, view.operation.value, view.symptom.value)) }
   private var remaining: TimeInterval { deadline - ProcessInfo.processInfo.systemUptime }
-
+  func resetDiscard() { discard = nil }
   init(
     _ input: LessonPanelInput, deadline: TimeInterval, dark: Bool,
     completion: @escaping @MainActor ([String: String]) -> Void
@@ -104,8 +105,7 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
     else { return }
     let dismiss = sender === view.dismiss
     guard !dismiss || input.pending else { return }
-    let changed = choice.linked || input.changed(values, view.operation.value, view.symptom.value)
-    if changed && discard !== sender {
+    if hasChanges && discard !== sender {
       discard = sender
       view.hint.textColor = view.colors.error
       view.hint.stringValue =

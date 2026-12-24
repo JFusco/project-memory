@@ -164,6 +164,8 @@ extension ProposalSettings {
             // Changing apps after confirmation must not discard a valid reply.
             guard let change else { return true }
             self.sending = self.visible && change == self.preview && change == self.choice
+            // Even a lost reply can mean the drafts were deleted.
+            if self.sending { self.owner?.changedLessons = true }
             return self.sending
           })
         job = nil

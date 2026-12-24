@@ -85,15 +85,6 @@ summary:focus-visible {
   padding: 0;
   background: transparent;
 }
-#screen .link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-#screen .link .ico {
-  width: 15px;
-  height: 15px;
-}
 #screen .healthline,
 #screen .healthhead {
   grid-template-columns: 1.25fr 1fr 1fr 1fr;
@@ -125,10 +116,6 @@ summary:focus-visible {
   justify-content: flex-start;
   padding: 7px 12px;
   font-size: var(--text-label);
-}
-#pal {
-  left: calc(106px - var(--pip-size, 99px) / 2);
-  top: 65vh;
 }
 [hidden] {
   display: none !important;

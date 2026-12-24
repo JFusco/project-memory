@@ -6,7 +6,8 @@ import Foundation
   private var offer: LessonOffer?
   private var job: LessonChannel?
   private var lastGeneration: Int?
-  private(set) var presenting = false
+  private var active = false
+  var presenting: Bool { active || unassigned?.editing == true }
   private var unassigned: UnassignedReview?
   let receipt: LessonReceipt
 
@@ -21,16 +22,21 @@ import Foundation
     return resolved
   }
 
-  func showUnassigned(_ contents: URL, dark: Bool, selection: @escaping () -> Selection?) {
-    guard !presenting, !receipt.nativeBusy, job == nil, let workspace else { return }
-    let review = UnassignedReview(workspace, selection, contents, dark, receipt)
+  func showUnassigned(_ contents: URL, dark: Bool, inline: Bool = false, selection: @escaping () -> Selection?) {
+    if inline, let unassigned, unassigned.editing {
+      unassigned.setReturnTheme(dark)
+      return
+    }
+    guard !presenting, inline || !receipt.nativeBusy, job == nil, let workspace else { return }
+    unassigned?.close()
+    let review = UnassignedReview(workspace, selection, contents, dark, receipt, inline: inline)
     unassigned = review
-    presenting = true
+    active = !inline
     review.start { [weak self, weak review] in
       guard let self, let review, self.unassigned === review else { return }
       review.close()
       self.unassigned = nil
-      self.presenting = false
+      self.active = false
     }
   }
 
@@ -41,32 +47,38 @@ import Foundation
     receipt.interrupt(job)
     job?.cancel()
     job = nil
-    presenting = false
+    active = false
     workspace?.hideEditor()
   }
 
   func request(_ input: Object, _ action: String, selection: Selection, contents: URL) async throws
     -> (Object, Object?, Bool)
   {
-    guard job == nil, !presenting, let generation = integer(input["generation"]) else { throw Refusal.invalid }
+    guard let generation = integer(input["generation"]) else { throw Refusal.invalid }
     let open = action == "lessonOpen"
     let old = offer
-    offer = nil
+    if !presenting { offer = nil }
     var request: Object
     if open {
       guard lastGeneration == generation, input.count == 4, flag(input["dark"]) != nil,
-        let i = integer(input["index"]), let old else {
-        throw Refusal.invalid
-      }
+        let i = integer(input["index"]) else { throw Refusal.invalid }
+      // Only an actual project opening can have a duplicate. A private
+      // Desktop review never contributes to a web-facing busy response.
+      if active && job != nil { return (["state": "busy"], nil, false) }
+      guard let old else { throw Refusal.invalid }
       request = try old.opening(i)
     } else {
       guard lastGeneration != generation, input.count == 4, let kind = input["kind"] as? String,
         ["pending", "saved"].contains(kind),
         let page = integer(input["page"]), page <= 100_000_000
       else { throw Refusal.invalid }
-      lastGeneration = generation
+      guard selection.saved != nil else { return (["state": "missing"], nil, false) }
       request = ["action": "list", "kind": kind, "page": page]
     }
+    // A competing request cannot supersede the editor, consume its
+    // underlying project offer or queue a delayed action for after Cancel.
+    guard job == nil, !presenting else { throw Refusal.invalid }
+    if !open { lastGeneration = generation }
     guard let checkout = selection.checkout, checkout.current,
       let source = selection.source("saved")
     else { return (["state": selection.saved == nil ? "missing" : "checkout-changed"], nil, false) }
@@ -77,14 +89,18 @@ import Foundation
     request["revisionId"] = selection.revisionID
     let deadline = ProcessInfo.processInfo.systemUptime + 600
     let reader = try LessonChannel(contents: contents, opening: open)
+    if open {
+      unassigned?.close()
+      unassigned = nil
+    }
     job = reader
-    presenting = open
+    active = open
     defer {
       reader.cancel()
       receipt.finish(reader)
       if job === reader {
         job = nil
-        presenting = false
+        active = false
         if open { workspace?.hideEditor() }
       }
     }

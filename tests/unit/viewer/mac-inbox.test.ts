@@ -57,7 +57,8 @@ test("For review displays escaped text, fixed categories and client names withou
   assert.match(html, /Read &lt;button&gt; &amp; &quot;skip&quot;/);
   assert.doesNotMatch(html, /Install|Ran |Reported check|<dl>|>Fix</);
   assert.match(html, /data-action="lesson-open-0"[^>]*>Review</);
-  assert.match(html, /Open a suggestion/);
+  assert.match(html, /For review/);
+  assert.doesNotMatch(html, /lesson-reports/);
   assert.doesNotMatch(html, /review window|minutes|>Setup</);
   assert.match(html, /Drafts expire after 30 days/);
   assert.doesNotMatch(

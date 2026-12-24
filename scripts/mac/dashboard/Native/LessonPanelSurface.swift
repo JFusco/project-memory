@@ -30,6 +30,10 @@ import AppKit
   }
   required init?(coder: NSCoder) { nil }
 
+  func hideChrome() {
+    for item in [bar, notice, divider, rule, back, folder, scope] { item.isHidden = true }
+  }
+
   func surface(_ view: NSView, _ color: NSColor, _ radius: CGFloat = 0) {
     view.wantsLayer = true
     view.layer?.backgroundColor = color.cgColor

@@ -38,7 +38,8 @@ extension Smoke {
       (try? await bridge.handle(["action": "refresh"])) != nil else { throw Refusal.invalid }
     try await js("void visit('refresh')")
     try await ready()
-    print("Checked Lesson Sources menu fallback, keyboard focus and bridge isolation")
+    try await sourcesShortcut()
+    print("Checked the Lesson Sources menu and Connections shortcut, keyboard focus and bridge isolation")
   }
 
   // Do not treat an inactive window as a successful permission preview.
@@ -289,7 +290,7 @@ extension Smoke {
       if confirm { try await capture("lesson-source-folder-moved") }
       guard !panel.confirming, !panel.busy, panel.report == nil, panel.job == nil,
         !view.confirm.isEnabled, !view.primary.isEnabled, !view.refresh.isEnabled,
-        view.detail.stringValue.contains("in Setup, then open Lesson Sources again.")
+        view.detail.stringValue.contains("in Project settings, then open Lesson Sources again.")
       else { throw Refusal.invalid }
     }
     guard panel.live else { throw Refusal.invalid }
@@ -338,7 +339,7 @@ extension Smoke {
         !view.refresh.isEnabled, !view.confirm.isEnabled, !view.primary.isEnabled,
         host.window.firstResponder === view.back
       else { throw Refusal.invalid }
-      guard view.detail.stringValue.contains("Setup"), !view.detail.stringValue.contains("Refresh"),
+      guard view.detail.stringValue.contains("Project settings"), !view.detail.stringValue.contains("Refresh"),
         view.status.stringValue.contains("unconfirmed"), !panel.changedLessons else { throw Refusal.invalid }
       try await capture("lesson-source-status-interrupted")
     }

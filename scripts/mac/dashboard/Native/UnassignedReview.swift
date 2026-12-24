@@ -4,7 +4,9 @@ import AppKit
   private weak var workspace: LessonWorkspace?
   private let selection: () -> Selection?
   private let contents: URL
-  private let dark: Bool
+  private var dark: Bool
+  private let inline: Bool
+  var editing: Bool { exchange != nil }
   private let receipt: LessonReceipt
   private var reader: LessonChannel?
   private var exchange: UnassignedExchange?
@@ -12,8 +14,10 @@ import AppKit
   private var number = 0
   private var leave: (() -> Void)?
 
-  init(_ pane: LessonWorkspace, _ selection: @escaping () -> Selection?, _ contents: URL, _ dark: Bool, _ receipt: LessonReceipt) {
+  init(_ pane: LessonWorkspace, _ selection: @escaping () -> Selection?, _ contents: URL,
+    _ dark: Bool, _ receipt: LessonReceipt, inline: Bool = false) {
     workspace = pane
+    self.inline = inline
     self.selection = selection
     self.contents = contents
     self.dark = dark
@@ -22,11 +26,23 @@ import AppKit
 
   func start(_ leave: @escaping @MainActor () -> Void) {
     self.leave = leave
-    if receipt.desktopInterrupted != nil {
-      if let view = busy() { display(view, nil, nil, .refresh) }
-    } else {
-      load()
+    // A cancelled decision can still be winding down after navigation.
+    // Reserve the section now, but do not read until the channel closes.
+    guard let view = busy() else { return }
+    Task {
+      while self.leave != nil && receipt.nativeBusy {
+        try? await Task.sleep(for: .milliseconds(40))
+      }
+      guard self.leave != nil, workspace?.unassignedView === view else { return }
+      if receipt.desktopInterrupted != nil { display(view, nil, nil, .refresh) }
+      else { load(waiting: view) }
     }
+  }
+
+  // Apply a rail theme change when rebuilding the list. Leave the native
+  // challenge, edited fields, deadline and reply channel untouched.
+  func setReturnTheme(_ dark: Bool) {
+    if inline { self.dark = dark }
   }
 
   func close() {
@@ -44,7 +60,7 @@ import AppKit
   private func busy() -> UnassignedView? {
     guard let workspace, leave != nil else { return nil }
     page = nil
-    let view = UnassignedView(frame: workspace.bounds, dark: dark)
+    let view = UnassignedView(frame: workspace.bounds, dark: dark, inline: inline)
     view.back.target = self
     view.back.action = #selector(choose(_:))
     workspace.showUnassigned(view)
@@ -70,8 +86,8 @@ import AppKit
     view.announce()
   }
 
-  private func load(_ notice: String? = nil, focus: UnassignedView.Focus = .back) {
-    guard let view = busy() else { return }
+  private func load(_ notice: String? = nil, focus: UnassignedView.Focus = .back, waiting: UnassignedView? = nil) {
+    guard let view = waiting ?? busy() else { return }
     func failed(_ reason: String = "unavailable") {
       // A later reload failure never changes the acknowledged decision.
       display(view, nil, notice ?? reason, .refresh, failure: notice == nil ? nil : reason)
@@ -111,7 +127,8 @@ import AppKit
   }
 
   @objc private func choose(_ sender: LessonPanelButton) {
-    guard let workspace, let view = workspace.unassignedView, let window = view.window,
+    guard let workspace, workspace.sourceView == nil, workspace.editor == nil,
+      let view = workspace.unassignedView, let window = view.window,
       window.isVisible, !window.isMiniaturized, window.attachedSheet == nil,
       sender.isDescendant(of: view), sender.isEnabled, !sender.isHiddenOrHasHiddenAncestor
     else { return }
@@ -148,8 +165,8 @@ import AppKit
             number -= 1
           }
           load(state, focus: .row(i))
-        } else {
-          display(loading, nil, state, .refresh)
+        } else if let view = loading.colors.dark == dark ? loading : busy() {
+          display(view, nil, state, .refresh)
         }
       }
     }

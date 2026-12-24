@@ -88,12 +88,14 @@ final class LessonPanelField: NSView {
   let text = LessonPanelText(frame: NSRect(x: 0, y: 0, width: 600, height: 60))
   let count = NSTextField(labelWithString: "")
   let title = NSTextField(labelWithString: "")
+  let readOnly: Bool
   private let scroll = NSScrollView()
   private let colors: LessonPanelColors
   private var focused = false
 
   init(_ name: String, _ value: String, editable: Bool, colors: LessonPanelColors) {
     self.colors = colors
+    readOnly = !editable
     super.init(frame: .zero)
     title.stringValue = name
     title.font = .systemFont(ofSize: 14, weight: .semibold)
@@ -102,6 +104,12 @@ final class LessonPanelField: NSView {
     count.alignment = .right
     count.toolTip = "UTF-16 code units"
     text.configure(value, editable: editable, color: colors.bright)
+    if readOnly {
+      count.isHidden = true
+      text.textContainerInset = .zero
+      text.textContainer?.lineFragmentPadding = 0
+      title.textColor = colors.muted
+    }
     text.setAccessibilityLabel(name)
     text.focus = { [weak self] focused in
       self?.focused = focused
@@ -116,6 +124,14 @@ final class LessonPanelField: NSView {
   }
   required init?(coder: NSCoder) { nil }
 
+  func rowHeight(_ width: CGFloat, limit: CGFloat) -> CGFloat {
+    guard readOnly, let font = text.font else { return limit }
+    let box = NSSize(width: max(1, width - 20), height: CGFloat.greatestFiniteMagnitude)
+    let lines = (text.string as NSString).boundingRect(with: box, options: [.usesLineFragmentOrigin, .usesFontLeading],
+      attributes: [.font: font]).height
+    return min(limit, ceil(lines) + 62)
+  }
+
   func update() {
     let over = LessonPanelInput.tooLong(text.string)
     needsDisplay = true
@@ -126,6 +142,13 @@ final class LessonPanelField: NSView {
   }
 
   override func draw(_ dirtyRect: NSRect) {
+    if readOnly {
+      if focused {
+        colors.mint.setStroke()
+        NSBezierPath(rect: bounds.insetBy(dx: 1, dy: 1)).stroke()
+      }
+      return
+    }
     let box = bounds.divided(atDistance: 23, from: .minYEdge).remainder.insetBy(dx: 4.5, dy: 4.5)
     colors.drawInput(box, focused: focused, invalid: LessonPanelInput.tooLong(text.string))
   }
@@ -134,7 +157,9 @@ final class LessonPanelField: NSView {
     super.layout()
     title.frame = NSRect(x: 0, y: 0, width: bounds.width - 152, height: 21)
     count.frame = NSRect(x: bounds.width - 150, y: 1, width: 150, height: 20)
-    let box = NSRect(x: 6, y: 29, width: bounds.width - 12, height: bounds.height - 35)
+    let box = readOnly
+      ? NSRect(x: 0, y: 25, width: bounds.width, height: bounds.height - 29)
+      : NSRect(x: 6, y: 29, width: bounds.width - 12, height: bounds.height - 35)
     guard scroll.frame != box else { return }
     scroll.frame = box
     text.minSize = NSSize(width: 0, height: scroll.contentSize.height)

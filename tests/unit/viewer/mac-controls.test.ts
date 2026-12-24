@@ -44,6 +44,12 @@ test("Tailwind emits shared select metrics, theme references and keyboard cues w
     encoding: "utf8",
   });
   assert.match(web("index.html"), /href="style\.css"/);
+  const link = css.match(/\.link \{([^}]+)\}/)?.[1] ?? "";
+  assert.match(link, /min-height: var\(--spacing-control-height\)/);
+  assert.match(link, /padding-inline: var\(--spacing-control-inset\)/);
+  assert.match(link, /color: var\(--color-accent\)/);
+  assert.match(link, /font-size: var\(--text-label\)/);
+  assert.doesNotMatch(link, /color: var\(--color-label\)/);
   const declared = new Set(
     [...css.matchAll(/(--[\w-]+):/g)].map((match) => match[1]),
   );

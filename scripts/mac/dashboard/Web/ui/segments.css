@@ -1,0 +1,36 @@
+.segments {
+  @apply flex flex-wrap items-center w-fit max-w-full rounded-panel border-solid;
+  background: var(--color-field);
+  border-width: 1px;
+  border-color: var(--color-line);
+  padding: var(--spacing);
+}
+.sections {
+  margin-bottom: var(--spacing-panel);
+}
+.segments button {
+  @apply relative isolate rounded-control px-control-inset py-tight;
+  font-size: var(--text-label);
+  min-height: var(--spacing-control-end);
+  color: var(--color-muted);
+  font-weight: var(--font-weight-label);
+}
+.segments button:hover {
+  background: color-mix(in srgb, var(--color-selected) 38%, transparent);
+  color: var(--color-ink);
+}
+.segments button[aria-selected="true"] {
+  color: var(--color-selected-text);
+  background: transparent;
+}
+.segment-marker {
+  @apply absolute inset-0 pointer-events-none rounded-control;
+  transform-origin: top left;
+  z-index: -1;
+  background: var(--color-selected);
+}
+@media (forced-colors: active) {
+  .segment-marker {
+    border: 2px solid Highlight;
+  }
+}

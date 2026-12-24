@@ -30,20 +30,44 @@ test("connections show separate sources and exact grants but only one shared Cod
   assert.match(html, /Last activity from Collected/);
   assert.match(html, /Codex Desktop.*2 recipients/);
   assert.match(html, /Codex CLI.*No saved access/);
-  assert.equal(html.match(/Codex · app unknown/g)?.length, 1);
+  assert.equal(html.match(/<th scope="row">Codex<\/th>/g)?.length, 1);
+  assert.doesNotMatch(html, /rowspan/);
+  assert.equal(html.split("<details")[0].match(/<th scope="row">/g)?.length, 6);
   assert.match(html, /No events recorded/);
   assert.doesNotMatch(html, /Connected|Online/);
 });
+test("setup appears once and folder labels do not echo the default heading", () => {
+  const screen = (call: string, saved: string, activity = "") =>
+    String(
+      runInNewContext(screens + "\n" + call, {
+        labels: { project: "Calendar", saved, activity },
+      }),
+    );
+  const missing = screen("dashboard({})", "Saved Tasks");
+  assert.equal(missing.match(/data-action="3"/g)?.length, 1);
+  assert.match(missing, /Choose an activity folder/);
+  for (const saved of ["Saved tasks", "Saved Tasks", "SAVED TASKS"]) {
+    const settings = screen("setup()", saved);
+    assert.match(settings, /<h3>Saved tasks<\/h3><p>Selected<\/p>/);
+    const tasks = screen("tasks({catalog:{value:[]}})", saved);
+    assert.equal(tasks.match(/Saved tasks/gi)?.length, 1);
+    assert.match(tasks, /lesson-reports/);
+    assert.doesNotMatch(tasks, /data-action="3"/);
+  }
+  const named = screen("setup()", "Team <drafts>", "Recorded events");
+  assert.match(named, /Team &lt;drafts&gt;/);
+  assert.match(named, /Recorded events/);
+});
 test("health shows counts even with no grants and leaves missing data unknown", () => {
   const health = (changes: object) =>
-    render("connections(data,true)", { ...sources, ...changes });
+    render("connections(data)", { ...sources, ...changes });
   const html = health({ permissions: { state: "unsupported" } });
   assert.match(html, /Not recorded by this store version/);
   assert.match(html, /<th scope="row">Codex<\/th><td>5<\/td><td>2<\/td>/);
   assert.match(html, /<th scope="row">Cursor<\/th><td>0<\/td><td>3<\/td>/);
   const unavailable = health({ clientActivity: { state: "busy" } });
   assert.match(unavailable, /Retry/);
-  assert.match(unavailable, /Clients with saved access · Codex Desktop/);
+  assert.match(unavailable, /Codex Desktop.*2 recipients/);
   assert.doesNotMatch(unavailable, /No events recorded/);
 });
 test("saved details, titles and folder names render literally, and a refresh clears detail", () => {
@@ -148,6 +172,7 @@ const nodes = {}, listeners = {};
 const node = id => nodes[id] ??= { id, parentElement: {}, value: "", textContent: "",
   setAttribute(k, v) { this[k] = v; }, removeAttribute(k) { delete this[k]; },
   replaceChildren() { this.innerHTML = ""; },
+  hasAttribute(k){return this[k] !== undefined;},
   contains: button => !button.detached, querySelectorAll: () => [], querySelector: () => null };
 let light=false;
 const document = { getElementById: node, querySelector: node,
@@ -211,6 +236,10 @@ ${readFileSync(web + "lesson-patterns.js", "utf8")}
 ${readFileSync(web + "lessons.js", "utf8")}
 ${readFileSync(web + "inbox.js", "utf8")}
 ${readFileSync(web + "lesson-actions.js", "utf8")}
+const reduced = {matches:true, addEventListener(){}};
+const canMove = () => false;
+${readFileSync(web + "segments.js", "utf8")}
+${readFileSync(web + "lesson-section.js", "utf8")}
 ${readFileSync(web + "navigation.js", "utf8")}
 (async () => { ${scenario} })()
 `,
@@ -241,7 +270,7 @@ test("lesson reads require the saved source and drop replies across folder chang
     await settle();
     assert.equal(labels.saved,"Approved");
     assert.equal(generation,1);
-    delayed("Loading lessons…");
+    delayed("Loading task reports…");
     assert.deepEqual(calls.at(-1),{action:"lessons",generation:1});
     replies.saved={generation:2,labels:{project:"Calendar",saved:"Other"}};
     replies.lessons={treeLabel:"f001c0defeed",value:{learning:true,items:[],withheld:0}};
@@ -258,7 +287,7 @@ test("lesson reads require the saved source and drop replies across folder chang
   const pending=visit("view",6);
   await settle();
   replies.close={labels:{},generation:3};
-  await visit("close",0);
+  await visit("close",6);
   second.resolve({state:"unsupported"});
   await pending;
   assert.match(screenRoot.innerHTML,/Choose project/);
@@ -278,7 +307,7 @@ test("switching projects discards the old checkout label and counts", async (t) 
   assert.deepEqual(calls.at(-1),{action:"lessons",generation:1});
   replies.project={generation:2,labels:{project:"Replacement"}};
   await visit("project");
-  assert.equal(page,3);
+  assert.equal(page,6);
   assert.match(screenRoot.innerHTML,/Replacement/);
   const before=screenRoot.innerHTML;
   prior.resolve({treeLabel:"a1a2a3a4a5a6",value:{learning:true,items:[],withheld:1}});
@@ -292,17 +321,18 @@ test("startup and its data reads share one deadline while quick changes stay sil
   await interact(
     t,
     `
-  const data = hold("clientActivity");
+  session.labels.saved="Approved";
+  const data = hold("lessonList");
   assert.deepEqual(calls, [{action:"view"}]);
   checkScreen(true);
   tick(100);
   await settle();
-  assert.equal(calls.at(-1).action, "clientActivity");
+  assert.equal(calls.at(-1).action, "lessonList");
   tick(79);
   checkScreen(true);
   assert.deepEqual(writes, []);
   tick(1);
-  const caption = "Loading overview…";
+  const caption = "Loading lessons…";
   checkScreen(true, caption);
   tick(500);
   assert.equal(alarms.length, 1);
@@ -311,7 +341,7 @@ test("startup and its data reads share one deadline while quick changes stay sil
   data.resolve({value:[]});
   await settle();
   checkScreen(false);
-  assert.match(screenRoot.innerHTML, /Overview/);
+  assert.match(screenRoot.innerHTML, /Lessons/);
   const quick = visit("view", 3);
   assert.equal(screenRoot.innerHTML, "");
   assert.deepEqual(calls.at(-1), {action:"view"});
@@ -321,7 +351,7 @@ test("startup and its data reads share one deadline while quick changes stay sil
   tick(500);
   checkScreen(false);
   assert.deepEqual(writes, expected);
-  assert.match(screenRoot.innerHTML, /Setup/);
+  assert.match(screenRoot.innerHTML, /Project settings/);
   `,
   );
 });
@@ -334,8 +364,8 @@ test("screen and Activity waits name the destination without exposing private da
   const empty = {labels:{}, generation:2};
   replies.daily = replies.baseline = {value:[]};
   for (const [target, caption, tab] of [
-    [1, "Loading saved tasks…"], [2, "Loading connections…"], [3, "Loading setup…"],
-    [4, "Loading client health…"], [5, "Loading activity…"],
+    [1, "Loading saved tasks…"], [2, "Loading connections…"], [3, "Loading project settings…"],
+    [6, "Loading lessons…"], [5, "Loading activity…"],
     [5, "Loading activity…", 0], [5, "Loading timeline…", 1],
     [5, "Loading daily counts…", 2], [5, "Loading project facts…", 3]
   ]) {
@@ -368,19 +398,19 @@ test("new visits ignore superseded alarms, replies and failures even during repe
   tick(100);
   checkScreen(false);
   assert.deepEqual(writes, []);
-  assert.match(screenRoot.innerHTML, /Setup/);
+  assert.match(screenRoot.innerHTML, /Project settings/);
   const prior = hold("refresh"), old = visit("refresh");
-  delayed("Loading setup…");
+  delayed("Loading project settings…");
   const middle = hold("refresh"), skipped = visit("refresh");
   checkScreen(true);
   const last = hold("refresh"), winner = visit("refresh");
   expired();
   checkScreen(true);
-  delayed("Loading setup…");
+  delayed("Loading project settings…");
   stale.resolve(session);
   middle.reject(new Error("private"));
   await Promise.all([original, skipped]);
-  checkScreen(true, "Loading setup…");
+  checkScreen(true, "Loading project settings…");
   assert.equal(page, 3);
   assert.equal(screenRoot.innerHTML, "");
   last.resolve({labels:{project:"Winner"},generation:3});
@@ -413,7 +443,7 @@ test("a cancelled chooser delays only the retained Activity reads and close canc
   await settle();
   assert.equal(calls.at(-1).action, "records");
   delayed("Loading timeline…");
-  const closing = hold("close"), closed = visit("close", 0);
+  const closing = hold("close"), closed = visit("close", 6);
   checkScreen(false);
   tick(500);
   checkScreen(false);
@@ -423,8 +453,8 @@ test("a cancelled chooser delays only the retained Activity reads and close canc
   await selecting;
   tick(500);
   checkScreen(false);
-  assert.equal(page, 0);
-  assert.match(screenRoot.innerHTML, /Overview/);
+  assert.equal(page, 6);
+  assert.match(screenRoot.innerHTML, /Lessons/);
   assert.doesNotMatch(screenRoot.innerHTML, /Calendar|Old preview/);
   `,
   );
@@ -646,7 +676,7 @@ test("lesson navigation requests one list at a time and never submits card data 
     problem:"Stopped. Extra detail.",fix:"Split the request",check:"Checked both results",ref:"Private ref"};
   replies.lessonList={treeLabel:"123456789abc",value:{items:[draft],more:true,withheld:0,full:false}};
   await visit("view",6);
-  assert.deepEqual(calls.at(-1),{action:"lessonList",generation:1,kind:"pending",page:0});
+  assert.deepEqual(calls.slice(-2),[{action:"lessonList",generation:1,kind:"pending",page:0},{action:"lessonSection",generation:1,dark:true}]);
   assert.ok(!calls.some(c=>c.action==="lessons"));
   assert.match(screenRoot.innerHTML,/lesson-pending" aria-selected="true"/);
   assert.doesNotMatch(screenRoot.innerHTML,/Private ref/);
@@ -655,10 +685,10 @@ test("lesson navigation requests one list at a time and never submits card data 
   checkScreen(false,"","Review on Mac");
   replies.lessonList={treeLabel:"123456789abc",value:{items:[draft],more:false,withheld:0,full:false}};
   session.generation=2;
-  assert.deepEqual(await click("lesson-next"),[{action:"view"},{action:"lessonList",generation:2,kind:"pending",page:1}]);
+  assert.deepEqual(await click("lesson-next"),[{action:"view"},{action:"lessonList",generation:2,kind:"pending",page:1},{action:"lessonSection",generation:2,dark:true}]);
   assert.doesNotMatch(screenRoot.innerHTML,/lesson-next/);
   session.generation=3;
-  assert.deepEqual(await click("lesson-prev"),[{action:"view"},{action:"lessonList",generation:3,kind:"pending",page:0}]);
+  assert.deepEqual(await click("lesson-prev"),[{action:"view"},{action:"lessonList",generation:3,kind:"pending",page:0},{action:"lessonSection",generation:3,dark:true}]);
   const start=calls.length;
   for (const action of ["lesson-next","lesson-prev","lesson-open-1","lesson-open-20","lesson-save","lesson-open-0"]) {
     await dispatch("click",{closest:()=>({dataset:{action},detached:action==="lesson-open-0"})});
@@ -677,7 +707,7 @@ test("lesson navigation requests one list at a time and never submits card data 
   session.generation=4;
   choice.resolve({state:"saved"});
   await settle();
-  assert.deepEqual(calls.slice(start+1),[{action:"view"},{action:"lessonList",generation:4,kind:"pending",page:0}]);
+  assert.deepEqual(calls.slice(start+1),[{action:"view"},{action:"lessonList",generation:4,kind:"pending",page:0},{action:"lessonSection",generation:4,dark:true}]);
   assert.match(screenRoot.innerHTML,/Lesson saved privately/);
   assert.doesNotMatch(screenRoot.innerHTML,/Stopped/);
   assert.equal(theme.disabled,false);
@@ -701,17 +731,19 @@ test("lesson navigation requests one list at a time and never submits card data 
   assert.deepEqual(calls.at(-1),{action:"lessonList",generation:6,kind:"saved",page:0});
   replies.lessons={value:{learning:true,items:[],withheld:0}};
   session.generation=7;
+  replies.catalog={value:[]};
   let focused;
   screenRoot.querySelector=selector=>({focus(){focused=selector;}});
+  await visit("view",1);
   await click("lesson-reports");
-  assert.equal(focused,".lesson-switch [aria-selected=true]");
+  assert.equal(focused,"h1");
   assert.deepEqual(calls.at(-1),{action:"lessons",generation:7});
   assert.match(screenRoot.innerHTML,/No retained reports/);
   checkScreen(false);
   focused=undefined;
   await visit("refresh");
-  assert.equal(focused,".lesson-switch [aria-selected=true]");
-  assert.match(screenRoot.innerHTML,/id="lesson-tab-reports"[^>]*aria-selected="true"/);
+  assert.equal(focused,"h1");
+  assert.match(screenRoot.innerHTML,/<h1[^>]*>Task reports/);
   await visit("view",6);
   assert.equal(focused,"h1");
   `,
@@ -737,12 +769,12 @@ test("late lists and decisions cannot repopulate a replaced Lessons view", async
   const decision=hold("lessonOpen");
   await click("lesson-open-0");
   replies.close={labels:{},generation:2};
-  await visit("close",0);
+  await visit("close",6);
   const count=calls.length;
   decision.resolve({state:"saved"});
   await settle();
   assert.equal(calls.length,count);
-  assert.equal(page,0);
+  assert.equal(page,6);
   assert.equal(document.querySelector('[data-action="theme"]').disabled,false);
   assert.doesNotMatch(screenRoot.innerHTML,/Old problem|Lesson saved privately|Approved/);
   `,
@@ -770,7 +802,7 @@ test("interrupted lesson changes require recovery and refresh only reads the lis
   assert.equal(screenRoot.innerHTML.match(/id="lesson-outcome"/g).length,1);
   replies.lessonList={treeLabel:"123456789abc",value:{items:[],more:false,withheld:0,full:false}};
   await visit("refresh");
-  assert.deepEqual(calls.slice(start).map(c=>c.action),["view","lessonList","refresh","lessonList"]);
+  assert.deepEqual(calls.slice(start).map(c=>c.action),["view","lessonList","lessonSection","refresh","lessonList","lessonSection"]);
   assert.match(screenRoot.innerHTML,/No suggestions for review/);
   assert.doesNotMatch(screenRoot.innerHTML,/unknown|recovery|saved privately/);
   `,
@@ -790,11 +822,11 @@ test("lesson tab arrows only move focus and Enter or Space replaces an open revi
   assert.match(screenRoot.innerHTML,/role="tablist" aria-label="Lesson views"/);
   assert.match(screenRoot.innerHTML,/role="tabpanel" aria-labelledby="lesson-tab-pending"/);
   assert.equal(screenRoot.innerHTML.match(/aria-selected="true" aria-controls="lesson-panel" tabindex="0"/g).length,1);
-  assert.equal(screenRoot.innerHTML.match(/aria-selected="false" aria-controls="lesson-panel" tabindex="-1"/g).length,2);
+  assert.equal(screenRoot.innerHTML.match(/aria-selected="false" aria-controls="lesson-panel" tabindex="-1"/g).length,1);
   let focused=0;
-  const tabs=["pending","saved","reports"].map((kind,index)=>({
+  const tabs=["pending","saved"].map((kind,index)=>({
     dataset:{action:"lesson-"+kind},
-    parentElement:{querySelectorAll:()=>tabs}, matches:selector=>selector===".lesson-switch [role=tab]",
+    parentElement:{querySelectorAll:()=>tabs}, matches:selector=>selector===".segments [role=tab]",
     focus(){focused=index;},
     click(){dispatch("click",{closest:()=>this});}
   }));
@@ -806,7 +838,7 @@ test("lesson tab arrows only move focus and Enter or Space replaces an open revi
   };
   const first=hold("lessonOpen");
   await click("lesson-open-0");
-  for (const [name,index] of [["ArrowLeft",2],["ArrowRight",0],["End",2],["Home",0],["ArrowRight",1]]) {
+  for (const [name,index] of [["ArrowLeft",1],["ArrowRight",0],["End",1],["Home",0],["ArrowRight",1]]) {
     assert.deepEqual(await key(name),[]);
     assert.equal(focused,index);
   }
@@ -825,11 +857,11 @@ test("lesson tab arrows only move focus and Enter or Space replaces an open revi
   replies.lessons={value:{learning:true,items:[],withheld:0}};
   session.generation=3;
   assert.deepEqual(await key("ArrowRight"),[]);
-  assert.deepEqual(await key(" "),[{action:"view"},{action:"lessons",generation:3}]);
+  assert.deepEqual(await key(" "),[{action:"view"},{action:"lessonList",generation:3,kind:"pending",page:0},{action:"lessonSection",generation:3,dark:true}]);
   second.reject(Error("Previous panel closed"));
   await settle();
-  assert.equal(calls.length,count+2);
-  assert.match(screenRoot.innerHTML,/No retained reports/);
+  assert.equal(calls.length,count+3);
+  assert.match(screenRoot.innerHTML,/lesson-tab-pending/);
   assert.doesNotMatch(screenRoot.innerHTML,/Result unknown|Previous panel closed/);
   `,
   );
@@ -849,11 +881,11 @@ test("a project picker change invalidates an open native review before its reply
   replies.project={labels:{project:"Replacement"},generation:2};
   const start=calls.length;
   await visit("project");
-  assert.equal(page,3);
+  assert.equal(page,6);
   assert.match(screenRoot.innerHTML,/Replacement/);
   waiting.resolve({state:"saved"});
   await settle();
-  assert.deepEqual(calls.slice(start),[{action:"project"}]);
+  assert.deepEqual(calls.slice(start),[{action:"project"},{action:"lessonSection",generation:2,dark:true}]);
   assert.doesNotMatch(screenRoot.innerHTML,/Past issue|Lesson saved privately|Approved/);
   `,
   );
@@ -1006,7 +1038,7 @@ test("only a single valid decision state can claim success", async (t) => {
     const before=session.generation++;
     assert.deepEqual(await click("lesson-open-0"),[
       {action:"lessonOpen",generation:before,index:0,dark:true},
-      {action:"view"},{action:"lessonList",generation:before+1,kind:"pending",page:0}]);
+      {action:"view"},{action:"lessonList",generation:before+1,kind:"pending",page:0},{action:"lessonSection",generation:before+1,dark:true}]);
     assert.match(screenRoot.innerHTML,/Result unknown. Refresh and check both For review and Saved/);
     assert.doesNotMatch(screenRoot.innerHTML,/Private text|Lesson saved privately|Lesson forgotten|Matching suggestions/);
   }
@@ -1279,30 +1311,102 @@ test("the native enrollment return refresh discards cards and supersedes delayed
     await reading;
     await settle();
     assert.equal(screenRoot.innerHTML,fresh);
-    assert.deepEqual(calls.slice(count).map(c=>c.action),["view","lessonList","refresh","lessonList"]);
+    assert.deepEqual(calls.slice(count).map(c=>c.action),["view","lessonList","refresh","lessonList","lessonSection"]);
     assert.doesNotMatch(fresh,/Revoked private card|lesson-open-|Lesson saved privately/);
   `,
   );
 });
 
-test("opening Unassigned with no project or an unavailable inbox sends only the native view action", async (t) => {
+test("the native section receives no draft data with no project or an unavailable inbox", async (t) => {
   await interact(
     t,
     `
     await settle();
     session.labels={};
-    replies.lessonUnassigned={problem:"A native-only draft",ref:"Private handle"};
+    replies.lessonSection={problem:"A native-only draft",ref:"Private handle"};
     await visit("view",6);
     assert.ok(!calls.some(c=>["lessons","lessonList"].includes(c.action)));
-    assert.deepEqual(await click("lesson-unassigned"),[{action:"lessonUnassigned",generation:1,dark:true}]);
+    assert.deepEqual(calls.at(-1),{action:"lessonSection",generation:1,dark:true});
     assert.doesNotMatch(screenRoot.innerHTML,/native-only|Private handle/);
     session.labels={project:"Calendar",saved:"Approved"};
     replies.lessonList={state:"unavailable"};
     await visit("view",6);
-    assert.deepEqual(await click("lesson-unassigned"),[{action:"lessonUnassigned",generation:1,dark:true}]);
+    assert.deepEqual(calls.at(-1),{action:"lessonSection",generation:1,dark:true});
     assert.doesNotMatch(screenRoot.innerHTML,/native-only|Private handle/);
-    await visit("view",0);
+    await visit("view",1);
     assert.deepEqual(await dispatch("click",{closest:()=>({dataset:{action:"lesson-unassigned"}})}),[]);
+  `,
+  );
+});
+
+test("a changed checkout keeps Task reports under Saved tasks and offers no Desktop action", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved="Approved";
+    replies.catalog={value:[]};
+    replies.lessons={state:"checkout-changed"};
+    await visit("view",1);
+    const requests=await click("lesson-reports");
+    assert.deepEqual(requests.map(c=>c.action),["view","lessons"]);
+    assert.match(screenRoot.innerHTML,/>Task reports</);
+    assert.match(screenRoot.innerHTML,/>Saved tasks /);
+    assert.match(screenRoot.innerHTML,/project changed/);
+    assert.doesNotMatch(screenRoot.innerHTML,/lesson-unassigned/);
+  `,
+  );
+});
+
+test("in-place tabs clear private results immediately, reject late replies and retire the fallback", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved="Approved";
+    const list = problem => ({treeLabel:"123456",value:{items:[
+      {problem,operation:"test",symptom:"timeout",sameRevision:true,agents:["codex"],blocked:false}
+    ],more:false,full:false,withheld:0}});
+    replies.lessonList=list("Prior result");
+    const panel=node("lesson-panel");
+    const marker={getBoundingClientRect:()=>({}),getAnimations:()=>[]};
+    const bar={querySelector:()=>marker,querySelectorAll:()=>[pending,saved]};
+    let focused;
+    const tab=kind=>Object.assign(node("lesson-tab-"+kind),{
+      parentElement:bar,focus(){focused=this;},getAttribute:()=>"lesson-panel",
+      append(item){assert.equal(item,marker);}
+    });
+    const pending=tab("pending"), saved=tab("saved");
+    screenRoot.querySelector = selector => {
+      if (selector==="#lesson-panel") return panel;
+      if (selector.includes("lesson-pending")) return pending;
+      if (selector.includes("lesson-saved")) return saved;
+      return null;
+    };
+    panel.insertAdjacentHTML=(_,html)=>{panel.innerHTML+=html;};
+    const failed=hold("lessonSection");
+    await visit("view",6,undefined,{kind:"pending",page:0});
+    failed.reject(Error("refused"));
+    await settle();
+    assert.match(panel.innerHTML,/Prior result/);
+    assert.match(panel.innerHTML,/lesson-unassigned/);
+    const slow=hold("lessonList");
+    const first=visit("view",6,undefined,{kind:"saved",page:0});
+    assert.equal(panel.innerHTML,"");
+    assert.equal(focused,saved);
+    await settle();
+    replies.lessonSection={};
+    replies.lessonList=list("Newest result");
+    await visit("view",6,undefined,{kind:"pending",page:0});
+    assert.equal(focused,pending);
+    assert.equal(panel["aria-labelledby"],pending.id);
+    assert.match(panel.innerHTML,/Newest result/);
+    assert.doesNotMatch(panel.innerHTML,/lesson-unassigned|Prior result/);
+    const current=panel.innerHTML;
+    slow.resolve(list("Stale reply"));
+    await first;
+    assert.equal(panel.innerHTML,current);
+    assert.equal(focused,pending);
   `,
   );
 });

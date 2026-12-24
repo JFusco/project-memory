@@ -51,8 +51,6 @@
   --color-disabled: #6c8090;
   --color-label: #abc1d2;
   --color-value: #c3d6e6;
-  --color-pip-menu: #132739;
-  --color-pip-edge: #527789;
   --color-stripe: #112c39;
   --color-stripe-edge: #254654;
   --color-stripe-text: #b5d0db;
@@ -134,8 +132,6 @@ body.light {
   --color-disabled: #496274;
   --color-label: #496274;
   --color-value: #193449;
-  --color-pip-menu: #ffffff;
-  --color-pip-edge: #cbdde3;
   --color-stripe: #eef5f8;
   --color-stripe-edge: #cbdde3;
   --color-stripe-text: #193449;

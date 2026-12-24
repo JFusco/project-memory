@@ -1,7 +1,11 @@
 .body {
   padding: 30px 32px 26px;
   min-width: 0;
-  background: radial-gradient(ellipse at top right, var(--color-glow), var(--color-canvas) 65%);
+  background: radial-gradient(
+    ellipse at top right,
+    var(--color-glow),
+    var(--color-canvas) 65%
+  );
 }
 .body h1 {
   margin: 4px 0;
@@ -67,11 +71,17 @@
   pointer-events: none;
 }
 .link {
-  color: var(--color-accent);
-  font-weight: var(--font-weight-label);
+  @apply inline-flex items-center gap-tight min-h-control-height px-control-inset rounded-control text-accent;
   font-size: var(--text-label);
-  padding: 4px 2px;
-  border-radius: 4px;
+  font-weight: var(--font-weight-label);
+  white-space: nowrap;
+}
+.link:hover,
+.link:focus-visible {
+  background: var(--color-hover);
+}
+.link .ico {
+  @apply size-control-icon;
 }
 .panel {
   background: var(--color-panel);
