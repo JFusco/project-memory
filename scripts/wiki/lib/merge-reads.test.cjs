@@ -37,3 +37,50 @@ test("writes, identity and quota failures are never retried, and bad gateways st
     assert.equal(calls, count);
   }
 });
+
+const { mergeWikiSync, failed } = require("../merge-wiki-sync.cjs");
+
+for (const [when, result] of [["first", "checks failed"], ["final", "checks failed"], ["waiting", "not ready at merge"]]) {
+  test("a later wiki PR merges despite a sibling check state of " + when, async () => {
+    const repository = "example/project";
+    const bot = { login: "github-actions[bot]", id: 41898282 };
+    const pulls = [11, 12].map(number => ({
+      number, state: "open", draft: false, user: { id: 5 }, base: { ref: "main" },
+      head: { ref: "bot/wiki-sync/" + (number - 10), sha: "head" + number, repo: { full_name: repository } },
+      title: "docs(wiki): reconcile PR #" + (number - 10),
+      body: "Automated, reviewable wiki reconciliation for merged PR #" + (number - 10) + ".",
+    }));
+    let firstReads = 0;
+    const merges = [], messages = [];
+    function gh(...args) {
+      const [tool, command, id] = args;
+      if (tool === "pr" && command === "merge") return merges.push([id, args.at(-1)]);
+      if (tool === "pr" && command === "view") {
+        const pull = pulls.find(p => String(p.number) === id);
+        const changed = id === "11" && ++firstReads === (when === "first" ? 2 : 3);
+        return JSON.stringify({ state: "OPEN", isDraft: false, isCrossRepository: false,
+          headRefName: pull.head.ref, headRefOid: pull.head.sha, baseRefName: "main", baseRefOid: "base",
+          changedFiles: 1, title: pull.title, body: pull.body, mergeable: "MERGEABLE",
+          statusCheckRollup: [{ workflowName: "Wiki integrity", name: "check", status: "COMPLETED", conclusion: "SUCCESS" },
+            { workflowName: "Quality", name: "quality", status: changed && when === "waiting" ? "QUEUED" : "COMPLETED",
+              conclusion: changed ? "FAILURE" : "SUCCESS" }] });
+      }
+      assert.equal(tool, "api");
+      const path = args.at(-1);
+      if (path === ".default_branch") return "main";
+      if (path === ".object.sha") return "base";
+      if (path === "user") return JSON.stringify({ id: 5 });
+      if (path.includes("/pulls?")) return JSON.stringify([pulls]);
+      if (path.includes("/files?")) return JSON.stringify([[{ filename: "wiki/journal/page.md" }]]);
+      if (path.includes("/commits?")) return JSON.stringify([[{ author: bot, committer: bot, sha: "head" + path.split("/").at(-2) }]]);
+      if (path.includes("/actions/runs?")) return JSON.stringify({ total_count: 0, workflow_runs: [] });
+      if (/\/pulls\/[12]$/.test(path)) return JSON.stringify({ merged_at: "today", base: { ref: "main" }, head: { ref: "feature" } });
+      assert.fail(path);
+    }
+    const results = await mergeWikiSync({ repository, checks: "Quality,Wiki integrity", gh, log: line => messages.push(line) });
+    assert.deepEqual(results.map(r => r.outcome), [result, "merged"]);
+    assert.deepEqual(merges, [["12", "head12"]]);
+    assert.equal(failed(results), when !== "waiting");
+    assert.equal(messages.some(m => m.startsWith("::error::") && m.includes("#11") && m.includes("head11")), when !== "waiting");
+  });
+}
