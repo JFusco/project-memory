@@ -1,6 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-24-guard-handoffs-eb9271761e.md]
+issue: 'https://github.com/jfusco/project-memory/issues/407'
+issues: ['https://github.com/jfusco/project-memory/issues/407']
 ---
 # Keep the approved task current
 
