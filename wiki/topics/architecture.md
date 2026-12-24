@@ -103,6 +103,12 @@ The signed [Desktop launcher](../../scripts/mac/dashboard/Native/DesktopDraftCli
 
 [Native Lesson Sources](../../scripts/mac/dashboard/Native/DesktopSettings.swift) sends previewed changes through a separate authenticated channel to [Desktop enrollment](../../server/projects/desktop-enrollment.ts). [Clock recovery](../../server/retention/desktop.ts) runs under a queue-only lock. The [operator guide](lessons.md#codex-desktop-drafts) explains limits, withdrawal and expiry. Neither the CLI roster nor the WebKit bridge carries unassigned text.
 
+### Review a Desktop draft
+
+A content-free button opens the [native list](../../scripts/mac/dashboard/Native/UnassignedReview.swift) without requiring project access. The authenticated [worker](../../server/agents/lesson-worker.ts) supplies [previews](../../server/lessons/desktop/preview.ts) and a fresh editor challenge for each [private decision](../../server/agents/desktop-review.ts). A change of page or Desktop build leaves the original draft eligible. A replacement, expiry, revocation or reset invalidates its binding.
+
+The [save operation](../../server/agents/unassigned-save.ts) reserves the installation first. A single [transaction](../../server/store/lesson-transaction.ts) opens the selected project as main and attaches the queue. It checks both files and the current approval group before [insertion](../../server/lessons/inbox/confirm.ts) and [retirement](../../server/lessons/desktop/retire.ts). Dismissal requires only the queue. [Recovery](../../server/agents/desktop-recovery.ts) can repeat an initial inspection of a validated pair. It never repeats a person's decision.
+
 ### Recall a committed test regression
 
 The [native launcher](../../scripts/mac/dashboard/Native/main.swift) accepts a separate `--lesson-recall` mode. Only the [private join](../../scripts/mac/dashboard/Native/ProposalExchange.swift) can select it. [The session](../../server/agents/proposal-session.ts) binds the sender and dispatches either the existing write-only proposal operation or the read-only lookup. [MCP](../../server/mcp/proposal-protocol.ts) advertises just the selected tool. The client cannot switch modes. An ordinary submission receives the same receipt as before.

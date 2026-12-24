@@ -1,4 +1,5 @@
 import { signDriver } from "./lesson-driver.mjs";
+import { unassignedDriver } from "./unassigned-driver.mjs";
 import { inventoryReader } from "./lesson-inventory.mjs";
 import { verifyLessonLocation } from "./lesson-location.mjs";
 import { seedReview } from "./lesson-fixture.mjs";
@@ -288,11 +289,19 @@ try {
         "ProposalSettingsView",
         "Selection",
         "SignedInstallation",
+        "UnassignedReview",
+        "UnassignedView",
+        "UnassignedInput",
+        "UnassignedPage",
+        "UnassignedExchange",
         "Window",
       ].map((name) => "scripts/mac/dashboard/Native/" + name + ".swift"),
       "scripts/mac/DashboardBundle.swift",
       "tests/mac/DriverIdentity.swift",
       "tests/mac/WindowCheck.swift",
+      "tests/mac/UnassignedCheck.swift",
+      "tests/mac/UnassignedInputCheck.swift",
+      "tests/mac/UnassignedBridgeCheck.swift",
       "tests/mac/ProposalSettingsCheck.swift",
       "tests/mac/DesktopEnrollmentCheck.swift",
       "tests/mac/DesktopSettingsCheck.swift",
@@ -326,11 +335,15 @@ try {
     deadline ? "timeout" : "regular",
   ];
   signDriver(app, args);
-  execFileSync(probe, args, {
-    stdio: "inherit",
-    timeout: deadline ? 720000 : 360000,
-  });
-  if (!deadline) await inventoryReader(example, relay, probe, args);
+  const focused = process.argv[4] === "--unassigned";
+  if (!focused) {
+    execFileSync(probe, args, {
+      stdio: "inherit",
+      timeout: deadline ? 720000 : 360000,
+    });
+    if (!deadline) await inventoryReader(example, relay, probe, args);
+  }
+  if (!deadline) unassignedDriver(f, probe, args);
   console.log("Synthetic window captures", shots);
 } finally {
   closeLesson?.();

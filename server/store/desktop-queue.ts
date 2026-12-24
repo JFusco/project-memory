@@ -10,7 +10,9 @@ import { DatabaseSync } from "node:sqlite";
 import { storage } from "../privacy/storage.ts";
 import { digest } from "../projects/identity.ts";
 import { reservationTimeout } from "../projects/reservation-timeout.ts";
-import { storeFile } from "./file.ts";
+import { queueDurability } from "./desktop-durability.ts";
+import type { JournalPair } from "./lesson-journals.ts";
+import { existingFile, storeFile } from "./file.ts";
 import { physicalFiles } from "./proposal-roster.ts";
 import { checkDesktop, initializeDesktop } from "./desktop-layout.ts";
 
@@ -51,7 +53,7 @@ function publish(directory: string, home: string) {
   const target = storeFile(temp, queueName, true);
   if (!target.fresh) throw Error("Unexpected store");
   const location = identity(directory, temp, target.file);
-  const db = new DatabaseSync(target.file);
+  const db = new DatabaseSync(existingFile(target.file));
   try {
     target.verify();
     queueDurability(db);
@@ -78,7 +80,11 @@ function publish(directory: string, home: string) {
   }
 }
 
-export function queueFile(directory: string, create = false) {
+export function queueFile(
+  directory: string,
+  create = false,
+  pair?: JournalPair,
+) {
   if (storage(directory, create) !== directory)
     throw Error("Invalid directory");
   localPair(directory);
@@ -86,7 +92,7 @@ export function queueFile(directory: string, create = false) {
   if (create && !lstatSync(home, { throwIfNoEntry: false }))
     publish(directory, home);
   if (storage(home) !== home) throw Error("Invalid inbox");
-  const target = storeFile(home, queueName, false);
+  const target = storeFile(home, queueName, false, undefined, pair ?? "queue");
   const { file } = target;
   const location = identity(directory, home, file);
   const verify = () => {
@@ -101,24 +107,6 @@ export function queueFile(directory: string, create = false) {
   };
   verify();
   return { file, location, verify };
-}
-
-export function queueDurability(db: DatabaseSync) {
-  db.exec(
-    "PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA temp_store=MEMORY; PRAGMA synchronous=EXTRA; PRAGMA fullfsync=ON; PRAGMA secure_delete=ON",
-  );
-  for (const [key, wanted] of Object.entries({
-    foreign_keys: 1,
-    trusted_schema: 0,
-    temp_store: 2,
-    synchronous: 3,
-    fullfsync: 1,
-    secure_delete: 1,
-    journal_mode: "delete",
-  })) {
-    if (db.prepare("PRAGMA " + key).get()?.[key] !== wanted)
-      throw Error("Unsafe storage");
-  }
 }
 
 export type Queue = ReturnType<typeof checkDesktop> & {
@@ -142,7 +130,7 @@ export function withQueue<T>(
 ) {
   const { deadline, create = false, readOnly = false, beforeCommit } = options;
   const { file, location, verify } = queueFile(directory, create);
-  const db = new DatabaseSync(file, {
+  const db = new DatabaseSync(readOnly ? file : existingFile(file), {
     readOnly,
     timeout: reservationTimeout(deadline, 1500),
   });

@@ -107,7 +107,7 @@ async function query(action, key, extra = {}) {
 function failed(error, outcome) {
   stopMotion();
   clientReturn = timelineReturn = undefined;
-  snapshot = page === 6 ? { lessonView: snapshot.lessonView } : {};
+  snapshot = page === 6 ? { lessonView: snapshot.lessonView, failed: true } : {};
   $("privacy").textContent = "Read stopped";
   const notice =
     page === 6 &&
@@ -118,7 +118,11 @@ function failed(error, outcome) {
   render(
     heading(screens[page][0], "", btn("Setup", "3")) +
       notice +
-      panel("Couldn’t load this view", "", issue(error)),
+      panel(
+        "Couldn’t load this view",
+        page === 6 ? btn("Unassigned", "lesson-unassigned") : "",
+        issue(error),
+      ),
     !notice,
     begin("error"),
   );

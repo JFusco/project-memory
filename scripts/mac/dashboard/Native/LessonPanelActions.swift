@@ -101,7 +101,7 @@ final class LessonPanelActions {
     window.autorecalculatesKeyViewLoop = false
     view.configureFocus()
     window.defaultButtonCell = view.cancel.cell as? NSButtonCell
-    let initial: NSView = view.dismiss.isHidden ? view.cancel : view.operation
+    let initial: NSView = view.dismiss.isHidden || !view.operation.isEnabled ? view.cancel : view.operation
     window.makeFirstResponder(correction.map { view.fields[$0.index].text } ?? initial)
   }
 
@@ -169,7 +169,7 @@ extension LessonPanelLayout {
   }
 
   func configureFocus() {
-    let choices = recall.isHidden ? [claim] : [claim, recall]
+    let choices = claim.superview == nil ? [] : recall.isHidden ? [claim] : [claim, recall]
     let actions = dismiss.isHidden ? [cancel, primary] : choices + [dismiss, cancel, primary]
     let header: [NSView] = dismiss.isHidden ? [back] : [back, operation, symptom]
     let order: [NSView] = header + fields.map(\.text) + actions + [folder.text, scope.text]

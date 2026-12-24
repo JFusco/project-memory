@@ -14,7 +14,7 @@ The [local preview](../../server/lessons/inbox/preview.ts) rechecks stored field
 
 An explicit [save](../../server/lessons/inbox/save.ts) consumes the original copies and suppresses that original from all writers across commits in this checkout, even after edits. It does not silently suppress different wording. Read the private version in **Saved**. Confirm [Forget](../../server/retention/lesson-saved.ts) to allow a new proposal. A corrupt save is withheld. Turning learning off clears withheld entries along with every other private save for the project.
 
-The [internal confirmation operation](../../server/lessons/inbox/confirm.ts) supports an unassigned draft when a person confirms the destination and text together. This operation is separate from the available app controls. It leaves matching pending copies intact and refuses a duplicate. A human save alone grants no client approval, proof, recall or sharing rights.
+The [internal confirmation operation](../../server/lessons/inbox/confirm.ts) supports an unassigned draft when a person confirms the destination and text together. The [native editor](#review-a-desktop-draft) calls this operation only for an eligible private save. It leaves matching pending copies intact and refuses a duplicate. A human save alone grants no client approval, proof, recall or sharing rights.
 
 If a result is unknown, refresh both collections before making another decision. A lost acknowledgment does not prove that the write failed. Follow the [recovery guidance](../../README.md#if-a-store-is-unavailable) before changing versions.
 
@@ -56,9 +56,22 @@ The private queue keeps each draft for up to 30 days by the Mac clock. Expiry ru
 
 Revoking an approval removes its drafts, markers and rate history. Use this even for a checkout that moved or disappeared. If the clock goes backward, wait for it to catch up or explicitly clear **all** Desktop drafts and reset the queue clock. That also removes duplicate markers and rate history, so an identical new draft can appear again. Approvals and saved lessons survive a reset. Reconnect Desktop clients after a confirmed reset. Neither action changes CLI permissions.
 
-Desktop approvals and drafts are stored in `~/Library/Application Support/local.projectmemory.dashboard/Unassigned/`. If a copied or restored queue makes Desktop drafts unavailable, stop the app and connected clients. Move the entire `Unassigned` folder, including its database and any sidecars, to a separate private local backup folder. This disables all Desktop approvals and removes their pending drafts, markers and rate history from use. Reopen Desktop drafts, approve the intended checkouts again and reconnect their clients.
+## Review a Desktop draft
 
-Intake is separate from saving, verification, recall and sharing. Native review and live registration require separate delivery. The checks here use disposable projects.
+Open **Lessons → Unassigned**. You can review a suggestion before choosing a project. Its presence means a client proposed a lesson. The reported check is the client's description. Independent verification is separate.
+
+- Select **Review** to inspect the problem, fix and reported check. Check the checkout and saved folder. If the selection differs, return to the original project and saved folder before saving. A different checkout of the same project cannot receive this draft.
+- If the project changed after the draft arrived, check that the lesson still applies. Changes while the editor is open invalidate the decision. Review a fresh copy before saving.
+- **Save privately to this project** keeps the edited lesson and removes the suggestion in one operation. **Cancel** leaves it for later. **Dismiss this draft** removes its text. Either decision suppresses the original suggestion until its original 30-day deadline, even if you forget a saved lesson.
+- If the app cannot confirm a decision, check both **Unassigned** and **Saved** before trying again. Select the original project and saved folder for recovery. If recovery stays blocked, keep all project and queue files in place, including SQLite journals. Never remove a journal by hand.
+
+Intake is separate from saving, verification, recall and sharing. Live client registration requires separate delivery. The checks here use disposable projects.
+
+### Restored copies
+
+The following reset applies only to an incompatible copied queue after ruling out an interrupted save. It discards all unassigned drafts from use.
+
+Desktop approvals and drafts are stored in `~/Library/Application Support/local.projectmemory.dashboard/Unassigned/`. If a copied or restored queue makes Desktop drafts unavailable, stop the app and connected clients. Move the entire `Unassigned` folder, including its database and any sidecars, to a separate private local backup folder. This disables all Desktop approvals and removes their pending drafts, markers and rate history from use. Reopen Desktop drafts, approve the intended checkouts again and reconnect their clients.
 
 ## Lesson sources on this Mac
 

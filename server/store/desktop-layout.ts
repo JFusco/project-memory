@@ -41,20 +41,27 @@ export function initializeDesktop(db: DatabaseSync, location: string) {
   db.exec("PRAGMA user_version=1; COMMIT");
 }
 
-export function checkDesktop(db: DatabaseSync, location: string) {
+export function checkDesktop(
+  db: DatabaseSync,
+  location: string,
+  schema: "main" | "queue" = "main",
+) {
   const rows = db
     .prepare(
-      "SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY rowid LIMIT 5",
+      `SELECT sql FROM ${schema}.sqlite_schema WHERE sql IS NOT NULL ORDER BY rowid LIMIT 5`,
     )
     .all();
   if (
-    db.prepare("PRAGMA user_version").get()?.user_version !== 1 ||
+    db.prepare(`PRAGMA ${schema}.application_id`).get()?.application_id !== 0 ||
+    db.prepare(`PRAGMA ${schema}.user_version`).get()?.user_version !== 1 ||
     rows.length !== tables.length ||
     rows.some((row, i) => row.sql !== tables[i]) ||
-    db.prepare("PRAGMA foreign_key_check").get()
+    db.prepare(`PRAGMA ${schema}.foreign_key_check`).get()
   )
     throw Error("Invalid local inbox");
-  const state = db.prepare("SELECT * FROM desktop_clock WHERE id=1").get();
+  const state = db
+    .prepare(`SELECT * FROM ${schema}.desktop_clock WHERE id=1`)
+    .get();
   if (
     !state ||
     state.location !== location ||
@@ -73,6 +80,7 @@ export function checkDesktop(db: DatabaseSync, location: string) {
   )
     throw Error("Invalid local clock");
   return {
+    schema,
     generation: state.generation,
     latest: state.latest,
     serial: state.serial,

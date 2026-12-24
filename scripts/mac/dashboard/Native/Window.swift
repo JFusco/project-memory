@@ -83,7 +83,7 @@ extension Dashboard {
     web = nil
     // Wait for cancellation before allowing another project or card to open.
     Task { @MainActor [weak self] in
-      while previous?.review.receipt.waiting == true {
+      while previous?.review.receipt.nativeBusy == true {
         try? await Task.sleep(for: .milliseconds(100))
       }
       guard let self, !self.closed, previous != nil, self.bridge === previous else { return }

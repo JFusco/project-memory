@@ -1284,3 +1284,25 @@ test("the native enrollment return refresh discards cards and supersedes delayed
   `,
   );
 });
+
+test("opening Unassigned with no project or an unavailable inbox sends only the native view action", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels={};
+    replies.lessonUnassigned={problem:"A native-only draft",ref:"Private handle"};
+    await visit("view",6);
+    assert.ok(!calls.some(c=>["lessons","lessonList"].includes(c.action)));
+    assert.deepEqual(await click("lesson-unassigned"),[{action:"lessonUnassigned",generation:1,dark:true}]);
+    assert.doesNotMatch(screenRoot.innerHTML,/native-only|Private handle/);
+    session.labels={project:"Calendar",saved:"Approved"};
+    replies.lessonList={state:"unavailable"};
+    await visit("view",6);
+    assert.deepEqual(await click("lesson-unassigned"),[{action:"lessonUnassigned",generation:1,dark:true}]);
+    assert.doesNotMatch(screenRoot.innerHTML,/native-only|Private handle/);
+    await visit("view",0);
+    assert.deepEqual(await dispatch("click",{closest:()=>({dataset:{action:"lesson-unassigned"}})}),[]);
+  `,
+  );
+});

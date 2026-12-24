@@ -1,7 +1,7 @@
 const lessonViews = {
   pending: [
     "For review",
-    "Open a suggestion to check the fix and decide what to keep.",
+    "Open a suggestion here or choose Unassigned for Desktop drafts.",
     "Drafts expire after 30 days",
   ],
   saved: [
@@ -107,9 +107,30 @@ document.addEventListener("keydown", (event) => {
 let openingEpoch;
 
 async function lessonAction(button) {
-  const view = snapshot.lessonView;
-  if (page !== 6 || !view || !screenRoot.contains(button)) return;
+  if (page !== 6 || !screenRoot.contains(button) || button.disabled) return;
   const action = button.dataset.action.slice("lesson-".length);
+  if (action === "unassigned") {
+    if (openingEpoch === epoch) return;
+    const current = epoch;
+    openingEpoch = current;
+    // The native pane owns all results, including empty and failed checks.
+    const dark = !document.body.classList.contains("light");
+    try {
+      // A changed checkout retires the previous generation.
+      const token = snapshot.failed
+        ? (await post("view")).generation
+        : generation;
+      if (current === epoch && screenRoot.contains(button))
+        await post("lessonUnassigned", { generation: token, dark });
+    } catch {
+      // Navigation can retire this request before the pane opens.
+    } finally {
+      if (openingEpoch === current) openingEpoch = undefined;
+    }
+    return;
+  }
+  const view = snapshot.lessonView;
+  if (!view) return;
   const select = (kind, page) => visit("view", 6, undefined, { kind, page });
   if (Object.hasOwn(lessonViews, action)) {
     if (action !== view.kind) return select(action, 0);

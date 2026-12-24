@@ -6,7 +6,51 @@ final class LessonReceipt {
   private var submitting: LessonChannel?
   private(set) var action: String?
   private(set) var interrupted = false
+  // Desktop decisions have no web-facing action or interruption flag.
+  enum DesktopInterruption {
+    case save(checkout: String, folder: String, pair: String)
+    case dismiss
+
+    var message: String {
+      switch self {
+      case .save:
+        return "Result unknown. Select the original checkout and saved folder, refresh Unassigned, and check Saved before trying again."
+      case .dismiss: return "Dismissal result unknown. Refresh Unassigned before trying again."
+      }
+    }
+
+    func inspection(_ selection: Object) -> String? {
+      switch self {
+      case .dismiss: return "queue"
+      case .save(let checkout, let folder, let pair):
+        guard let root = selection["checkout"] as? String, let source = selection["source"] as? String,
+          root.utf8.elementsEqual(checkout.utf8), source.utf8.elementsEqual(folder.utf8)
+        else { return nil }
+        return pair
+      }
+    }
+  }
+
+  var desktopDecision: LessonChannel?
+  private(set) var desktopInterrupted: DesktopInterruption?
+  var desktopSaveInterrupted: Bool {
+    if case .save? = desktopInterrupted { return true }
+    return false
+  }
+
+  func interruptDesktop(_ decision: DesktopInterruption) {
+    if !desktopSaveInterrupted { desktopInterrupted = decision }
+  }
+
+  func inspectedDesktop(_ page: UnassignedPage, request: Object) {
+    guard page.inspected, let pending = desktopInterrupted,
+      let inspection = pending.inspection(request), request["inspection"] as? String == inspection
+    else { return }
+    desktopInterrupted = nil
+  }
+
   var waiting: Bool { submitting != nil }
+  var nativeBusy: Bool { waiting || desktopDecision != nil }
 
   func submit(_ choice: String, on channel: LessonChannel) {
     submitting = channel
