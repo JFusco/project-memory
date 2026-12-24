@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-24-confirm-a-desktop-draft-in-the-mac-review-screen-6cf51d2121.md]
-issue: 'https://github.com/JFusco/project-memory/issues/393'
+issue: 'https://github.com/jfusco/project-memory/issues/393'
+issues: ['https://github.com/jfusco/project-memory/issues/393']
 ---
 
 # Confirm a Desktop draft in the Mac review screen
