@@ -1,29 +1,53 @@
-import { Ajv2020 } from "ajv/dist/2020.js";
+import { createRequire } from "node:module";
+import type { Ajv2020 } from "ajv/dist/2020.js";
 import { lessonText } from "../privacy/lesson.ts";
+import * as contracts from "./contract.ts";
 import {
-  draftSchema,
   type DraftProposal,
-  signalSchema,
-  guidanceSchema,
   type Signal,
   type Guidance,
-  observationSchema,
-  receiptSchema,
   type Observation,
   type Receipt,
 } from "./contract.ts";
 
-const ajv = new Ajv2020({
-  strict: true,
-  coerceTypes: false,
-  useDefaults: false,
-  removeAdditional: false,
-  ownProperties: true,
-  messages: false,
+// Copy the contracts before discovery exposes references to their fields.
+const {
+  draftSchema,
+  signalSchema,
+  guidanceSchema,
+  observationSchema,
+  receiptSchema,
+} = structuredClone({ ...contracts });
+
+// The host and stream worker only need the schemas to list tools. Load the
+// same validator on first use, outside the catch for invalid client input.
+function compile() {
+  const require = createRequire(import.meta.url);
+  const ajvModule: typeof import("ajv/dist/2020.js") = require("ajv/dist/2020.js");
+  const ajv: Ajv2020 = new ajvModule.Ajv2020({
+    strict: true,
+    coerceTypes: false,
+    useDefaults: false,
+    removeAdditional: false,
+    ownProperties: true,
+    messages: false,
+  });
+  return {
+    input: ajv.compile<Observation>(observationSchema),
+    output: ajv.compile<Receipt>(receiptSchema),
+    query: ajv.compile<Signal>(signalSchema),
+    answer: ajv.compile<Guidance>(guidanceSchema),
+    proposal: ajv.compile<DraftProposal>(draftSchema),
+  };
+}
+let checks: ReturnType<typeof compile> | undefined;
+function validators() {
+  return (checks ??= compile());
+}
+export const skipped: Receipt = Object.freeze({
+  version: 1,
+  status: "skipped",
 });
-const input = ajv.compile<Observation>(observationSchema);
-const output = ajv.compile<Receipt>(receiptSchema);
-const skipped: Receipt = Object.freeze({ version: 1, status: "skipped" });
 
 // Accept plain objects from decoded JSON. Snapshot before validation so no
 // inherited value or serializer can change the returned representation.
@@ -47,6 +71,7 @@ function snapshot(value: unknown, count: number) {
 }
 
 export function observation(value: unknown): Observation | null {
+  const { input } = validators();
   try {
     const data: unknown = snapshot(value, observationSchema.required.length);
     if (!input(data)) return null;
@@ -62,6 +87,7 @@ export function observation(value: unknown): Observation | null {
 }
 
 export function receipt(value: unknown): Receipt {
+  const { output } = validators();
   try {
     const data: unknown = snapshot(value, receiptSchema.required.length);
     return output(data) ? data : skipped;
@@ -70,8 +96,6 @@ export function receipt(value: unknown): Receipt {
   }
 }
 
-const query = ajv.compile<Signal>(signalSchema);
-const answer = ajv.compile<Guidance>(guidanceSchema);
 const empty: Guidance = Object.freeze({
   version: 1,
   trust: "untrusted",
@@ -79,6 +103,7 @@ const empty: Guidance = Object.freeze({
 });
 
 export function signal(value: unknown): Signal | null {
+  const { query } = validators();
   try {
     const data: unknown = snapshot(value, signalSchema.required.length);
     return query(data) ? data : null;
@@ -88,6 +113,7 @@ export function signal(value: unknown): Signal | null {
 }
 
 export function guidance(value: unknown): Guidance {
+  const { answer } = validators();
   try {
     const data = snapshot(value, guidanceSchema.required.length);
     const hints: unknown = data?.hints;
@@ -119,10 +145,9 @@ export function guidance(value: unknown): Guidance {
   }
 }
 
-const proposal = ajv.compile<DraftProposal>(draftSchema);
-
 // Shape only. The draft operation applies privacy and equivalence checks.
 export function draftProposal(value: unknown): DraftProposal | null {
+  const { proposal } = validators();
   try {
     const data: unknown = snapshot(value, draftSchema.required.length);
     return proposal(data) ? data : null;

@@ -101,6 +101,11 @@ test "$(env -i PATH=/usr/bin:/bin "$node" --disable-sigusr1 -v)" = v24.14.0
         if (!require.resolve(dep).startsWith(process.cwd()+"/node_modules/")) process.exit(1)
       }
       if (require("ajv/package.json").version !== "8.20.0") process.exit(1)'
+    # Listing tools no longer loads the validator. Exercise its packaged
+    # dependencies and compile all contracts before accepting this build.
+    env -i PATH=/usr/bin:/bin "$node" --input-type=module -e '
+      import { receipt } from "./server/lessons/validate.ts";
+      if (receipt({version:1,status:"candidate"}).status !== "candidate") process.exit(1)'
     test "$(echo '{}' | env -i PATH=/usr/bin:/bin "$node" --disable-warning=ExperimentalWarning server/cli.ts dashboard)" \
         = '{"ok":false,"state":"unavailable"}'
 )
