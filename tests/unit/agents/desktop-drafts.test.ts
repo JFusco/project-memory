@@ -64,46 +64,43 @@ function control(failure = "", onBegin = () => {}) {
   return { exchange, phases };
 }
 
-test("a simulated Desktop exchange sends the claimed workspace to the real private queue", async (t) => {
-  const f = staging(t);
-  f.decide("enable");
-  const { exchange, phases } = control();
-  const { execute, recallOnly } = proposalSession(
-    f.directory,
-    connectDesktop,
-    () => true,
-    exchange,
-  );
-  assert.equal(recallOnly, false);
-  const { ask } = pipe(
-    t,
-    async (value, _signal, until) => execute(value, flag(), until),
-    undefined,
-    draftWorkspace,
-  );
-  function prepare(checkout: string) {
-    const workspaces = { [checkout]: {} };
-    const { params } = call(
-      "prepare_lesson",
-      1,
-      "chat",
-      { workspaces, source: "codex" },
-      f.card,
+for (const source of [undefined, "codex"]) {
+  test(`Desktop queues a registered draft with source ${source ?? "omitted"}`, async (t) => {
+    const f = staging(t);
+    f.decide("enable");
+    const { exchange, phases } = control();
+    const { execute, recallOnly } = proposalSession(
+      f.directory,
+      connectDesktop,
+      () => true,
+      exchange,
     );
-    return request(1, "tools/call", {
-      ...params,
-      _meta: { ...meta, ...params._meta },
-    });
-  }
-  const refused = await ask(prepare("/unregistered"));
-  assert.equal(f.inspect().rows.length, 0);
-  const delivered = await ask(prepare(f.repo.root));
-  assert.deepEqual(delivered, refused);
-  assert.match(delivered.result.content[0].text, /Delivery is unconfirmed/);
-  assert.equal(phases.filter((p) => p === "reserve").length, 1);
-  assert.equal(f.inspect().rows.length, 1);
-  assert.deepEqual(f.stored().copies, []);
-});
+    assert.equal(recallOnly, false);
+    const { ask } = pipe(
+      t,
+      async (value, _signal, until) => execute(value, flag(), until),
+      undefined,
+      draftWorkspace,
+    );
+    function prepare(checkout: string) {
+      const workspaces = { [checkout]: {} };
+      const turn = { workspaces, source };
+      const { params } = call("prepare_lesson", 1, "chat", turn, f.card);
+      return request(1, "tools/call", {
+        ...params,
+        _meta: { ...meta, ...params._meta },
+      });
+    }
+    const refused = await ask(prepare("/unregistered"));
+    assert.equal(f.inspect().rows.length, 0);
+    const delivered = await ask(prepare(f.repo.root));
+    assert.deepEqual(delivered, refused);
+    assert.match(delivered.result.content[0].text, /Delivery is unconfirmed/);
+    assert.equal(phases.filter((p) => p === "reserve").length, 1);
+    assert.equal(f.inspect().rows.length, 1);
+    assert.deepEqual(f.stored().copies, []);
+  });
+}
 
 test("changed identity or ticket denial retires Desktop without re-pinning", () => {
   for (const failure of ["begin", "live", "reserve"]) {
