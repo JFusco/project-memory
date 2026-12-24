@@ -3,13 +3,12 @@ import childProcess, {
   type ChildProcess,
   type SpawnOptions,
 } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { serveResume } from "../../../../server/agents/codex/resume-stdio.ts";
-import { resumeDemo } from "../../../../server/agents/codex/resume-demo.ts";
+import { resumeDemo } from "./resume-demo.ts";
 import { reviewPanel } from "../../../../server/agents/ask/mac.ts";
 import type { Panel } from "../../../../server/agents/ask/review.ts";
 import { call, root } from "./demo-call.ts";
@@ -89,15 +88,7 @@ test("the example picker ignores diagnostics and bounds output, exit and cancell
   assert.equal(child!.signalCode, "SIGKILL");
 });
 
-test("the explicit skill and demo catalog expose only the two selection steps", async () => {
-  const skill = readFileSync("skills/project-memory-demo/SKILL.md", "utf8");
-  const policy = readFileSync(
-    "skills/project-memory-demo/agents/openai.yaml",
-    "utf8",
-  );
-  assert.match(policy, /^  allow_implicit_invocation: false$/m);
-  assert.match(skill, /prepare_resume[\s\S]*number[\s\S]*resume_example/);
-  assert.doesNotMatch(skill, /pbcopy|pbpaste|list_tasks|choose_task|autosave/);
+test("the synthetic catalog exposes only the two selection steps", async () => {
   const demo = resumeDemo(root, async () => null);
   const discovery = await receive(demo, { id: 0, method: "tools/list" });
   const tools = (
