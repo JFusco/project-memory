@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-24-let-desktop-discover-the-draft-tool-before-validation-acb480d828.md]
-issue: 'https://github.com/JFusco/project-memory/issues/368'
+issue: 'https://github.com/jfusco/project-memory/issues/368'
+issues: ['https://github.com/jfusco/project-memory/issues/368']
 ---
 
 # Desktop tool discovery
