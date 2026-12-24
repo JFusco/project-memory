@@ -20,20 +20,41 @@ replace the design notes in `README.md` or the boundaries in `AGENTS.md`.
   **Refresh Project Memory Graphify map** workflow on `main` to retry it.
 - The published Project Memory HTML shows individual nodes. Search spans the full map.
   Select a community or follow a node's neighbors to change what the canvas draws.
-- For local previews, run `PYTHONHASHSEED=0 graphify update .`. Native
-  post-commit and post-checkout hooks refresh local outputs in the background.
-  Review output before staging.
-- To rebuild without model calls, run
-  `PYTHONHASHSEED=0 GRAPHIFY_MAX_WORKERS=1 graphify extract . --code-only --force`
-  and then `PYTHONHASHSEED=0 graphify update .`.
-- Install dependencies and keep the repository's normal Git validation hooks
-  active in every checkout. In a persistent development checkout, run
-  `graphify hook install` and verify with `graphify hook status`. The hooks and
-  local merge driver are native Graphify integrations. Native previews skip
-  linked worktrees. In a standalone disposable editor checkout, set
-  `GRAPHIFY_SKIP_HOOK=1` for its Git operations to skip Graphify previews.
-- Commit only `graph.json`, `graph.html`, `GRAPH_REPORT.md`,
-  `.graphify_analysis.json`, `.graphify_labels.json` and its `.sig`.
-  `manifest.json`, caches and dated backups stay local.
-- Keep `graphify-out/memory/` empty. Optional query outcomes belong in
-  ignored `graphify-out/local-memory/` via `--memory-dir`.
+
+## Publishing and previews
+
+GitHub is the only automatic publisher. After mapped changes reach main,
+the refresh workflow publishes the six shared files in a checked map-only
+PR. A local map can lag branch edits. Check the source directly.
+
+Keep validation hooks enabled. Leave Graphify rebuild hooks uninstalled.
+The [shared graph guide](https://docs.graphify.com/cookbooks/shared-team-graph)
+explains why background rebuilds leave pending changes. Here the checked
+workflow also publishes HTML, so do not stage local previews.
+
+Run `node --test tests/unit/tooling/graphify-policy.test.ts` in each checkout to detect local
+rebuild hooks. If found, review the marked Graphify blocks in the reported hook files
+and remove only those blocks. Preserve other hooks and the merge driver.
+The bundled uninstaller also removes the driver and its attribute.
+
+For a new clone, use Python with graphifyy 0.9.105 installed to register
+the driver separately. Verify the interpreter before configuring Git.
+
+```sh
+python3 -m graphify --version
+git config --local merge.graphify.name 'Graphify graph union'
+git config --local merge.graphify.driver "\"$(python3 -c 'import sys; print(sys.executable)')\" -m graphify merge-driver %O %A %B"
+```
+
+For an optional preview, run these commands only in a disposable checkout
+of the desired revision. Keep caches, the manifest and query memory local.
+
+```sh
+PYTHONHASHSEED=0 GRAPHIFY_MAX_WORKERS=1 graphify extract . --code-only --force
+PYTHONHASHSEED=0 graphify update .
+```
+
+The workflow publishes only `graph.json`, `graph.html`, `GRAPH_REPORT.md`,
+`.graphify_analysis.json`, `.graphify_labels.json` and its `.sig`.
+Dated backups stay local. Keep `graphify-out/memory/` empty. Optional query
+outcomes belong in ignored `graphify-out/local-memory/` via `--memory-dir`.
