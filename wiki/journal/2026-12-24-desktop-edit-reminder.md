@@ -1,7 +1,8 @@
 ---
 topics: [automatic, architecture, lessons]
 plans: [2026-12-24-remind-an-opted-in-desktop-chat-after-an-edit-c23712f325.md]
-issue: 'https://github.com/JFusco/project-memory/issues/374'
+issue: 'https://github.com/jfusco/project-memory/issues/374'
+issues: ['https://github.com/jfusco/project-memory/issues/374']
 ---
 
 # A reminder in the current Desktop turn
