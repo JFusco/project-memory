@@ -43,8 +43,16 @@ test("the invoking IDE gets no private output or power to select or save", (t) =
     failed: "First batch was incomplete",
   };
   const denied = review(p, 1, input, (panel) =>
-    panel.action === "Save" ? null : 0,
+    panel.action === "Show tasks" ? 0 : null,
   );
+  const panel = denied.panels.at(-1)!;
+  assert.equal(panel.action, "Save and replace next step");
+  assert.ok(panel.text!.includes("Review reference " + ref));
+  assert.match(
+    panel.text!,
+    /Previous next step · Count is 97\nProposed next step · Test both batches/,
+  );
+  assert.match(panel.message, /Unverified proposal.*authorized chats/);
   assert.deepEqual(before, p.snapshot());
   assert.equal(denied.response, response);
   const saved = review(p, 1, input);
@@ -119,7 +127,14 @@ test("explicit new work needs a distinct title and a fresh confirmation", (t) =>
         0,
         { ...input, review: fresh.review, title: "New work" },
         (panel) => {
-          if (panel.action === "Save") p.seed("Other");
+          if (panel.action === "Show tasks") return 0;
+          assert.equal(panel.action, "Create");
+          assert.equal(panel.title, "Review handoff");
+          assert.doesNotMatch(
+            panel.text! + panel.message,
+            /replac|removed|previous next step/i,
+          );
+          p.seed("Other");
           return 0;
         },
       ),
@@ -156,4 +171,95 @@ test("a picker cannot collapse duplicates and change the selected index", (t) =>
   p.seed("Daily totals");
   p.seed("Another task");
   assert.throws(() => review(p, 2), /Ambiguous list/);
+});
+
+test("omitting only a decision names the loss before approval", (t) => {
+  const p = setup(t);
+  const next = "Check Escape";
+  const decision = "Return focus to the opener";
+  review(p, 0, {
+    review: review(p, 0).review,
+    title: "Focus test",
+    decision,
+    next,
+  });
+  const before = p.snapshot();
+  const input = { review: review(p).review, next };
+  const cancelled = review(p, 1, input, (panel) =>
+    panel.action === "Show tasks" ? 0 : null,
+  );
+  const panel = cancelled.panels.at(-1)!;
+  assert.equal(panel.action, "Save and remove");
+  assert.match(panel.message, /decision/);
+  assert.match(panel.text!, /Removed · decision/);
+  assert.doesNotMatch(panel.text!, /Previous next step/);
+  assert.deepEqual(p.snapshot(), before);
+  assert.ok(review(p).panels.at(-1)!.text!.includes(decision));
+  assert.equal(review(p, 1, input).response, "Update saved.");
+  assert.ok(!review(p).panels.at(-1)!.text!.includes(decision));
+});
+
+test("Ask compares filtered actions and warns about simultaneous removals", (t) => {
+  const p = setup(t);
+  const original = {
+    decision: "One writer for the shared design",
+    evidence: "Both edits use the same document",
+    next: "Test Escape",
+    interrupted: true,
+  };
+  review(p, 0, { review: review(p, 0).review, title: "Design", ...original });
+  const ref = review(p).review;
+  const cancel = (panel: Panel) => (panel.action === "Show tasks" ? 0 : null);
+  for (const next of [
+    " Test Escape ",
+    "Test  Escape",
+    "Continue",
+    "Check Escape",
+    "Run tests ".repeat(50),
+  ]) {
+    const result = review(p, 1, { review: ref, ...original, next }, cancel);
+    const panel = result.panels.at(-1)!;
+    const changed = next.trim() !== original.next;
+    assert.equal(panel.action, changed ? "Save and replace next step" : "Save");
+    assert.equal(panel.text!.includes("Previous next step"), changed);
+    if (changed)
+      assert.ok(panel.text!.includes("Proposed next step · " + next.trim()));
+    assert.match(
+      panel.text!,
+      /Previous status · interrupted[\s\S]*Proposed status · interrupted/,
+    );
+  }
+  const both = review(
+    p,
+    1,
+    { review: ref, next: "Check ownership" },
+    cancel,
+  ).panels.at(-1)!;
+  assert.equal(both.action, "Save and remove");
+  assert.match(
+    both.message,
+    /replaces the next step.*decision, evidence.*Cancel/,
+  );
+  assert.match(
+    both.text!,
+    /Previous next step · Test Escape\nProposed next step · Check ownership/,
+  );
+  assert.throws(() => review(p, 1, { review: ref, next: " " }));
+  assert.equal(p.snapshot()[0].version, 1);
+
+  const revised = {
+    ...original,
+    decision: "One writer for the dialog design only",
+    evidence: "The accessibility brief lists only the dialog as shared",
+  };
+  const saved = review(p, 1, { review: ref, ...revised });
+  assert.equal(saved.response, "Update saved.");
+
+  const fresh = review(p).panels.at(-1)!.text!;
+  const lines = fresh.split("\n");
+  assert.ok(lines.includes("Task · Design"));
+  assert.ok(lines.includes("Decision · " + revised.decision));
+  assert.ok(lines.includes("Evidence · " + revised.evidence));
+  assert.ok(!fresh.includes(original.decision));
+  assert.ok(!fresh.includes(original.evidence));
 });

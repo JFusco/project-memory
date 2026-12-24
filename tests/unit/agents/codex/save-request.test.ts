@@ -194,6 +194,11 @@ test("an explicit new task can be updated, resumed and saved again across commit
   });
   assert.match(created.comparison, /^DS-[a-f0-9]{24}$/);
   assert.equal(r.panels[2].action, "Create");
+  const create = r.panels[2];
+  assert.doesNotMatch(
+    create.title + create.message + create.text,
+    /replac|removed|previous next step/i,
+  );
   choice = 1;
   const update = await r.submit("second", {
     comparison: created.comparison,
@@ -271,7 +276,7 @@ test("flat and grouped handoffs show the same fields and require fresh approval"
       "Save",
       "Show tasks",
       "Review",
-      "Save",
+      "Save and replace next step",
     ],
   );
   const resumed = await r.resume();
@@ -369,7 +374,7 @@ test("approval expires, can be withdrawn, and cannot override a concurrent chang
   for (const mode of [
     "Show tasks",
     "Review",
-    "Save",
+    "Save and replace next step",
     "timeout",
     "host",
     "revision",
@@ -571,6 +576,7 @@ test("the next chat sees preserved context unless the operator approves specific
     evidence: "The dialog loses focus",
     failed: "Focusing the body lost the position",
     verification: "Tab order passed",
+    question: "Which browser",
     next: "Verify that Escape restores focus",
   };
   first.session.call("autosave", {
@@ -594,17 +600,42 @@ test("the next chat sees preserved context unless the operator approves specific
     );
     const panel = r.panels.at(-1)!;
     assert.equal(panel.action, "Save and remove");
-    for (const key of ["decision", "evidence", "failed", "verification"])
+    assert.match(panel.message, /replaces the next step/);
+    assert.ok(
+      panel.text!.includes(
+        `Previous next step · ${original.next}\nProposed next step · ${next}`,
+      ),
+    );
+    for (const key of [
+      "decision",
+      "evidence",
+      "failed",
+      "verification",
+      "question",
+    ])
       assert.ok(panel.message.includes(key));
     assert.deepEqual(p.snapshot(), before);
     assert.deepEqual(await r.resume(), initial);
   }
+  const { decision, ...remaining } = original;
+  assert.deepEqual(
+    await r.submit("omit", { comparison: initial.comparison, ...remaining }),
+    closed,
+  );
+  const removal = r.panels.at(-1)!;
+  assert.equal(removal.action, "Save and remove");
+  assert.match(removal.text!, /Removed · decision\n/);
+  assert.doesNotMatch(
+    removal.message + removal.text,
+    /replaces the next step|Previous next step/,
+  );
+  assert.deepEqual(p.snapshot(), before);
   const concise = await r.submit("specific", {
     comparison: initial.comparison,
     ...original,
     next: "Test Escape",
   });
-  assert.equal(r.panels.at(-1)!.action, "Save");
+  assert.equal(r.panels.at(-1)!.action, "Save and replace next step");
   const recipient = await r.resume();
   assert.equal(recipient.comparison, concise.comparison);
   assert.match(
@@ -614,7 +645,7 @@ test("the next chat sees preserved context unless the operator approves specific
   allowRemoval = true;
   const resolved = await r.submit("resolved", {
     comparison: recipient.comparison,
-    decision: original.decision,
+    decision,
     verification: "Escape returned focus",
     next: "Check Safari",
   });
@@ -628,5 +659,72 @@ test("the next chat sees preserved context unless the operator approves specific
     final.handoff,
     /Focusing the body|dialog loses focus|Tab order passed/,
   );
+  retired(p);
+});
+
+test("a narrowed scope and its reason reach the next reader only after approval", async (t) => {
+  const p = setup(t);
+  let choice = 0;
+  let approve = true;
+  const r = review(p, (panel) =>
+    panel.items ? choice : panel.action === "Show tasks" || approve ? 0 : null,
+  );
+  const original = {
+    decision: "Use one writer for the shared design document",
+    evidence: "Brief A assigns both edits to the same design source",
+    next: "Check document ownership",
+  };
+  const { comparison } = await r.submit("create", {
+    title: "Writer review",
+    ...original,
+  });
+  choice = 1;
+  const before = await r.resume();
+  approve = false;
+  for (const [i, next] of [
+    " Check document ownership ",
+    "Check  document ownership",
+    "Continue",
+    "Verify document ownership",
+    "Run tests ".repeat(50),
+  ].entries()) {
+    assert.deepEqual(
+      await r.submit("try-" + i, { comparison, ...original, next }),
+      closed,
+    );
+    const panel = r.panels.at(-1)!;
+    const changed = next.trim() !== original.next;
+    assert.equal(panel.action, changed ? "Save and replace next step" : "Save");
+    assert.equal(panel.text!.includes("Previous next step"), changed);
+    if (changed)
+      assert.ok(panel.text!.includes("Proposed next step · " + next.trim()));
+  }
+  const revised = {
+    decision: "Use one writer for the checkout",
+    evidence: "Brief B replaces A because only repository work remains",
+    next: "Check checkout ownership",
+  };
+  const change = { comparison, ...revised };
+  assert.deepEqual(await r.submit("cancel", change), closed);
+  const panel = r.panels.at(-1)!;
+  assert.equal(panel.action, "Save and replace next step");
+  assert.match(
+    panel.text!,
+    /Previous next step · Check document ownership\nProposed next step · Check checkout ownership/,
+  );
+  assert.deepEqual(await r.resume(), before);
+  approve = true;
+  const saved = await r.submit("approve", change);
+  assert.equal(saved.status, "saved");
+  assert.deepEqual(
+    await r.submit("stale", { comparison, ...original }),
+    closed,
+  );
+  const fresh = await r.resume();
+  assert.equal(fresh.comparison, saved.comparison);
+  for (const value of Object.values(revised))
+    assert.ok(fresh.handoff.includes(value));
+  for (const value of Object.values(original))
+    assert.ok(!fresh.handoff.includes(value));
   retired(p);
 });

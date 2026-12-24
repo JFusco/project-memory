@@ -39,31 +39,25 @@ export function transfer(
     .filter(Boolean)
     .join("\n");
 }
-export function reviewText(
-  prior: string,
-  label: string,
-  update: Update,
-  status: string[] = [],
-) {
-  return [
-    prior,
-    "",
-    "Proposed replacement · " + label,
-    ...status,
-    ...Object.entries(update).map(([key, value]) => key + " · " + value),
-  ].join("\n");
-}
 
 export function replacement(
   label: string | null,
   handoff: Parameters<Operator["propose"]>[1],
   update: { label: string; note: Update },
+  reference?: string,
 ) {
   const status: string[] = [];
   let action = handoff ? "Save" : "Create";
-  let message =
-    "Check the complete proposal and reported checks. Other authorized chats can use this handoff.";
+  const warnings: string[] = [];
   if (handoff) {
+    if (handoff.next !== update.note.next) {
+      action = "Save and replace next step";
+      warnings.push("Saving replaces the next step.");
+      status.push(
+        "Previous next step · " + handoff.next,
+        "Proposed next step · " + update.note.next,
+      );
+    }
     const previous = {
       ...handoff.done,
       ...handoff.blocked,
@@ -79,20 +73,26 @@ export function replacement(
     if (removed.length) {
       const fields = removed.join(", ");
       status.push("Removed · " + fields);
-      message =
-        "The next chat will lose these details from the current handoff: " +
-        fields +
-        ". Cancel to keep the current version.";
+      warnings.push("Saving removes these fields: " + fields + ".");
       action = "Save and remove";
     }
   }
   status.push(
     "Proposed status · " + (update.note.interrupted ? "interrupted" : "ready"),
   );
-  const prior = transfer(label, handoff);
+  if (warnings.length) warnings.push("Cancel to keep the current version.");
+  warnings.push(
+    "Unverified proposal. Check the task, changes and evidence. Other authorized chats can use this handoff.",
+  );
   return {
     action,
-    message,
-    text: reviewText(prior, update.label, update.note, status),
+    message: warnings.join(" "),
+    text: [
+      transfer(label, handoff, reference),
+      "",
+      (handoff ? "Proposed replacement · " : "New task · ") + update.label,
+      ...status,
+      ...Object.entries(update.note).map(([key, value]) => key + " · " + value),
+    ].join("\n"),
   };
 }

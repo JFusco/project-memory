@@ -21,7 +21,7 @@ The local window belongs to the user. Leave all clicks to them. A closed window 
 
 For `/project-memory save`, require a reviewed block pasted by the user for this task in this chat. If it is missing, ask them to open a review first. Keep read-only questions and projections unsaved.
 
-Prepare a complete replacement using the current block and the user's actual work. Preserve relevant decisions, evidence, failed attempts and open questions. Distinguish a failed retest from repeating a mistake. Keep claims of verification accurate. Omitted fields will be dropped. Never include secrets, transcript text, paths or commands.
+Prepare a complete replacement using the current block and the user's actual work. Preserve relevant decisions, evidence, failed attempts and open questions. Distinguish a failed retest from repeating a mistake. Keep claims of verification accurate. State the decision and its scope in `decision`. Give its reason and known source in `evidence`. Explain what a revised decision replaces. Omitted fields will be dropped. Never include secrets, transcript text, paths or commands.
 
 Send exactly one JSON object on standard input to `.cursor/skills/project-memory/scripts/review save` using a single-quoted heredoc delimiter. Use one compact JSON line with no literal line breaks inside it. Do not put the draft in arguments, environment variables or files.
 
