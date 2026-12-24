@@ -38,10 +38,11 @@ test("restrict the validator import to the lesson boundary", () => {
   const check = (file: string, dep: string) =>
     verify(new Map([[file, `import "${dep}"`]]));
   assert.doesNotThrow(() =>
-    check("server/lessons/validate.ts", "ajv/dist/2020.js"),
+    check("server/lessons/compile.ts", "ajv/dist/2020.js"),
   );
+  assert.throws(() => check("server/lessons/compile.ts", "ajv"), /Unsupported/);
   assert.throws(
-    () => check("server/lessons/validate.ts", "ajv"),
+    () => check("server/lessons/validate.ts", "ajv/dist/2020.js"),
     /Unsupported/,
   );
   assert.throws(
@@ -49,8 +50,23 @@ test("restrict the validator import to the lesson boundary", () => {
     /Unsupported/,
   );
   assert.throws(
-    () => check("server/lessons/validate.ts", "../mcp/serve.ts"),
+    () => check("server/lessons/compile.ts", "../mcp/serve.ts"),
     /adapters/,
+  );
+});
+
+test("only lesson validation can depend on the build-specific compiler", () => {
+  const check = (file: string) =>
+    verify(
+      new Map([
+        ["server/lessons/compile.ts", "export {}"],
+        [file, 'import "./compile.ts"'],
+      ]),
+    );
+  assert.doesNotThrow(() => check("server/lessons/validate.ts"));
+  assert.throws(
+    () => check("server/lessons/draft.ts"),
+    /build-specific compiler/,
   );
 });
 

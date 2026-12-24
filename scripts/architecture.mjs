@@ -22,13 +22,20 @@ export function verify(files) {
       .importedFiles) {
       if (fileName.startsWith("node:")) continue;
       if (
-        file === "server/lessons/validate.ts" &&
+        file === "server/lessons/compile.ts" &&
         fileName === "ajv/dist/2020.js"
       )
         continue;
       const dep = join(dirname(file), fileName);
       if (!fileName.startsWith(".") || !dep.startsWith("server/"))
         throw Error("Unsupported import: " + fileName);
+      if (
+        dep === "server/lessons/compile.ts" &&
+        file !== "server/lessons/validate.ts"
+      )
+        throw Error(
+          "Only lesson validation may use the build-specific compiler",
+        );
       if (!adapter.test(file) && adapter.test(dep))
         throw Error("Core cannot depend on adapters");
       visit(dep);
