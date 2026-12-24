@@ -1,8 +1,8 @@
 ---
 topics: [maintenance-checks]
 plans: [2026-12-24-keep-graphify-publishing-in-github-ba4c095a67.md]
-issue: 'https://github.com/JFusco/project-memory/issues/364'
-issues: ['https://github.com/JFusco/project-memory/issues/364']
+issue: 'https://github.com/jfusco/project-memory/issues/364'
+issues: ['https://github.com/jfusco/project-memory/issues/364']
 ---
 
 # Keep shared Graphify publishing in GitHub
