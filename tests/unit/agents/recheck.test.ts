@@ -77,11 +77,20 @@ test("recheck a local lesson on the reader's commit through the v1 tools", (t) =
   assert.deepEqual(lookup(), expected);
   const changed = commit("pages.json", "[[1,2,3],[4,5,5]]");
   assert.deepEqual(lookup(), empty);
-  recipient.call("autosave", {
+  const pending = recipient.call("autosave", {
     receipt: saved.receipt,
     next: "Reproduce overlap",
   });
   assert.deepEqual(lookup(), empty);
+  assert.equal(pending.reviewRequired, true);
+  assert.deepEqual(measured, [original, docs, docs]);
+  p.approve("Reproduce overlap", "New delivery");
+  const current = open("codex", host);
+  const entry = current
+    .call("list_tasks")
+    .choices.find((item: { title: string }) => item.title === "New delivery");
+  current.call("choose_task", { choice: entry.choice });
+  assert.deepEqual(current.call("recall_lessons", signal), empty);
   assert.deepEqual(measured, [original, docs, docs, changed]);
   assert.deepEqual(proof(), before);
   p.git("-C", "demo", "switch", "-q", "--detach", original);

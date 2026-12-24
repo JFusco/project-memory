@@ -16,7 +16,11 @@ test("Desktop and CLI need separate grants for the same checkout and provider", 
   const client = p.open(desktop);
   const task = client.choose(client.list().choices[0].choice);
   assert.equal(task.handoff?.next, "Previous count");
-  assert.equal(client.save(task.receipt, "Verified count").version, 2);
+  assert.equal(
+    client.save(task.receipt, "Verified count").reviewRequired,
+    true,
+  );
+  p.approve("Verified count");
   const terminal = p.open(cli);
   const resumed = terminal.choose(terminal.list().choices[0].choice);
   assert.equal(resumed.handoff?.next, "Verified count");

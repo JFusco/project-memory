@@ -6,7 +6,7 @@ import { correct } from "../../../server/decisions/correct.ts";
 import { setup } from "./chat.ts";
 
 test("two independent chats compete for one version and cannot replay a lost reply", (t) => {
-  const { open, seed, snapshot } = setup(t);
+  const { open, seed, snapshot, approve } = setup(t);
   seed();
   const a = open(),
     b = open("claude");
@@ -14,12 +14,16 @@ test("two independent chats compete for one version and cannot replay a lost rep
     two = b.choose(b.list().choices[0].choice);
   assert.throws(() => b.save(one.receipt, "Foreign receipt"));
   const updated = a.save(one.receipt, "Updated");
-  assert.equal(updated.version, 2);
+  assert.equal(updated.reviewRequired, true);
+  assert.equal(updated.version, 1);
   assert.throws(() => a.save(one.receipt, "Lost reply"));
+  const same = a.save(updated.receipt, "Count is 97");
+  assert.equal(same.saved, false);
+  assert.equal(same.reviewRequired, undefined);
+  approve("Updated");
+  assert.throws(() => a.save(same.receipt, "Late"));
   assert.throws(() => b.save(two.receipt, "Stale"));
   assert.throws(() => b.save(two.receipt, "Retry"));
-  const same = a.save(updated.receipt, "Updated");
-  assert.equal(same.saved, false);
   assert.equal(snapshot()[0].version, 2);
 });
 

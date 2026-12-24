@@ -413,8 +413,7 @@ test("approval expires, can be withdrawn, and cannot override a concurrent chang
         params: { requestId: submit.id },
       });
     if (mode === "new version") {
-      const c = p.open();
-      c.save(c.choose(c.list().choices[0].choice).receipt, "Concurrent");
+      p.approve("Concurrent");
     }
     const latest = p.snapshot();
     assert.deepEqual(read(result!()), closed, mode);
@@ -556,8 +555,7 @@ test("new saves recheck the complete catalog after confirmation", async (t) => {
   await r.prepare("new");
   const pending = await r.link.request(r.frame("propose_save", "new", fresh));
   assert.equal(r.panels.at(-1)!.action, "Create");
-  const c = p.open();
-  c.save(c.choose(c.list().choices[0].choice).receipt, "Updated");
+  p.approve("Updated");
   const changed = p.snapshot();
   assert.deepEqual(read(pending!()), closed);
   assert.deepEqual(p.snapshot(), changed);

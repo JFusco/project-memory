@@ -1,3 +1,4 @@
+import { identity } from "../../../server/projects/identity.ts";
 import type { TestContext } from "node:test";
 import { access, type Store } from "../../../server/store/access.ts";
 import { permission, setPermission } from "../../../server/projects/grants.ts";
@@ -7,6 +8,8 @@ import {
   reserve,
 } from "../../../server/sessions/connection.ts";
 import { conversation } from "../../../server/sessions/conversation.ts";
+import { localReview } from "../../../server/sessions/local-review.ts";
+import { proposal } from "../../../server/sessions/proposal.ts";
 import { fixture } from "../../fixture.ts";
 
 export function setup(t: TestContext) {
@@ -43,6 +46,7 @@ export function setup(t: TestContext) {
       session.call("autosave", { receipt, next, title }) as {
         version: number;
         saved: boolean;
+        reviewRequired?: boolean;
         receipt: string;
       };
     return {
@@ -75,5 +79,10 @@ export function setup(t: TestContext) {
         .all(),
     );
   }
-  return { ...project, store, open, seed, snapshot, allow };
+  function approve(next: string, label?: string) {
+    const review = localReview(home, identity(repo.root), Date.now);
+    const selected = review.select(label ? review.labels.indexOf(label) : 0);
+    selected.save(proposal(selected.label, { next }), () => true);
+  }
+  return { ...project, store, open, seed, snapshot, allow, approve };
 }

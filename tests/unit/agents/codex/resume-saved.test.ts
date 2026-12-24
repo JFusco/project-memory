@@ -226,11 +226,7 @@ test("loss of the request, project or exact reviewed version denies delivery", a
     if (change === "timeout") now = 120000;
     if (change === "host") live = false;
     if (change === "replacement") {
-      const writer = p.open();
-      writer.save(
-        writer.choose(writer.list().choices[0].choice).receipt,
-        "Newer change",
-      );
+      p.approve("Newer change");
     }
     if (change === "disabled") {
       p.store(disable);
@@ -369,11 +365,7 @@ test("a later save while a reviewed handoff waits behind discovery cancels the w
   await setImmediate();
   assert.ok(release);
   assert.equal(count(p, true), 1);
-  const writer = p.open();
-  writer.save(
-    writer.choose(writer.list().choices[0].choice).receipt,
-    "Updated",
-  );
+  p.approve("Updated");
   release();
   await setImmediate();
   input.end();

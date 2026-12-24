@@ -78,9 +78,7 @@ test("an approval cannot override a newer save or project disable", (t) => {
   assert.throws(
     () =>
       run(() => {
-        const c = p.open(),
-          r = c.choose(c.list().choices[0].choice);
-        c.save(r.receipt, "Fresh");
+        p.approve("Fresh");
       }),
     /conflict/,
   );

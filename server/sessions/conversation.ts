@@ -1,3 +1,4 @@
+import { skipped } from "../lessons/validate.ts";
 import { attempt, type Probe } from "../lessons/evaluation/attempt.ts";
 import type { Totals } from "../lessons/evaluation/totals.ts";
 import { matches } from "../lessons/matches.ts";
@@ -116,6 +117,8 @@ export function conversation(
       bound?.task &&
       (action === "report_lesson" || action === "recall_lessons")
     ) {
+      if (action === "report_lesson" && bound.reviewRequired)
+        return transaction(() => skipped);
       if (action === "recall_lessons") recalled = true;
       const previous = bound;
       return lessonCall(
@@ -145,7 +148,12 @@ export function conversation(
       const { task, result } = transaction((s) =>
         autosave(s, identity(c.root), c, previous, input),
       );
-      bound = { task, version: result.version, receipt };
+      bound = {
+        task,
+        version: result.version,
+        receipt,
+        reviewRequired: result.reviewRequired,
+      };
       observation?.close();
       return { ...result, receipt };
     }
