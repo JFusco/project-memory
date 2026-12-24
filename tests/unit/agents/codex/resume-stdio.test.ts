@@ -3,7 +3,7 @@ import { PassThrough, Writable } from "node:stream";
 import { setImmediate } from "node:timers/promises";
 import { test } from "node:test";
 import { serveResume } from "../../../../server/agents/codex/resume-stdio.ts";
-import { resumeDemo } from "../../../../server/agents/codex/resume-demo.ts";
+import { resumeDemo } from "./resume-demo.ts";
 import { call, root } from "./demo-call.ts";
 
 test("a tool call without an ID silently closes the offer", async (t) => {

@@ -39,8 +39,8 @@ extension Smoke {
         try await expect("Send once")
         try await expect("$project-memory-save")
         try await expect("resume in a new chat")
-        try await expect("$project-memory-demo")
-        try await expect("fixed examples")
+        try await verify("!document.body.innerText.includes('$project-memory-demo')")
+        try await verify("!document.body.innerText.includes('fixed examples')")
       default: throw Refusal.invalid
       }
       try await expect("No connection tested")

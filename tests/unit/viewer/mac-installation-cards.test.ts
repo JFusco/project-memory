@@ -27,7 +27,7 @@ function card(id: string): string {
   });
 }
 
-test("Codex Desktop separates local review, sharing and the example setup", () => {
+test("Codex Desktop shows the supported handoffs without the retired demo", () => {
   const html = card("codex-desktop");
   assert.match(html, /ChatGPT 26\.1218\.51550 in Applications/);
   assert.match(
@@ -46,11 +46,10 @@ test("Codex Desktop separates local review, sharing and the example setup", () =
     html,
     /No reference to paste.*unconfirmed.*resume in a new chat/,
   );
-  assert.match(
+  assert.doesNotMatch(
     html,
-    /Separate demo.*\$project-memory-demo.*fixed examples only/,
+    /Separate demo|\$project-memory-demo|fixed examples/,
   );
-  assert.match(html, /separate setup.*source code.*Project Memory Review app/);
   assert.doesNotMatch(
     html,
     /check-codex|Terminal|\/mcp|Cursor|project_memory_baseline/,

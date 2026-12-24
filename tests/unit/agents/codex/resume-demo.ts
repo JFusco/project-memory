@@ -1,5 +1,5 @@
-import type { Panel } from "../ask/review.ts";
-import { resumeRequest } from "./resume-request.ts";
+import type { Panel } from "../../../../server/agents/ask/review.ts";
+import { resumeRequest } from "../../../../server/agents/codex/resume-request.ts";
 
 // This experiment has no store, grant or arbitrary task input.
 const examples = [

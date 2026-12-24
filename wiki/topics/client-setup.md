@@ -59,8 +59,6 @@ For a project with [reviewed access already set up](architecture.md#review-one-s
 - **Resume** in a new chat with `$project-memory-resume`. Choose a task, inspect **Preview**, then use **Send once** to share it with this chat and model.
 - **Save** with `$project-memory-save`. For an update use the same chat. There is no reference to paste. Check the changes and removals before **Save** or **Create**. If the result is uncertain, resume in a new chat to check the last confirmed version before retrying. See [save review](architecture.md#save-a-handoff-in-codex-desktop).
 
-The [separate demo](../../skills/project-memory-demo/SKILL.md) needs the trusted source checkout, the [Review app build](../../scripts/mac/build-review.sh) and the [synthetic example server](../../scripts/mac/direct-demo.mjs) with its project-only skill. Only in that setup, use `$project-memory-demo`. Check the number before choosing one of two fixed examples. Cancelling closes the request. The demo has no saved task store.
-
 Recording and autosave stay off. A CLI connection or matching turn cannot establish that a person submitted work in this Desktop chat. An automatic save also needs separate permission, a private chat and a selected task. A reviewed transfer grants no ongoing access.
 
 ### Grok CLI

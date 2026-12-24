@@ -86,10 +86,6 @@ function desktopSteps() {
     row(
       "$project-memory-save",
       "Update in the same chat. Review changes and removals on your Mac before saving locally. No reference to paste. If unconfirmed, resume in a new chat before retrying.",
-    ) +
-    row(
-      "Separate demo · $project-memory-demo",
-      "Uses fixed examples only. Requires separate setup with the Project Memory source code and the Project Memory Review app.",
     )
   );
 }
