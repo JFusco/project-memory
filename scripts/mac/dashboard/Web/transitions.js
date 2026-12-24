@@ -46,7 +46,12 @@ function stopMotion() {
 }
 function retarget(enabled) {
   const target = side.querySelector("button.nav-item.on");
-  if (!target || glide.parentElement === target) return;
+  if (!target) {
+    markerFlight?.cancel();
+    glide.remove();
+    return;
+  }
+  if (glide.parentElement === target) return;
   // Sample the moving marker before its previous effect is cancelled.
   const from = glide.getBoundingClientRect();
   markerFlight?.cancel();

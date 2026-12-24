@@ -76,7 +76,11 @@ button {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: radial-gradient(ellipse at top right, var(--color-glow), var(--color-canvas) 65%);
+  background: radial-gradient(
+    ellipse at top right,
+    var(--color-glow),
+    var(--color-canvas) 65%
+  );
 }
 .notice,
 .notice span:first-child {
@@ -97,6 +101,10 @@ button {
 .notice button {
   font-size: var(--text-caption);
   margin-left: auto;
+}
+/* Fixed AppKit region. Its size never signals queue state to the page. */
+#workspace[data-desktop-section] {
+  padding-bottom: 186px;
 }
 .scroll {
   position: relative;

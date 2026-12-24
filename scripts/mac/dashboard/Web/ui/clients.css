@@ -1,6 +1,8 @@
 .app-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--spacing-row);
+  align-items: center;
+  flex-wrap: wrap;
 }
 .light #screen :is([data-action="add-client"], .installation-check) {
   background: var(--color-accent);

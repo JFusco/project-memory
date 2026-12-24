@@ -116,7 +116,6 @@ document.addEventListener("keydown", (e) => {
     e.key !== "Escape" ||
     page !== 2 ||
     !$("projects").hidden ||
-    !$("palopts").hidden ||
     e.isComposing
   )
     return;

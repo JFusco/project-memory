@@ -14,8 +14,8 @@ final class LessonReceipt {
     var message: String {
       switch self {
       case .save:
-        return "Result unknown. Select the original checkout and saved folder, refresh Unassigned, and check Saved before trying again."
-      case .dismiss: return "Dismissal result unknown. Refresh Unassigned before trying again."
+        return "Result unknown. Select the original checkout and saved folder, refresh Desktop drafts, and check Saved before trying again."
+      case .dismiss: return "Dismissal result unknown. Refresh Desktop drafts before trying again."
       }
     }
 

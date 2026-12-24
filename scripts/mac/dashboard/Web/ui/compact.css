@@ -51,16 +51,4 @@
   .flow .group {
     margin-bottom: 8px;
   }
-  #pal {
-    left: calc(94px - var(--pip-size, 99px) / 2);
-  }
-}
-@media (max-height: 719px) {
-  /* Fit between Setup and the footer at the minimum window height. */
-  #pal {
-    top: calc(50vh + 118px);
-    --pip-size: 64px;
-    width: var(--pip-size);
-    height: var(--pip-size);
-  }
 }

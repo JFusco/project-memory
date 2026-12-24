@@ -1,7 +1,7 @@
 const lessonViews = {
   pending: [
     "For review",
-    "Open a suggestion here or choose Unassigned for Desktop drafts.",
+    "Open a suggestion to review the problem, fix and check.",
     "Drafts expire after 30 days",
   ],
   saved: [
@@ -26,8 +26,10 @@ const lessonOutcomes = {
   "invalid-edit":
     "The edited lesson couldn’t be saved. Review the text and try again.",
   busy: "The folder is busy. Check the list before trying again.",
-  unavailable: "Review is unavailable. Check the selected folder in Setup.",
-  "wrong-project": "Choose this project’s saved tasks folder in Setup.",
+  unavailable:
+    "Review is unavailable. Check the selected folder in Project settings.",
+  "wrong-project":
+    "Choose this project’s saved tasks folder in Project settings.",
   unsupported: "This saved folder doesn’t support the lesson inbox.",
   "no-inbox": "This project has no lesson inbox yet.",
   "needs-recovery":
@@ -36,7 +38,7 @@ const lessonOutcomes = {
   "checkout-changed":
     "The checkout changed. Check the selected project before reviewing.",
   disabled: "Access is off for this project.",
-  missing: "Choose the saved tasks folder in Setup.",
+  missing: "Choose the saved tasks folder in Project settings.",
   "local-only": "Choose a folder on a local disk, outside cloud storage.",
   incompatible: "This app can’t read this version of the data.",
   uncertain:
@@ -77,11 +79,8 @@ async function lessonRead({ kind, page }) {
 // cancels any native review, so it requires deliberate activation.
 document.addEventListener("keydown", (event) => {
   const { key, target, altKey, metaKey, ctrlKey, isComposing } = event;
-  if (page !== 6 || altKey || metaKey || ctrlKey || isComposing) return;
-  if (
-    !target.matches?.(".lesson-switch [role=tab]") ||
-    !screenRoot.contains(target)
-  )
+  if (altKey || metaKey || ctrlKey || isComposing) return;
+  if (!target.matches?.(".segments [role=tab]") || !screenRoot.contains(target))
     return;
   if (key === "Enter" || key === " ") {
     event.preventDefault();
@@ -132,7 +131,7 @@ async function lessonAction(button) {
   const view = snapshot.lessonView;
   if (!view) return;
   const select = (kind, page) => visit("view", 6, undefined, { kind, page });
-  if (Object.hasOwn(lessonViews, action)) {
+  if (action === "pending" || action === "saved") {
     if (action !== view.kind) return select(action, 0);
     return;
   }
@@ -182,7 +181,9 @@ function restoreLesson(view, result) {
     !result?.state &&
     position &&
     items?.length &&
-    ["cancelled", "saved", "dismissed", "forgotten", "blocked"].includes(outcome)
+    ["cancelled", "saved", "dismissed", "forgotten", "blocked"].includes(
+      outcome,
+    )
   ) {
     const index = Math.min(position.index, items.length - 1);
     const neighbors = items

@@ -77,11 +77,10 @@ function totals({ totals: t, skipped }) {
   );
 }
 function dashboard(data) {
-  const { tab } = activity;
   const top = heading(
     "Activity",
-    "Project totals · " + sourceName("activity"),
-    btn("Setup", "3"),
+    distinctFolder("activity", "Activity"),
+    link("Connections", "2"),
   );
   if (!labels.activity)
     return (
@@ -92,21 +91,15 @@ function dashboard(data) {
         "<p>Choose the folder that holds recorded events.</p>",
       )
     );
-  const tabs =
-    '<div class="sections" aria-label="Activity views">' +
-    panes
-      .map(
-        (t, i) =>
-          '<button data-action="pane-' +
-          i +
-          '" aria-pressed="' +
-          (tab === i) +
-          '">' +
-          t +
-          "</button>",
-      )
-      .join("") +
-    "</div>";
+  return (
+    top +
+    segments("pane", "Activity views", panes, activity.tab, "sections") +
+    `<div id="pane-panel" role="tabpanel" aria-labelledby="pane-tab-${activity.tab}" tabindex="0">` +
+    activityPane(data) +
+    "</div>"
+  );
+}
+function activityPane(data) {
   const content = [
     () => explore(data.explorer),
     () => timeline(data.records, data.record),
@@ -114,10 +107,8 @@ function dashboard(data) {
     () => facts(data.baseline),
   ];
   return (
-    top +
     (data.explorer.value ? totals(data.explorer.value) : issue(data.explorer)) +
-    tabs +
-    (tab || data.explorer.value ? content[tab]() : "")
+    (activity.tab || data.explorer.value ? content[activity.tab]() : "")
   );
 }
 function explore({ value, available }) {

@@ -14,6 +14,7 @@ const source = [
   "lessons",
   "inbox",
   "lesson-actions",
+  "lesson-section",
   "navigation",
 ]
   .map((part) => readFileSync(web + part + ".js", "utf8"))
@@ -57,7 +58,7 @@ async function dashboard() {
         return motion;
       }
     }
-    const buttons=[0,1,5,6,2,4,3].map((id,i)=>Object.assign(new Element(),{dataset:{action:String(id)},top:40*i}));
+    const buttons=[6,1,2].map((id,i)=>Object.assign(new Element(),{dataset:{action:String(id)},top:40*i}));
     const nav = new Element(), root = new Element(), workspace = new Element();
     nav.querySelectorAll=()=>buttons;
     nav.querySelector=()=>buttons.find(b=>b.current);
@@ -67,10 +68,11 @@ async function dashboard() {
     const nodes = {side:nav, screen:root, workspace};
     const layers = () => workspace.children.filter(el=>el.className==="departure");
     const layer = () => layers()[0];
-    const document = {hidden:false, createElement:()=>new Element(),
+    const document = {body:{classList:{contains:()=>false}},hidden:false, createElement:()=>new Element(),
       querySelector:selector=>selector===".brand"?new Element():selector==="#workspace > .departure"?layer():null,
       getElementById:id=>nodes[id]??=new Element(), addEventListener(name, fn){callbacks[name]=fn}};
-    const window = {webkit:{messageHandlers:{dashboard:{postMessage(){
+    const window = {webkit:{messageHandlers:{dashboard:{postMessage({action}){
+      if(action==="lessonSection") return {};
       const response=Promise.withResolvers();
       replies.push(response);
       return response.promise;
@@ -98,21 +100,21 @@ const y = (px: number) => "translateY(" + px + "px)";
 
 test("a delayed page cannot move the highlight or reverse the last visible direction", async () => {
   const app = await dashboard();
-  const slow = app.open(3);
-  assert.equal(app.current(), "3");
+  const slow = app.open(2);
+  assert.equal(app.current(), "2");
   assert.equal(app.root.firstElementChild, null);
   const first = app.marker();
-  assert.equal(first.frames.transform[0], "translateY(-240px)");
-  // Reverse while the glide is between rows, 108px below Overview.
-  first.el.shift = -132;
+  assert.equal(first.frames.transform[0], "translateY(-80px)");
+  // Reverse while the glide is between rows, 52px below Lessons.
+  first.el.shift = -28;
   const departure = app.exit();
   departure.el.shift = 185;
-  const fast = app.open(5);
+  const fast = app.open(1);
   const second = app.marker();
   assert.equal(first.cancelled, true);
   assert.equal(second.el, first.el);
-  assert.equal(second.frames.transform[0], "translateY(28px)");
-  assert.equal(app.current(), "5");
+  assert.equal(second.frames.transform[0], "translateY(12px)");
+  assert.equal(app.current(), "1");
   const exit = app.exit();
   await assert.rejects(departure.finished);
   assert.equal(app.layers().length, 1);
@@ -125,7 +127,7 @@ test("a delayed page cannot move the highlight or reverse the last visible direc
   const count = app.motions.length;
   app.finish(1);
   await slow;
-  assert.equal(app.current(), "5");
+  assert.equal(app.current(), "1");
   assert.equal(app.root.firstElementChild, sheet);
   assert.equal(app.motions.length, count);
   assert.equal(app.layers().length, 1);
@@ -140,7 +142,7 @@ test("returning to the displayed page reverses a pending departure", async () =>
   assert.equal(app.root.firstElementChild, null);
   const departure = app.exit();
   departure.el.shift = 245;
-  const back = app.open(0);
+  const back = app.open(6);
   const exit = app.exit();
   await assert.rejects(departure.finished);
   assert.equal(app.layers().length, 1);
@@ -151,7 +153,7 @@ test("returning to the displayed page reverses a pending departure", async () =>
   const sheet = app.root.firstElementChild;
   app.finish(1);
   await slow;
-  assert.equal(app.current(), "0");
+  assert.equal(app.current(), "6");
   assert.equal(app.root.firstElementChild, sheet);
   assert.equal(app.layers().length, 1);
   exit.end();
@@ -162,11 +164,11 @@ test("returning to the displayed page reverses a pending departure", async () =>
 test("main screens travel one viewport in sidebar order, including a mid-slide reversal", async () => {
   const app = await dashboard();
   for (const [i, id, distance, from] of [
-    [1, 3, 640, 0],
-    [2, 0, -640, -185],
-    [3, 2, 640, 0],
-    [4, 5, -640, 0],
-    [5, 6, 640, 0],
+    [1, 2, 640, 0],
+    [2, 6, -640, -185],
+    [3, 1, 640, 0],
+    [4, 6, -640, 0],
+    [5, 1, 640, 0],
     [6, 2, 640, 0],
   ]) {
     app.root.firstElementChild.shift = from;
@@ -199,23 +201,23 @@ test("first load, choosing a project and closing it use short entries without ex
     assert.deepEqual([...app.entry().frames.opacity], [0.5, 1]);
     assert.equal(app.layer(), undefined);
   }
-  short("0", -12);
+  short("6", -12);
   const choose = app.visit("project");
   app.finish(1, { project: "Calendar" });
   await choose;
   assert.match(app.root.firstElementChild.html, /Calendar/);
-  short("3", -12);
-  const close = app.visit("close", 0);
+  short("6", -12);
+  const close = app.visit("close", 6);
   app.finish(2);
   await close;
-  short("0", 12);
+  short("6", -12);
   assert.equal(app.hadExit(), false);
 });
 
 for (const reason of ["rejected read", "reduced motion"]) {
   test(reason + " stops motion without a new entry", async () => {
     const app = await dashboard();
-    const slow = app.open(3);
+    const slow = app.open(2);
     const departure = app.exit();
     departure.el.shift = 185;
     const pending = app.open(1);

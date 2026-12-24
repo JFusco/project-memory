@@ -11,7 +11,7 @@ import AppKit
   var report: ProposalEnrollment? {
     didSet { checkoutPresent = report != nil && checkout?.current == true }
   }
-  private static let setupHelp = "Choose the project and its local saved tasks folder in Setup, then open Lesson Sources again."
+  private static let setupHelp = "Choose the project and its local saved tasks folder in Project settings, then open Lesson Sources again."
   var setupId: String?
   var changedLessons = false
   var busy = false, confirming = false

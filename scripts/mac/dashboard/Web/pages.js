@@ -27,7 +27,7 @@ const when = (value) =>
   );
 const reasons = {
   "local-only": "Choose a folder on a local disk, outside cloud storage.",
-  missing: "Choose a folder in Setup.",
+  missing: "Choose a folder in Project settings.",
   unsupported: "Not recorded by this store version",
   "needs-recovery":
     "This folder needs repair. Use Project Memory to recover it before trying again.",
@@ -42,7 +42,8 @@ const reasons = {
     "The saved tasks changed. Refresh and choose a task again.",
   "checkout-changed":
     "The project changed. Refresh to read the latest version. If you replaced the folder, choose it again.",
-  unavailable: "Can’t read this folder. Check the project and folder in Setup.",
+  unavailable:
+    "Can’t read this folder. Check the project and folder in Project settings.",
 };
 function missing(result) {
   return reasons[result?.state] || reasons.unavailable;
@@ -65,30 +66,30 @@ function heading(name, hint, action = "") {
 function sourceName(key) {
   return escapeText(labels[key] || "No folder selected");
 }
-function sources() {
+function distinctFolder(key, title) {
+  const name = labels[key];
+  return name && name.trim().toLowerCase() !== title.toLowerCase()
+    ? escapeText(name)
+    : "";
+}
+function sourceLabel(key, title) {
+  const name = distinctFolder(key, title);
+  return name ? title + " · " + name : title;
+}
+function connectionActions() {
   return (
-    row(
-      "Saved tasks",
-      sourceName("saved"),
-      labels.saved ? "Selected" : "Choose folder",
-      labels.saved ? "" : "dim",
-    ) +
-    row(
-      "Activity",
-      sourceName("activity"),
-      labels.activity ? "Selected" : "Choose folder",
-      labels.activity ? "" : "dim",
-    )
+    '<div class="app-actions">' +
+    link("Lesson Sources", "lesson-sources") +
+    btn("Add client", "add-client", "btn main") +
+    "</div>"
   );
 }
 function welcome(page) {
   const hint = {
-    0: "Open a project to see saved tasks and activity.",
     1: "See what you saved and where to pick up next.",
     2: "Try a connection without sharing a project.",
-    4: "Check saved access and recorded activity for each client.",
     5: "Browse recorded work by task, client or date.",
-    6: "Review Desktop drafts in Unassigned, or choose a project to see its lessons.",
+    6: "Choose a project to review suggestions and read saved lessons.",
   };
   const folder =
     page === 1 || page === 6
@@ -100,11 +101,7 @@ function welcome(page) {
     heading(
       screens[page][0],
       hint[page],
-      page === 2
-        ? btn("Add client", "add-client", "btn main")
-        : page === 6
-          ? btn("Unassigned", "lesson-unassigned")
-          : "",
+      page === 2 ? connectionActions() : "",
     ) +
     panel(
       "Open a project",
@@ -117,78 +114,13 @@ function welcome(page) {
     )
   );
 }
-function overview({ catalog, permissions, clientActivity }) {
-  const approved = permissions.value?.filter((c) => c.approved > 0);
-  const observed = clientActivity.value
-    ?.filter((c) => c.latest !== null)
-    .sort((a, b) => b.latest - a.latest);
-  const summary = (n, one, many) =>
-    n == null ? "—" : n + " " + (n === 1 ? one : many);
-  const recent = observed
-    ?.slice(0, 3)
-    .map((c) =>
-      row(clientName(c), when(c.latest), summary(c.total, "event", "events")),
-    )
-    .join("");
-  return (
-    heading(
-      "Overview",
-      "This project folder on your Mac",
-      btn("Saved tasks", "1", "btn main"),
-    ) +
-    '<div class="panel band">' +
-    metric(
-      "folder",
-      "",
-      summary(catalog.value?.length, "task", "tasks"),
-      "Saved tasks",
-    ) +
-    metric(
-      "link",
-      "blue",
-      summary(approved?.length, "client", "clients"),
-      "With saved access",
-    ) +
-    metric(
-      "clock",
-      "amber",
-      summary(
-        observed?.reduce((n, c) => n + c.total, 0),
-        "event",
-        "events",
-      ),
-      "Recorded activity",
-    ) +
-    "</div>" +
-    '<div class="split">' +
-    panel(
-      "Last activity",
-      link("Activity", "5"),
-      recent ||
-        (observed
-          ? row(
-              "No recent activity",
-              "There are no events on file for this folder.",
-            )
-          : issue(clientActivity)),
-    ) +
-    panel(
-      "Folders",
-      link("Setup", "3"),
-      sources() + link("Client health", "4"),
-    ) +
-    "</div>" +
-    (!catalog.value || !permissions.value
-      ? note("Saved tasks · " + missing(!catalog.value ? catalog : permissions))
-      : "")
-  );
-}
 function setup() {
   const pick = (key, label, help) =>
     '<div class="row line"><div><h3>' +
     label +
     "</h3><p>" +
-    sourceName(key) +
+    (distinctFolder(key, label) ||
+      (labels[key] ? "Selected" : "No folder selected")) +
     "</p><small>" +
     help +
     "</small></div>" +
@@ -196,7 +128,7 @@ function setup() {
     "</div>";
   return (
     heading(
-      "Setup",
+      "Project settings",
       "Choose private folders on a local disk. Avoid synced or shared folders.",
     ) +
     panel(
@@ -217,7 +149,7 @@ function setup() {
           pick(
             "saved",
             "Saved tasks",
-            "Use the folder for saved tasks, lessons and access.",
+            "Holds your handoffs, lessons and client access.",
           ) +
             pick(
               "activity",

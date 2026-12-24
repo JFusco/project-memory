@@ -54,7 +54,7 @@ test("the app chooser works without project reads or adding recipients", () => {
     clientActivity: missing,
   });
   assert.match(selected, /data-action="add-client"/);
-  assert.equal(selected.match(/>Setup<\/button>/g)?.length, 1);
+  assert.equal(selected.match(/data-action="3"/g)?.length, 1);
   assert.doesNotMatch(selected, /Gemini|LM Studio|Connected|Online/);
 });
 test("each supported Terminal app shows its own sample and exit path", () => {
@@ -113,7 +113,7 @@ test("cancelling project selection preserves client search and details", async (
       querySelectorAll() { return Object.values(this.firstElementChild?.actions || {}).filter(b => appNames.has(b.dataset.action.slice(7))); }
     };
     const nodes = { screen };
-    const document = {getElementById: id => ["client-search","no-apps","client-command"].includes(id)
+    const document = {body:{classList:{contains:()=>false}},getElementById: id => ["client-search","no-apps","client-command"].includes(id)
       ? screen.firstElementChild?.ids[id] : nodes[id] ??= node(), querySelector:node, addEventListener(){}};
     const takePosition = () => null, showMotion = () => {}, stopMotion = () => {};
     const initial = () => ({}); let activity;
@@ -126,7 +126,7 @@ test("cancelling project selection preserves client search and details", async (
     const window = {webkit:{messageHandlers:{dashboard:{postMessage}}}};
     ${source}
     ${readFileSync(web + "loading.js", "utf8")}
-    ${readFileSync(web + "navigation.js", "utf8")}
+    ${["lesson-section", "lesson-actions", "inbox", "navigation"].map((name) => readFileSync(web + name + ".js", "utf8")).join("\n")}
     async function cancelPicker() {
       const selecting = visit("project");
       tick(500);
@@ -162,7 +162,7 @@ test("cancelling project selection preserves client search and details", async (
           showClient(id);
           choose = true;
           await visit("project");
-          assert.match(screen.firstElementChild.html,/<h1[^>]*>Setup<\\/h1>/);
+          assert.match(screen.firstElementChild.html,/<h1[^>]*>Lessons<\\/h1>/);
           assert.equal(labels.project,"Reminders");
           assert.equal(labels.saved,undefined);
           assert.equal(labels.activity,undefined);

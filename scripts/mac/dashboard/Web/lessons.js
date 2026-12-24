@@ -79,7 +79,10 @@ function lessonSelect(id, label, all, entries) {
         `<option value="${escapeText(value)}">${name}</option>`,
     )
     .join("");
-  const menu = selectField("lesson-" + id, `<option value="">${all}</option>${options}`);
+  const menu = selectField(
+    "lesson-" + id,
+    `<option value="">${all}</option>${options}`,
+  );
   return `<label>${label}${menu}</label>`;
 }
 
@@ -94,7 +97,7 @@ function lessonBody(result) {
     return panel(
       "Private reports unsupported",
       btn("Setup", "3"),
-      "<p>This saved folder doesn’t support private reports for this project. Check the selected folder in Setup.</p>",
+      "<p>This saved folder doesn’t support private reports for this project. Check the selected folder in Project settings.</p>",
     );
   if (!result.value)
     return panel("Private reports unavailable", "", issue(result));

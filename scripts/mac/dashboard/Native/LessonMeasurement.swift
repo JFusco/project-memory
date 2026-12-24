@@ -19,7 +19,7 @@ enum LessonMeasurement: String, Decodable {
     case .contradicted: return "Contradicted"
     case .unsupported: return "Unsupported"
     case .unavailable: return "Unavailable"
-    case .unassociated: return "No check linked"
+    case .unassociated: return "No independent check"
     }
   }
 

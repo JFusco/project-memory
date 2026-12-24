@@ -93,7 +93,7 @@ import AppKit
   func paths(_ root: String, _ home: String) {
     let name = (root as NSString).lastPathComponent
     let prefix = name.utf16.count > 16 ? "Checkout" : name + "   ·"
-    scope.configure(root.isEmpty ? "Choose a checkout in Setup" : prefix + "   " + root,
+    scope.configure(root.isEmpty ? "Choose a checkout in Project settings" : prefix + "   " + root,
       size: 13, colors: colors)
     folder.configure(home.isEmpty ? "" : "Saved folder   " + home, size: 12, colors: colors)
     target.toolTip = root

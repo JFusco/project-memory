@@ -1,12 +1,6 @@
 #side .nav-item {
   padding-block: 10px;
 }
-@media (max-height: 740px) {
-  /* Keep all seven destinations clear of Pip at its default position. */
-  #side .nav-item {
-    padding-block: 7px;
-  }
-}
 .sidebar .foot {
   margin-top: auto;
 }
@@ -17,8 +11,7 @@
 .event,
 .search,
 .scope,
-.paging,
-.sections {
+.paging {
   display: grid;
   align-items: center;
   gap: 12px;
@@ -37,29 +30,14 @@
   border-left: 1px solid var(--color-line);
   padding-left: 16px;
 }
-.sections,
 .scope,
 .paging {
   display: flex;
   flex-wrap: wrap;
 }
-.sections {
-  gap: var(--spacing-tight);
-  margin-bottom: 14px;
-}
-.sections button {
-  border-radius: var(--radius-control);
-  padding: 8px 13px;
-  font-size: var(--text-label);
-  font-weight: var(--font-weight-label);
-}
-.sections button[aria-pressed="true"],
 .pick:hover,
 .event:hover {
   background: color-mix(in srgb, var(--color-accent) 9%, transparent);
-  color: var(--color-accent);
-}
-.sections button:hover {
   color: var(--color-accent);
 }
 .map-head {

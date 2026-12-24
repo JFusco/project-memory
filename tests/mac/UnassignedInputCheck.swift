@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 extension Smoke {
   // The native-only contract must not acquire evidence controls or accept
@@ -72,9 +72,34 @@ extension Smoke {
     let alternate = row.merging(["ref": pair, "project": "Checkout"]) { _, new in new }
     guard page(["items": [row, alternate]])?.items.count == 2,
       let queue = page([:]), let inspected = page(["inspected": true]) else { throw Refusal.invalid }
+    try sectionStates(originalPage)
     try unassignedInterruptionCheck(pair, queue: queue, inspected: inspected)
     try unassignedDestinationCheck()
     print("Native unassigned draft and list contracts checked")
+  }
+
+  private static func sectionStates(_ page: Object) throws {
+    let frame = NSRect(x: 188, y: 0, width: 692, height: 186)
+    let pending = UnassignedView(frame: frame, dark: false, inline: true)
+    pending.layoutSubtreeIfNeeded()
+    guard pending.back.isHidden, pending.intro.isHidden, !pending.primary.isEnabled,
+      pending.status.stringValue.contains("Checking drafts") else { throw Refusal.invalid }
+    pending.populate(nil, number: 0, notice: "unavailable")
+    pending.layoutSubtreeIfNeeded()
+    guard pending.intro.isHidden, !pending.status.isHidden,
+      pending.status.stringValue.contains("Couldn’t check"),
+      pending.primary.isEnabled, pending.rows.isEmpty
+    else { throw Refusal.invalid }
+    var hidden = page
+    hidden["items"] = [Object]()
+    hidden["withheld"] = 1
+    let withheld = UnassignedView(frame: frame, dark: true, inline: true)
+    withheld.populate(try UnassignedPage(hidden), number: 0, notice: nil)
+    withheld.layoutSubtreeIfNeeded()
+    guard !withheld.warning.isHidden, withheld.warning.stringValue.contains("1 withheld"),
+      !withheld.intro.isHidden, withheld.intro.stringValue.contains("No visible drafts"),
+      withheld.frame == pending.frame, withheld.scroll.frame == pending.scroll.frame
+    else { throw Refusal.invalid }
   }
 
   private static func unassignedInterruptionCheck(

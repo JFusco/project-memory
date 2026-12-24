@@ -77,8 +77,28 @@ export function unassignedDriver(f, probe, args) {
   assert.equal(installed(imports), false);
   assert.equal(installed(reports), false);
 
+  // Revoke this disposable approval in the actual menu while all three
+  // rows are visible. The earlier Imports rows must survive unchanged.
+  const retired = {
+    ...missing,
+    problem: "The last report was missing after import.",
+    fix: "Read the final report before closing the file.",
+    check: "Compared the report count with the original list.",
+  };
+  submit(reports.root, retired, live, live, performance.now() + 2500);
+  assert.deepEqual(
+    rows().map((row) => row.problem),
+    [missing.problem, duplicate.problem, retired.problem],
+  );
+  const entries = () =>
+    manageDesktop(directory, { action: "status" }, live).entries;
+  const remaining = entries().filter(
+    (entry) => entry.checkout !== reports.root,
+  );
+  assert.equal(remaining.length, 2);
   f.git("-C", imports.root, "commit", "--allow-empty", "-qm", "new revision");
   run("unassigned-save");
+  assert.deepEqual(entries(), remaining);
   assert.equal(installed(reports), false);
   const saved = read(home, imports.project, ({ db }) =>
     db

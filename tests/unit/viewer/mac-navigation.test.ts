@@ -17,6 +17,7 @@ const source = [
   "lessons",
   "inbox",
   "lesson-actions",
+  "lesson-section",
   "navigation",
 ]
   .map((name) => readFileSync(web + name + ".js", "utf8"))
@@ -46,7 +47,7 @@ test("before choosing a project, each destination is usable and no data is read"
     const node=()=>({parentElement:{}, setAttribute(){},removeAttribute(){},replaceChildren(){this.innerHTML="";},
       querySelectorAll:()=>buttons,querySelector:()=>null});
     const nodes={};
-    const document={getElementById:(id)=>nodes[id]??=node(),querySelector:node,addEventListener(){}};
+    const document={body:{classList:{contains:()=>false}},getElementById:(id)=>nodes[id]??=node(),querySelector:node,addEventListener(){}};
     const takePosition=()=>null,showMotion=()=>{},stopMotion=()=>{};
     const window={webkit:{messageHandlers:{dashboard:{postMessage}}}};
     ${source}
@@ -57,21 +58,23 @@ test("before choosing a project, each destination is usable and no data is read"
   );
   async function checkDestinations() {
     for (const [id, title] of [
-      "Overview",
+      null,
       "Saved tasks",
       "Connections",
-      "Setup",
-      "Client health",
+      "Project settings",
+      null,
       "Activity",
       "Lessons",
     ].entries()) {
+      if (!title) continue;
       for (const action of ["view", "refresh", "project"]) {
         await app.visit(action, action === "view" ? id : undefined);
         const html = app.content();
         assert.match(html, new RegExp("<h1[^>]*>" + title + "</h1>"));
         assert.match(html, /data-action="project">Choose project/);
-        assert.equal(app.buttons[id].classList.on, true);
-        assert.equal(app.buttons[id]["aria-current"], "page");
+        const active = id === 5 ? 2 : id;
+        assert.equal(app.buttons[active].classList.on, true);
+        assert.equal(app.buttons[active]["aria-current"], "page");
         assert.equal(
           app.buttons.filter(
             (b: { classList: { on: boolean } }) => b.classList.on,
@@ -85,7 +88,7 @@ test("before choosing a project, each destination is usable and no data is read"
   await checkDestinations();
   pick = true;
   await app.visit("project");
-  assert.match(app.content(), /<h1[^>]*>Setup<\/h1>/);
+  assert.match(app.content(), /<h1[^>]*>Lessons<\/h1>/);
   assert.match(app.content(), /Calendar/);
   pick = false;
   await app.visit("view", 5);
@@ -95,14 +98,14 @@ test("before choosing a project, each destination is usable and no data is read"
   assert.equal(app.filter().kind, "checkpoint");
   assert.match(app.picker(), /<span>Calendar<\/span>/);
   assert.doesNotMatch(app.content(), /data-action="project">Choose project/);
-  await app.visit("close", 0);
+  await app.visit("close", 6);
   assert.equal(app.filter().kind, "");
-  assert.match(app.content(), /<h1[^>]*>Overview<\/h1>/);
+  assert.match(app.content(), /<h1[^>]*>Lessons<\/h1>/);
   assert.doesNotMatch(app.content(), /Calendar/);
   await checkDestinations();
   assert.equal(
     calls.every((action) =>
-      ["view", "refresh", "project", "close"].includes(action),
+      ["view", "refresh", "project", "close", "lessonSection"].includes(action),
     ),
     true,
   );

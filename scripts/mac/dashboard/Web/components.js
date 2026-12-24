@@ -41,14 +41,21 @@ const btn = (label, k, style = "btn") =>
   "</button>";
 
 const screens = [
-  ["Overview", "home"],
+  null,
   ["Saved tasks", "out"],
   ["Connections", "link"],
-  ["Setup", "shield"],
-  ["Client health", "target"],
+  ["Project settings", "shield"],
+  null,
   ["Activity", "clock"],
   ["Lessons", "book"],
 ];
+function segments(group, name, items, selected, style) {
+  const buttons = Object.entries(items).map(([key, text]) => {
+    const current = key === String(selected);
+    return `<button role="tab" id="${group}-tab-${key}" data-action="${group}-${key}" aria-selected="${current}" aria-controls="${group}-panel" tabindex="${current ? 0 : -1}">${current ? '<i class="segment-marker" aria-hidden="true"></i>' : ""}${text}</button>`;
+  });
+  return `<div class="${style} segments" role="tablist" aria-label="${name}">${buttons.join("")}</div>`;
+}
 const row = (title, text, tag = "", style = "") =>
   '<div class="line row"><div><h3>' +
   title +

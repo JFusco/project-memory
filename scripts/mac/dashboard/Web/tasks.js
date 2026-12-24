@@ -1,18 +1,18 @@
 function tasks({ catalog, detail }, index) {
   const head = heading(
     "Saved tasks",
-    "From " + sourceName("saved"),
-    btn("Setup", "3"),
+    distinctFolder("saved", "Saved tasks"),
+    link("Task reports", "lesson-reports"),
   );
   if (!catalog?.value) return head + panel("Tasks", "", issue(catalog));
   if (!catalog.value.length)
     return (
       head +
       panel(
-        "No saved tasks",
+        "No tasks yet",
         "",
         row(
-          "No tasks in this project folder",
+          "Start from a chat",
           "Save a task in a chat, then refresh this list.",
         ),
       )

@@ -41,7 +41,7 @@ extension DesktopEnrollment {
     }
     switch state {
     case .unselected:
-      return ("No checkout selected", "Choose a project and local saved folder in Setup to allow drafts.")
+      return ("No checkout selected", "Choose a project and local saved folder in Project settings to allow drafts.")
     case .unavailable:
       return ("Can’t approve this checkout", "Check learning and the saved folder. Both stores must be on the same local volume.")
     case .stale:

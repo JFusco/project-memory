@@ -101,7 +101,7 @@ final class LessonPanelActions {
     window.autorecalculatesKeyViewLoop = false
     view.configureFocus()
     window.defaultButtonCell = view.cancel.cell as? NSButtonCell
-    let initial: NSView = view.dismiss.isHidden || !view.operation.isEnabled ? view.cancel : view.operation
+    let initial: NSView = view.dismiss.isHidden || !view.operation.isEnabled ? view.cancel : view.fields[0].text
     window.makeFirstResponder(correction.map { view.fields[$0.index].text } ?? initial)
   }
 
@@ -160,7 +160,7 @@ final class LessonPanelActions {
 
 extension LessonPanelLayout {
   func freeze() {
-    for button in [primary, dismiss, back, cancel, claim, recall] { button.invalidate() }
+    for button in [primary, dismiss, back, cancel, claim, recall, classification, evidence] { button.invalidate() }
     for picker in [operation, symptom] {
       picker.isEnabled = false
       picker.menu?.cancelTracking()
@@ -169,9 +169,9 @@ extension LessonPanelLayout {
   }
 
   func configureFocus() {
-    let choices = claim.superview == nil ? [] : recall.isHidden ? [claim] : [claim, recall]
-    let actions = dismiss.isHidden ? [cancel, primary] : choices + [dismiss, cancel, primary]
-    let header: [NSView] = dismiss.isHidden ? [back] : [back, operation, symptom]
+    let actions = [claim, recall, dismiss, cancel, primary].filter { !$0.isHidden && $0.superview != nil }
+    let controls: [NSView] = [back, classification, operation, symptom, evidence]
+    let header = controls.filter { !$0.isHidden && $0.superview != nil }
     let order: [NSView] = header + fields.map(\.text) + actions + [folder.text, scope.text]
     for (item, next) in zip(order, order.dropFirst() + [back]) { item.nextKeyView = next }
     layoutSubtreeIfNeeded()

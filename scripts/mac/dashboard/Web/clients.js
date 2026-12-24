@@ -9,105 +9,113 @@ const clients = new Map([
 function clientName(item) {
   return item.shared ? "Codex" : clients.get(item.agent) || "Other";
 }
-function connections({ permissions, clientActivity }, health = false) {
-  const names = Array.from(clients);
-  const activity = clientActivity.value;
-  function last(item) {
-    if (!item) return "Unavailable";
-    if (item.latest === null) return "No events recorded";
-    return when(item.latest);
-  }
-  const columns = health
-    ? ["Client", "Events", "Skipped", "Last activity"]
-    : ["Client", "Saved access", "Last activity"];
-  const cells = names
-    .map(([id, display]) => {
-      const codex = id === "codex" || id === "codex-desktop";
-      if (health && id === "codex-desktop") return "";
-      const entry = activity?.find((c) => c.agent === (codex ? "codex" : id));
-      const access = permissions?.value?.find((c) => c.agent === id);
-      const grant = access?.approved;
-      const accessText =
-        grant == null
-          ? "Unavailable"
-          : grant === 0
-            ? "No saved access"
-            : grant + (grant === 1 ? " recipient" : " recipients");
-      const shared = codex && !health;
-      const tail =
-        shared && id === "codex-desktop"
-          ? ""
-          : "<td" +
-            (shared ? ' rowspan="2"' : "") +
-            ">" +
-            last(entry) +
-            (shared ? "<small>Codex · app unknown</small>" : "") +
-            "</td>";
-      const body = health
-        ? "<td>" +
-          (entry?.total ?? "—") +
-          "</td><td>" +
-          (entry?.skipped ?? "—") +
-          "</td>"
-        : "<td>" + pill(accessText, grant ? "" : "dim") + "</td>";
-      return (
-        '<tr><th scope="row">' +
-        (health && codex ? "Codex" : display) +
-        "</th>" +
-        body +
-        tail +
-        "</tr>"
-      );
-    })
-    .join("");
-  const table =
+
+function clientTable(columns, rows) {
+  return (
     "<table><thead><tr>" +
     columns.map((c) => '<th scope="col">' + c + "</th>").join("") +
     "</tr></thead><tbody>" +
-    cells +
-    "</tbody></table>";
+    rows
+      .map(
+        ([name, ...cells]) =>
+          '<tr><th scope="row">' +
+          name +
+          "</th><td>" +
+          cells.join("</td><td>") +
+          "</td></tr>",
+      )
+      .join("") +
+    "</tbody></table>"
+  );
+}
+
+function savedAccess(permissions) {
+  const rows = Array.from(clients, ([agent, name]) => {
+    const grant = permissions.value?.find((c) => c.agent === agent)?.approved;
+    const text =
+      grant == null
+        ? "Unavailable"
+        : grant === 0
+          ? "No saved access"
+          : grant + (grant === 1 ? " recipient" : " recipients");
+    return [name, pill(text, grant ? "" : "dim")];
+  });
+  return clientTable(["Client", "Saved access"], rows);
+}
+
+// Activity combines the two Codex clients. Never attribute a shared time
+// or count to an individual recipient in the permissions table.
+function clientHealth(activity) {
+  const rows = Array.from(clients)
+    .filter(([id]) => id !== "codex-desktop")
+    .map(([id, name]) => {
+      const entry = activity.find((c) => c.agent === id);
+      const latest = !entry
+        ? "Unavailable"
+        : entry.latest === null
+          ? "No events recorded"
+          : when(entry.latest);
+      return [
+        id === "codex" ? "Codex" : name,
+        entry?.total ?? "—",
+        entry?.skipped ?? "—",
+        latest,
+      ];
+    });
+  return (
+    '<details id="client-health"><summary>Client health</summary>' +
+    "<p>Events still on file and all skipped events. Codex Desktop and CLI share one activity total.</p>" +
+    clientTable(["Client", "Events", "Skipped", "Last activity"], rows) +
+    "</details>"
+  );
+}
+
+function connections({ permissions, clientActivity }) {
+  const missingSaved = permissions.state === "missing";
+  const missingActivity = clientActivity.state === "missing";
+  const missing =
+    missingSaved && missingActivity
+      ? "saved tasks and activity folders"
+      : missingSaved
+        ? "saved tasks folder"
+        : missingActivity
+          ? "activity folder"
+          : "";
+  const prompt = missing
+    ? '<div class="row folder-prompt"><p>Choose the ' +
+      missing +
+      " to see the missing data.</p>" +
+      link("Setup", "3") +
+      "</div>"
+    : "";
+  const source = (label, key, title) => {
+    const folder = distinctFolder(key, title);
+    return folder ? "<span>" + label + " from " + folder + "</span>" : "";
+  };
+  const names =
+    source("Saved access", "saved", "Saved tasks") +
+    source("Last activity", "activity", "Activity");
   return (
     heading(
-      health ? "Client health" : "Connections",
-      health
-        ? "Events still on file and all skipped events for this project folder."
-        : "Saved access and past activity for this project folder.",
-      health
-        ? btn("Setup", "3")
-        : '<div class="app-actions">' +
-            btn("Setup", "3") +
-            btn("Add client", "add-client", "btn main") +
-            "</div>",
+      "Connections",
+      "Saved task access and lesson permissions are managed separately.",
+      connectionActions(),
     ) +
     panel(
-      health ? "Activity" : "Clients",
-      health ? link("Connections", "2") : link("Client health", "4"),
-      '<div class="sources">' +
-        ("<span>Saved access from " + sourceName("saved") + "</span>") +
-        "<span>Last activity from " +
-        sourceName("activity") +
-        "</span></div>" +
-        (!permissions.value && permissions.state !== "missing"
-          ? issue(permissions)
-          : "") +
-        (!activity && clientActivity.state !== "missing"
-          ? issue(clientActivity)
-          : "") +
-        (permissions.state === "missing" || clientActivity.state === "missing"
-          ? "<p>Use Setup to choose a folder for any missing data.</p>"
-          : "") +
-        (health && permissions.value
-          ? "<p>Clients with saved access · " +
-            (permissions.value
-              .filter((c) => c.approved)
-              .map((c) => clientName(c))
-              .join(", ") || "None") +
-            "</p>"
-          : "") +
-        table,
+      "Clients",
+      link("View activity", "5"),
+      (names ? '<div class="sources">' + names + "</div>" : "") +
+        prompt +
+        (!permissions.value && !missingSaved ? issue(permissions) : "") +
+        savedAccess(permissions) +
+        (clientActivity.value
+          ? clientHealth(clientActivity.value)
+          : missingActivity
+            ? ""
+            : issue(clientActivity)),
     ) +
     note(
-      "Past activity can’t confirm installation, a live connection or the last delivery. Codex events may come from Desktop or the CLI.",
+      "Past activity can’t confirm installation, a live connection or a saved lesson.",
     )
   );
 }

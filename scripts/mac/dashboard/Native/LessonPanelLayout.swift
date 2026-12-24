@@ -5,24 +5,25 @@ import AppKit
 final class LessonPanelLayout: LessonPanelSurface {
   let fields: [LessonPanelField]
   let operation = LessonPanelPicker(), symptom = LessonPanelPicker()
-  private let taskLabel = NSTextField(labelWithString: "Operation")
-  private let issueLabel = NSTextField(labelWithString: "Symptom")
+  let taskLabel = NSTextField(labelWithString: "Operation")
+  let issueLabel = NSTextField(labelWithString: "Symptom")
   let dismiss = LessonPanelButton()
+  let classification = LessonPanelButton(), evidence = LessonPanelButton()
   let claim = LessonPanelButton(checkboxWithTitle:
     "Check for missed Node test files in subfolders when I open this lesson. No tests will run.",
     target: nil, action: nil)
   let recall = LessonPanelButton(checkboxWithTitle: "", target: nil, action: nil)
   let disclosure = NSTextField(labelWithString:
     "If a later commit misses nested Node test files again, this reveals a saved match. No lesson text is sent.")
-  private let revoke = "To stop hints, forget this lesson or choose Revoke access in Lesson Sources."
+  let revoke = "To stop hints, forget this lesson or choose Revoke access in Lesson Sources."
   let savedHints = NSTextField(labelWithString: ""), stopHints = NSTextField(labelWithString: "")
   let hint = NSTextField(labelWithString: ""), time = NSTextField(labelWithString: "")
   let guide = NSTextField(labelWithString: ""), policy = NSTextField(labelWithString: "")
   let badge = NSTextField(labelWithString: "Unverified")
   let source = NSTextField(labelWithString: ""), detail = NSTextField(labelWithString: "")
   let title = NSTextField(labelWithString: "")
-  private let pill = NSView()
-  private let unassigned: Bool
+  let pill = NSView()
+  let unassigned: Bool
 
   init(_ input: LessonPanelInput, dark: Bool) {
     unassigned = input.desktopDraft
@@ -38,53 +39,7 @@ final class LessonPanelLayout: LessonPanelSurface {
     scope.configure("\(checkoutLabel)   \(input.checkout)", size: 13, colors: colors)
     guide.stringValue = input.reviewGuide
     policy.stringValue = input.reviewPolicy
-    title.stringValue = input.category
-    claim.isHidden = true
-    claim.isEnabled = false
-    recall.isHidden = true
-    recall.isEnabled = false
-    disclosure.isHidden = true
-    if input.pending {
-      source.stringValue = input.reviewSource
-      label(taskLabel, 13, colors.bright, .semibold)
-      label(issueLabel, 13, colors.bright, .semibold)
-      operation.configure(taskLabel.stringValue, LessonPanelInput.operations, input.operation)
-      symptom.configure(issueLabel.stringValue, LessonPanelInput.symptoms, input.symptom)
-      for control in [operation, symptom] {
-        picker(control)
-        control.isEnabled = input.permitsSave
-      }
-      claim.alignment = .left
-      claim.setAccessibilityLabel(claim.title)
-      claim.setAccessibilityHelp("Checks file selection only. No tests run. Editing clears this choice.")
-      if !unassigned { addSubview(claim) }
-      if let names = input.hintRecipients {
-        recall.title = "Let " + names + " request a prewritten hint automatically"
-        recall.alignment = .left
-        recall.setAccessibilityLabel(recall.title)
-        recall.setAccessibilityHelp(disclosure.stringValue + " " + revoke)
-        addSubview(recall)
-        label(disclosure, 12, colors.muted)
-      }
-    } else if let result = input.measurement {
-      label(title, 27, colors.bright, .bold)
-      badge.stringValue = result.badge
-      source.stringValue = result.statement
-      detail.stringValue = result.detail
-      label(detail, 13, colors.muted)
-      badge.setAccessibilityLabel([result.badge + ".", result.statement, result.detail].joined(separator: " "))
-      source.setAccessibilityElement(false)
-      detail.setAccessibilityElement(false)
-      if input.hintOptIn == true {
-        savedHints.stringValue = "You opted in to automatic hints. Each request still needs a match and current access."
-        stopHints.stringValue = revoke
-        label(savedHints, 13, colors.bright, .semibold)
-        label(stopHints, 12, colors.muted)
-      }
-    }
-    label(badge, 12, colors.badgeText, .semibold, .center)
-    label(source, 14, input.pending ? colors.muted : colors.bright)
-    source.toolTip = source.stringValue
+    configureHeader(input)
     for field in fields { addSubview(field) }
     label(guide, 12, colors.muted)
     label(policy, 12, colors.muted)
@@ -131,22 +86,7 @@ final class LessonPanelLayout: LessonPanelSurface {
     super.layout()
     let (w, h) = (bounds.width, bounds.height)
     let l = inset, r = w - inset, span = w - 2 * inset, heading = headingY
-    if dismiss.isHidden {
-      let size: CGFloat = small ? 23 : 27
-      if title.font?.pointSize != size { title.font = .systemFont(ofSize: size, weight: .bold) }
-      place(title, l, heading, span - 160, small ? 34 : 40)
-      place(detail, l, heading + 63, span, 20)
-    } else {
-      place(taskLabel, l, heading + 6, 75, 20)
-      placePicker(operation, l + 77, heading - 3, 138)
-      place(issueLabel, l + 231, heading + 6, 75, 20)
-      placePicker(symptom, l + 306, heading - 3, 205)
-    }
-    let width: CGFloat = dismiss.isHidden ? 144 : 100
-    place(pill, r - width, heading + 2, width, 26)
-    place(badge, r - width, heading + 7, width, 18)
-    place(source, l, heading + 41, span, 21)
-    let first = heading + (small ? 68 : 86) + (dismiss.isHidden ? 22 : 0)
+    let first = layoutHeader(heading, span: span)
     let foot = h - 139
     // Revealing the second checkbox keeps it out of the first click's hit area.
     let extra: CGFloat = recall.isHidden ? 0 : 54
@@ -157,15 +97,24 @@ final class LessonPanelLayout: LessonPanelSurface {
     place(savedHints, l, foot - 49, span, 19)
     place(stopHints, l, foot - 28, span, 17)
     let stride = floor((foot - first - notice - (claim.isHidden ? 0 : 33 + extra)) / 3)
-    for (index, field) in fields.enumerated() {
-      place(field, l, first + CGFloat(index) * stride, span, stride - (small && !recall.isHidden ? 6 : 13))
+    var y = first
+    for field in fields {
+      let height = field.rowHeight(span, limit: stride)
+      place(field, l, y, span, height - (small && !recall.isHidden ? 6 : 13))
+      y += height
     }
     if recall.isHidden { place(guide, l, foot, span, 17) }
     else { place(guide, l + 20, foot - 12, span - 20, 17) }
     place(policy, l, foot + 18, span, 17)
     place(hint, l, foot + 36, span, 17)
+    if dismiss.isHidden {
+      place(primary, l, h - 58, 108, 39)
+      place(time, l + 124, h - 47, span - 232, 18)
+      place(cancel, r - 92, h - 58, 92, 39)
+      return
+    }
     let save: CGFloat = unassigned ? 222 : 140
-    let start: CGFloat = dismiss.isHidden ? l : l + (unassigned ? 164 : 114)
+    let start: CGFloat = l + (unassigned ? 164 : 114)
     place(dismiss, l, h - 58, unassigned ? 152 : 100, 39)
     place(time, start, h - 47, r - save - 112 - start, 18)
     place(cancel, r - save - 104, h - 58, 92, 39)

@@ -181,7 +181,7 @@ enum LessonPanelCheck {
         let editor = open(input, dark: dark)
         defer { editor.detach() }
         let (view, field) = (editor.view, editor.view.fields[1].text)
-        let focus: NSView = saved ? view.cancel : view.operation
+        let focus: NSView = saved ? view.cancel : view.fields[0].text
         guard
           view.fields.allSatisfy({
             $0.text.isEditable != saved && !$0.text.isRichText
@@ -203,6 +203,7 @@ enum LessonPanelCheck {
         let file = (saved ? "lesson-saved-" : "lesson-review-") + (dark ? "dark" : "light")
         try await capture(window, shots.appendingPathComponent(file + ".png"))
         if saved {
+          try LessonPresentationCheck.reader(view)
           view.primary.performClick(nil)
           try await Task.sleep(for: .milliseconds(350))
           guard let alert = window.attachedSheet, replies.isEmpty else { throw Failure.choice }
@@ -217,12 +218,12 @@ enum LessonPanelCheck {
           continue
         }
         try verifyShortcuts(window, view)
+        try LessonPresentationCheck.expand(view)
+        try await capture(window, shots.appendingPathComponent(file + "-classification.png"))
         let (operation, symptom) = (view.operation, view.symptom)
         guard operation.titleOfSelectedItem == "Import",
           symptom.titleOfSelectedItem == "Incomplete result",
-          operation.numberOfItems == 8, symptom.numberOfItems == 6,
-          view.back.nextKeyView === operation, operation.nextKeyView === symptom,
-          symptom.nextKeyView === view.fields[0].text
+          operation.numberOfItems == 8, symptom.numberOfItems == 6
         else { throw Failure.display }
         operation.selectItem(withTitle: "Export")
         operation.sendAction(operation.action, to: operation.target)
@@ -233,6 +234,8 @@ enum LessonPanelCheck {
         symptom.sendAction(symptom.action, to: symptom.target)
         view.cancel.performClick(nil)
         guard replies.isEmpty else { throw Failure.choice }
+        view.classification.performClick(nil)
+        try LessonPresentationCheck.collapsed(view)
         let long = String(repeating: "🌻", count: 121)
         field.string = long
         field.didChangeText()

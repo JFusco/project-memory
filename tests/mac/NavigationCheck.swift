@@ -24,9 +24,9 @@ extension Smoke {
     """)
   }
 
-  static func verify(_ expression: String) async throws {
+  static func verify(_ expression: String, file: StaticString = #fileID, line: UInt = #line) async throws {
     guard try await js(expression) == "true" else {
-      print("Navigation check failed")
+      print("Navigation check failed", file, line)
       throw Refusal.invalid
     }
   }
@@ -62,38 +62,122 @@ extension Smoke {
     }
   }
 
+  static func openProjectSettings() async throws {
+    try await click("#picker")
+    try await click("#projects [data-action='3']")
+    try await screen("Project settings", selected: "")
+  }
+
+  static func closeProject() async throws {
+    try await click("#picker")
+    try await click("#projects [data-action=close]")
+    try await screen("Lessons")
+    try await verify("!labels.project && !labels.saved && !labels.activity && !document.querySelector('[data-action=close]')")
+  }
+
+  static func openActivity() async throws {
+    try await click("#side [data-action='2']")
+    try await click("#screen [data-action='5']")
+    try await screen("Activity", selected: "Connections")
+  }
+
+  static func sidebarProbe() async throws {
+    try await verify("""
+      (() => {
+        const nav = $('side'), buttons = [...nav.querySelectorAll('button')];
+        window.sidebarProbe = () => nav === $('side') && nav.querySelectorAll('button').length === buttons.length &&
+          buttons.every((b,i) => b === nav.querySelectorAll('button')[i]);
+        return buttons.map(b => b.dataset.action).join() === '6,1,2' &&
+          !document.querySelector('[data-action=close]');
+      })()
+    """)
+  }
+
   static func firstLaunch() async throws {
     try await ready()
-    for (action, name) in [
-      ("1", "Saved tasks"), ("2", "Connections"), ("4", "Client health"),
-      ("3", "Setup"), ("0", "Overview"), ("6", "Lessons"), ("5", "Activity"),
-    ] {
+    try await screen("Lessons")
+    try await sidebarProbe()
+    for (action, name) in [("1", "Saved tasks"), ("2", "Connections"), ("6", "Lessons")] {
       try await click("#side [data-action='\(action)']")
       try await screen(name)
-      try await verify("document.activeElement === document.querySelector('h1')")
+      try await verify("document.activeElement === document.querySelector('#screen h1')")
       if name == "Connections" { try await clientsBeforeProject() }
       try await press("refresh")
       try await screen(name)
       try await cancelPicker("#screen [data-action=project]")
       try await screen(name)
       try await expect("Choose project")
+      try await verify("window.sidebarProbe()")
     }
-    try await capture("empty-activity")
+    try await capture("empty-lessons")
     try await cancelPicker("#picker")
-    try await screen("Activity")
-    try await click("#screen [data-action=project]")
-    try await screen("Setup")
+    try await screen("Lessons")
+    try await click("#picker")
+    try await screen("Lessons")
     try await expect("Calendar")
-    print("All seven screens, refresh and picker cancellation verified before opening a project")
+    try await verify("""
+      document.querySelectorAll('[data-action=close]').length === 1 &&
+        !!document.querySelector('#projects [data-action=close]')
+    """)
+    try await click("#side [data-action='2']")
+    try await verify("document.querySelectorAll(\"#screen [data-action='3']\").length === 1")
+    try await click("#screen [data-action='5']")
+    try await screen("Activity", selected: "Connections")
+    try await expect("Choose an activity folder")
+    try await verify("document.querySelectorAll(\"#screen [data-action='3']\").length === 1")
+    try await capture("empty-activity")
+    try await click("#screen [data-action='3']")
+    try await screen("Project settings", selected: "")
+    print("Sidebar, picker cancellation, project selection and the missing activity shortcut verified")
+  }
+
+  // Interrupt the first transition before the bridge replies, then verify that the
+  // final request alone restores content. Arrow keys should only move focus.
+  static func rapidSegments(_ actions: [String]) async throws {
+    try await verify("""
+      (() => {
+        const bar = document.querySelector('#screen .segments[role=tablist]');
+        const tabs = [...bar.querySelectorAll('[role=tab]')], [first, second] = tabs;
+        const marker = bar.querySelector('i.segment-marker');
+        const panel = $(first.getAttribute('aria-controls'));
+        if (!bar.classList.contains(first.dataset.action.startsWith('pane-') ? 'sections' : 'lesson-switch') ||
+            tabs.map(b => b.dataset.action).join() !== '\(actions.joined(separator: ","))' ||
+            marker?.parentElement !== first || !panel.childElementCount) return false;
+        const key = key => document.activeElement.dispatchEvent(
+          new KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}));
+        first.focus();
+        key('ArrowRight');
+        if (document.activeElement !== second || first.getAttribute('aria-selected') !== 'true' ||
+            marker.parentElement !== first || !panel.childElementCount) return false;
+        key('Enter');
+        const flight = marker.getAnimations().some(a => a.effect.getTiming().duration > 0 &&
+          a.effect.getKeyframes()[0].transform !== a.effect.getKeyframes().at(-1).transform);
+        if (flight !== canMove() || marker.parentElement !== second || panel.childElementCount) return false;
+        first.click();
+        if (marker.parentElement !== first || document.activeElement !== first) return false;
+        second.click();
+        window.segmentProbe = () => bar === document.querySelector('#screen .segments') &&
+          tabs.every((b,i) => b === bar.querySelectorAll('[role=tab]')[i] &&
+            b.getAttribute('aria-selected') === String(i === 1) && b.tabIndex === (i === 1 ? 0 : -1)) &&
+          bar.querySelectorAll('.segment-marker').length === 1 && marker.parentElement === second &&
+          marker.getBoundingClientRect().width > 0 && document.activeElement === second &&
+          panel === $(second.getAttribute('aria-controls')) && panel.getAttribute('aria-labelledby') === second.id &&
+          panel.childElementCount > 0;
+        return !panel.childElementCount && document.activeElement === second;
+      })()
+    """)
+    try await ready()
+    try await verify("window.segmentProbe() && window.sidebarProbe()")
+    try await js("delete window.segmentProbe")
   }
 
   static func lessonScreen() async throws {
     try await checkSender()
-    useLessons = true
-    try await click("#picker")
-    try await press("saved")
-    try await press("6")
+    try await sidebarProbe()
+    try await selectLessons()
     try await screen("Lessons")
+    try await verify("getComputedStyle(document.querySelector('.lesson-checkout')).textTransform === 'none'")
+    try await expect("demo · " + args[6])
     try await expect("The final row was skipped")
     try await expect("The test run missed")
     try await verify("document.querySelectorAll('.inbox-card').length === 2")
@@ -106,14 +190,16 @@ extension Smoke {
     host.window.setContentSize(NSSize(width: 880, height: 640))
     try await capture("inbox-light-compact")
     try await reviewPreview("in-app-review-light-compact")
-    try await press("lesson-saved")
+    try await rapidSegments(["lesson-pending", "lesson-saved"])
     try await expect("Keyboard focus went back")
     try await capture("saved-lessons-light")
     try await press("theme")
     try await capture("saved-lessons-dark")
     try await decisionChecks()
+    try await press("1")
     try await press("lesson-reports")
-    try await screen("Lessons")
+    try await screen("Task reports", selected: "Saved tasks")
+    try await verify("!document.querySelector('#screen .lesson-switch')")
     try await verify("getComputedStyle(document.querySelector('.lesson-checkout')).textTransform === 'none'")
     try await expect("demo · " + args[6])
     try await expect("2 reports")
@@ -125,11 +211,11 @@ extension Smoke {
     try await expect("Independently verified")
     try await expect("Approval records currently retained · 0")
     try await expect("Codex (Desktop or CLI)")
-    try await verify("document.activeElement === document.querySelector('.lesson-switch [aria-selected=true]')")
+    try await verify("document.activeElement === document.querySelector('#screen h1')")
     try await verify("!document.querySelector('#screen [data-action^=task]')")
     host.window.setContentSize(NSSize(width: 1190, height: 780))
     if try await js("document.body.classList.contains('light')") == "true" { try await press("theme") }
-    try await capture("lessons-dark")
+    try await capture("task-reports-dark")
     try await checkSelects(2)
     try await js("$('lesson-evidence').focus(),$('lesson-evidence').value='verified',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
     try await expect("2 reports")
@@ -140,7 +226,7 @@ extension Smoke {
     try await js("$('lesson-evidence').value='',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
     try await expect("2 of 2 visible")
     try await press("theme")
-    try await capture("lessons-light")
+    try await capture("task-reports-light")
     try await checkSelects(2)
     try await js("$('lesson-evidence').focus(),$('lesson-evidence').value='reported',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
     try await expect("The last row was missing without a line break")
@@ -151,25 +237,20 @@ extension Smoke {
     try await verify("document.activeElement === $('lesson-evidence')")
     try await press("refresh")
     try await expect("Read every page")
-    try await verify("document.activeElement === $('lesson-tab-reports')")
+    try await screen("Task reports", selected: "Saved tasks")
+    try await verify("document.activeElement === document.querySelector('#screen h1')")
     try await js("window.invalidLesson=true,post('lessons',{generation,source:'bad'}).then(()=>window.invalidLesson=false,()=>window.invalidLesson='rejected')")
     try await pause()
     try await verify("window.invalidLesson==='rejected'")
-    try await click("#close")
+    try await closeProject()
     try await verify("!document.body.innerText.includes('Reconciled both batches')")
   }
 
   static func projectLinks() async throws {
-    for (action, name) in [
-      ("1", "Saved tasks"), ("5", "Activity"), ("4", "Client health"), ("3", "Setup"),
-    ] {
-      try await press("0")
-      try await click("#screen [data-action='\(action)']")
+    for (action, name) in [("1", "Saved tasks"), ("2", "Connections"), ("6", "Lessons")] {
+      try await click("#side [data-action='\(action)']")
       try await screen(name)
-      if name != "Setup" {
-        try await click("#screen [data-action='3']")
-        try await screen("Setup")
-      }
+      try await openProjectSettings()
     }
     try await cancelPicker("#screen [data-action=project]")
     try await expect("Change folder")
@@ -177,22 +258,36 @@ extension Smoke {
     try await press("activity")
     try await press("2")
     try await expect("Saved access from Saved")
-    try await expect("Last activity from Activity")
-    try await click("#screen [data-action='4']")
-    try await screen("Client health")
-    try await click("#screen [data-action='2']")
-    try await screen("Connections")
-    try await click("#screen [data-action='3']")
-    try await screen("Setup")
+    try await verify("!$('client-health').open")
+    try await click("#client-health > summary")
+    try await expect("Skipped")
+    try await expect("Codex Desktop and CLI share one activity total.")
+    try await verify("""
+      (() => {
+        const access = [...document.querySelector('#screen table').querySelectorAll('tbody tr')];
+        const health = [...$('client-health').querySelectorAll('tbody tr')];
+        return access.length === 6 &&
+          access.filter(row => row.cells[1].textContent.trim() === '1 recipient')
+            .map(row => row.cells[0].innerText).sort().join() === 'Claude Code,Codex Desktop' &&
+          health.length === 5 &&
+          health.filter(row => row.cells[0].innerText.startsWith('Codex'))
+            .map(row => row.cells[0].innerText + ':' + row.cells[1].innerText).join() === 'Codex:5' &&
+          health.reduce((sum, row) => sum + Number(row.cells[1].innerText), 0) === 11;
+      })()
+    """)
+    try await js("$('client-health').scrollIntoView({block:'nearest'})")
+    try await capture("client-health")
+    try await click("#client-health > summary")
+    try await verify("!$('client-health').open")
+    try await openProjectSettings()
     try await click("#picker")
     try await cancelPicker("#projects [data-action=project]")
-    try await screen("Setup")
+    try await screen("Project settings", selected: "")
     try await expect("Change folder")
   }
 
-  static func pipOptions() async throws {
-    try await click("#togglepal")
-    try await capture("compact-pip")
+  static func compactSidebar() async throws {
+    try await capture("compact-sidebar")
     try await verify("innerWidth === 880 && innerHeight === 640")
     try await verify(
       """
@@ -202,22 +297,6 @@ extension Smoke {
         return hit?.closest('button') === b;
       })
       """)
-    try await click("#pal")
-    try await expect("Drag to move Pip.")
-    try await click("#preduce")
-    try await expect("Allow motion")
-    try await click("#preduce")
-    try await expect("Reduce motion")
-    try await click("#pclose")
-    try await verify("$('palopts').hidden && document.activeElement.id === 'pal'")
-    try await click("#pal")
-    try await js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
-    try await verify("$('palopts').hidden && document.activeElement.id === 'pal'")
-    try await click("#pal")
-    try await click("#phide")
-    try await verify(
-      "$('pal').hidden && $('palopts').hidden && document.activeElement.id === 'togglepal'")
-    try await expect("Show Pip")
   }
 
   static func timelineFilters() async throws {

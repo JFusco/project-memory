@@ -59,7 +59,7 @@ import WebKit
   static func ready() async throws {
     for _ in 0..<100 {
       if let web = host.web, !web.isLoading,
-        (try? await js("!!document.querySelector('h1')")) == "true"
+        (try? await js("!!document.querySelector('#screen h1') && !document.querySelector('#screen[aria-busy=true]')")) == "true"
       {
         return
       }
@@ -71,10 +71,10 @@ import WebKit
   static func press(_ action: String) async throws {
     try await click("[data-action='\(action)']")
   }
-  static func expect(_ value: String) async throws {
+  static func expect(_ value: String, file: StaticString = #fileID, line: UInt = #line) async throws {
     let text = try await js("document.body.innerText")
     if !text.contains(value) {
-      print("Expected content missing")
+      print("Expected content missing", file, line)
       throw Refusal.invalid
     }
   }
@@ -84,7 +84,7 @@ import WebKit
       "Array.from(document.querySelectorAll('.sheet,.sidebar,.panel,td,th,.bar')).filter(x=>x.scrollWidth>x.clientWidth+2).map(x=>x.className+' '+x.tagName)"
     )
     if overflow != "" {
-      print("Layout overflow")
+      print("Layout overflow", name, overflow)
       throw Refusal.invalid
     }
     let process = Process()
@@ -101,12 +101,14 @@ import WebKit
     try CursorFixture().testInstallations(in: root)
     try CodexDesktopFixture().testInstallations(in: root)
     try await ready()
+    try await screen("Lessons")
     try await sourcesMenuCheck()
     try await firstLaunch()
     try await press("saved")
     try await proposalSettingsCheck()
     try await press("1")
     try await expect("Calendar review")
+    try await lateProjectRead()
     for (name, next) in [
       ("Calendar review", "Check month end."),
       ("Keyboard navigation", "Check the <button> label."),
@@ -119,52 +121,44 @@ import WebKit
       try await expect(next)
       if name == "Calendar review" { try await capture("saved-tasks") }
     }
-    try await press("3")
+    try await openProjectSettings()
     try await press("activity")
-    try await capture("setup")
-    try await press("6")
+    try await capture("project-settings")
+    try await press("1")
     try await press("lesson-reports")
+    try await screen("Task reports", selected: "Saved tasks")
     try await expect("Private reports unsupported")
-    try await press("0")
-    try await expect("11 events")
-    try await expect("2 clients")
-    try await capture("overview")
     try await projectLinks()
     try await press("2")
     try await expect("1 recipient")
-    try await expect("Codex · app unknown")
+    try await expect("Codex CLI")
+    try await expect("Codex Desktop")
     try await capture("connections")
     try await clientsWithProject()
     try await activityCheck()
     try await press("2")
-    try await js("$('togglepal').click(),place(1090,680),$('togglepal').click()")
     host.window.setContentSize(NSSize(width: 880, height: 640))
     try await pause()
-    try await js("$('togglepal').click()")
-    let fits = try await js(
-      "pal.getBoundingClientRect().right<=innerWidth && pal.getBoundingClientRect().bottom<=innerHeight"
-    )
-    guard fits == "true" else { throw Refusal.invalid }
-    try await js("$('togglepal').click()")
     try await js(
       "$('picker').click(),document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
     guard try await js("document.activeElement.id") == "picker" else { throw Refusal.invalid }
     try await capture("compact")
     try await compactInstallations("compact")
-    try await press("0")
-    try await capture("compact-overview")
+    try await press("6")
+    try await capture("compact-lessons")
     try await press("theme")
     try await verify("document.body.classList.contains('light')")
     try await expect("Dark mode")
-    try await press("4")
-    try await expect("Clients with saved access")
+    try await press("2")
+    try await click("#client-health > summary")
+    try await expect("Saved access")
     try await expect("Codex Desktop")
     try await expect("Cursor")
     try await expect("Skipped")
     try await capture("light")
     try await compactClients()
     try await compactInstallations("light")
-    try await press("5")
+    try await openActivity()
     try await capture("compact-activity")
     try await press("pane-1")
     try await capture("compact-timeline")
@@ -175,20 +169,18 @@ import WebKit
     try await press("theme")
     try await verify("!document.body.classList.contains('light')")
     try await expect("Light mode")
-    try await click("#close")
-    try await screen("Overview")
+    try await closeProject()
     try await verify("!document.body.innerText.includes('Calendar')")
     try await click("#picker")
-    try await screen("Setup")
+    try await screen("Lessons")
+    try await openProjectSettings()
     try await changeProjectFromClients()
     try await expect("Choose project")
     try await boundaries()
-    // The fresh WebView has never moved Pip. Check its default compact position.
     try await click("#picker")
-    try await screen("Setup")
-    try await pipOptions()
-    try await click("#close")
-    try await screen("Overview")
+    try await screen("Lessons")
+    try await compactSidebar()
+    try await closeProject()
     try await lessonScreen()
     try await LessonPanelCheck.verify(shots: URL(fileURLWithPath: args[3]))
     try await cancelledReviewCheck()
@@ -239,7 +231,7 @@ import WebKit
     try await focusEvents("Claude Code", count: 4)
   }
   static func activityCheck() async throws {
-    try await press("5")
+    try await openActivity()
     try await expect("Reminders")
     try await expect("Focus")
     let totals = try await js(
@@ -253,6 +245,9 @@ import WebKit
     try await expect("Empty prompt")
     try await click("details summary")
     try await verify("!document.querySelector('details').open")
+    try await rapidSegments(["pane-0", "pane-1", "pane-2", "pane-3"])
+    try await verify("document.querySelectorAll('.event').length === 25")
+    try await press("pane-0")
     try await click(".panel [data-action='pane-1']")
     try await click(".scope [data-action='pane-0']")
     try await press("graph-next")
@@ -341,7 +336,7 @@ import WebKit
     try await click(".panel [data-action='pane-1']")
     try await click("#picker")
     try await cancelPicker("#projects [data-action=project]")
-    try await screen("Activity")
+    try await screen("Activity", selected: "Connections")
     try await verify("$('words').value === 'focus' && $('kind').value === 'checkpoint'")
     try await verify("document.querySelectorAll('.event').length === 2")
     try await press("record-0")
@@ -353,14 +348,16 @@ import WebKit
   static func boundaries() async throws {
 
     try await ready()
-    try await js("document.getElementById('picker').click()")
-    try await ready()
+    try await click("#picker")
+    try await screen("Lessons")
+    try await openProjectSettings()
     try await press("saved")
     try await press("same")
     try await expect("Both views use the same folder.")
     try await press("2")
+    try await click("#client-health > summary")
     try await expect("No events recorded")
-    try await press("3")
+    try await openProjectSettings()
     try await press("activity")
     try await press("1")
     try await expect("Calendar review")
@@ -408,7 +405,7 @@ import WebKit
     try await press("2")
     try await expect("Can’t read this folder")
     try await expect("1 recipient")
-    try await press("5")
+    try await openActivity()
     try await expect("Can’t read this folder")
     try await press("1")
     try await expect("Calendar review")
@@ -434,7 +431,7 @@ import WebKit
     try await expect("The project changed.")
     try await press("refresh")
     try await expect("Calendar review")
-    try await press("5")
+    try await openActivity()
     try await press("pane-3")
     try await expect("A newer revision is available")
     try await expect("Use the local time zone")

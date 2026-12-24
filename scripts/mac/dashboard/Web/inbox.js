@@ -125,7 +125,7 @@ function inboxBody(result, { kind, page, outcome }) {
     ? "No suggestions for review in this checkout"
     : "No saved lessons";
   const text = pending
-    ? "Check Unassigned for Desktop drafts on this Mac."
+    ? "This list is for the selected project. Desktop drafts appear separately."
     : "Lessons you save from For review will appear here.";
   return warning + panel(title, "", `<p>${text}</p>`);
 }
@@ -144,48 +144,63 @@ function previousLessonPage(view, result) {
 }
 
 function lessons(result, view) {
-  const { kind, outcome } = view;
-  const checkout = `Checkout · <bdi>${escapeText(labels.project)}</bdi>`;
+  const { kind } = view;
+  const folder = sourceLabel("saved", "Saved tasks");
   const tag = result.treeLabel ? " · " + escapeText(result.treeLabel) : "";
-  const [, hint, retention] = lessonViews[kind];
-  const reports = kind === "reports";
-  const folder = `${ico("folder")}<span>Saved tasks · ${sourceName("saved")}</span>`;
-  const buttons = Object.entries(lessonViews)
-    .map(
-      ([key, [label]]) =>
-        `<button role="tab" id="lesson-tab-${key}" data-action="lesson-${key}" aria-selected="${kind === key}" aria-controls="lesson-panel" tabindex="${kind === key ? 0 : -1}">${label}</button>`,
-    )
-    .join("");
+  const project = `Checkout · <bdi>${escapeText(labels.project)}</bdi>`;
+  if (kind === "reports")
+    return (
+      title(
+        `<span class="lesson-checkout">${project}${tag}</span>`,
+        "Task reports",
+        lessonViews.reports[1],
+        link("Saved tasks", "1"),
+      ) +
+      `<div class="lesson-source">${ico("folder")}<span>${folder}</span><span>${lessonViews.reports[2]}</span></div>` +
+      lessonReports(result)
+    );
+  const checkout = `${project}<span id="tree-label">${tag}</span>`;
+  return (
+    title(
+      `<span class="lesson-checkout">${checkout}</span>`,
+      "Lessons",
+      "",
+      labels.saved
+        ? `<div class="inbox-folder">${ico("folder")}<span>${folder}</span></div>`
+        : "",
+    ) +
+    '<div class="lesson-tools">' +
+    segments(
+      "lesson",
+      "Lesson views",
+      { pending: lessonViews.pending[0], saved: lessonViews.saved[0] },
+      kind,
+      "lesson-switch",
+    ) +
+    `<span id="retention">${lessonViews[kind][2]}</span></div>
+      <div id="lesson-panel" role="tabpanel" aria-labelledby="lesson-tab-${kind}" tabindex="0">` +
+    lessonPane(result, view) +
+    "</div>"
+  );
+}
+
+function lessonPane(result, view) {
+  const { kind, outcome } = view;
   let message = Object.hasOwn(lessonOutcomes, outcome)
     ? lessonOutcomes[outcome]
     : outcome
       ? lessonOutcomes.uncertain
       : "";
-  if (result.interrupted === true && !reports && !confirmedLessonOutcome(outcome)) {
+  if (result.interrupted === true && !confirmedLessonOutcome(outcome)) {
     const reason = ["stale", "blocked"].includes(outcome) ? message + " " : "";
-    message = reason + "An earlier review ended before confirmation. Check For review and Saved in the original checkout before deciding again.";
+    message =
+      reason +
+      "An earlier review ended before confirmation. Check For review and Saved in the original checkout before deciding again.";
   }
   const notice =
     message &&
     (result.state !== "needs-recovery" || confirmedLessonOutcome(outcome))
       ? `<p id="lesson-outcome" role="status" tabindex="-1">${message}</p>`
       : "";
-  return (
-    title(
-      `<span class="lesson-checkout">${checkout}${tag}</span>`,
-      "Lessons",
-      hint,
-      reports ? btn("Setup", "3") : `<div class="inbox-folder">${folder}</div>`,
-    ) +
-    `<div class="lesson-tools"><div class="lesson-switch" role="tablist" aria-label="Lesson views">${buttons}</div>
-    ${kind === "pending" ? btn("Unassigned", "lesson-unassigned") : ""}
-    ${reports ? "" : `<span>${retention}</span>`}</div>
-    <div id="lesson-panel" role="tabpanel" aria-labelledby="lesson-tab-${kind}" tabindex="0">` +
-    (reports
-      ? `<div class="lesson-source">${folder}<span>${retention}</span></div>`
-      : "") +
-    notice +
-    (reports ? lessonReports(result) : inboxBody(result, view)) +
-    "</div>"
-  );
+  return notice + inboxBody(result, view);
 }

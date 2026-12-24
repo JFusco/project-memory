@@ -4,6 +4,7 @@ import WebKit
 @MainActor
 final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   weak var owner: WKWebView?
+  weak var dashboard: Dashboard?
   private let contents: URL
   private let choose: @MainActor (String) -> URL?
   private let installationChecks: [String: @Sendable () -> String]
@@ -53,10 +54,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       return
     }
     Task {
-      guard self.owner === web else {
-        replyHandler(nil, "Unavailable")
-        return
-      }
+      guard self.owner === web else { return replyHandler(nil, "Unavailable") }
       do { replyHandler(try await handle(input), nil) } catch { replyHandler(nil, "Unavailable") }
     }
   }
@@ -65,7 +63,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     guard let pane = review.workspace, owner?.superview === pane, pane.sourceView == nil, let action = input["action"] as? String else { throw Refusal.invalid }
     let navigation = ["view", "refresh", "project", "saved", "activity", "default", "same", "close"]
     if navigation.contains(action) {
-      guard input.count == 1 else { throw Refusal.invalid }
+      guard input.count == 1, !pane.keepEditing() else { throw Refusal.invalid }
       invalidate()
       let token = generation
       var cancelled = false
@@ -86,15 +84,16 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
 
     guard integer(input["generation"]) == generation, jobs[action] == nil else { throw Refusal.invalid }
     let token = generation
-    if action == "lessonUnassigned" {
+    if ["lessonUnassigned", "lessonSection", "lessonSources"].contains(action) {
       guard input.count == 3, let dark = flag(input["dark"]) else { throw Refusal.invalid }
-      review.showUnassigned(contents, dark: dark) { [weak self] in self?.selection }
+      if action == "lessonSources" { dashboard?.showSources(dark: dark) }
+      else { review.showUnassigned(contents, dark: dark, inline: action == "lessonSection") { [weak self] in self?.selection } }
       return [:]
     }
-    guard pane.unassignedView == nil else { throw Refusal.invalid }
+    guard pane.unassignedView?.inline != false else { throw Refusal.invalid }
     if ["lessonList", "lessonOpen"].contains(action) {
-      if action == "lessonOpen" && (review.presenting || review.receipt.waiting) { return ["state": "busy"] }
-      while review.receipt.nativeBusy {
+      // Only a previous, retiring writer can delay a new project read.
+      while selection.saved != nil && !review.presenting && review.receipt.nativeBusy {
         try await Task.sleep(for: .milliseconds(40))
         guard owner != nil, token == generation else { throw Refusal.invalid }
       }
@@ -108,6 +107,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       if result["state"] as? String == "checkout-changed" { return changed() }
       return result
     }
+    guard pane.unassignedView == nil, pane.editor == nil else { throw Refusal.invalid }
     if let check = installationChecks[action] {
       guard input.count == 2, !checkingInstallation else { throw Refusal.invalid }
       checkingInstallation = true
@@ -145,6 +145,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     let raw = await reader.read(bytes)
     guard token == generation, jobs[action] === reader else { throw Refusal.invalid }
     jobs[action] = nil
+    guard pane.unassignedView == nil, pane.editor == nil else { throw Refusal.invalid }
     guard checkout.current else { return changed() }
     guard !selection.nonlocalSource(key), selection.source(key) == source,
       let reply = try? Reply(raw, action: action)

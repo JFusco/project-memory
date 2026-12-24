@@ -79,6 +79,9 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     cfg.setURLSchemeHandler(assets, forURLScheme: LocalAssets.scheme)
     web = LocalWebView(frame: window.contentLayoutRect, configuration: cfg)
     handler.owner = web
+    handler.dashboard = self
+    web.allowsMagnification = false
+    web.pageZoom = 1
     web.navigationDelegate = self
     web.uiDelegate = self
     web.allowsBackForwardNavigationGestures = false
@@ -102,15 +105,19 @@ extension Dashboard {
       window.attachedSheet == nil, !closed else { return }
     // Only the theme comes from the page. The menu and all approvals stay native.
     web.evaluateJavaScript("!document.body.classList.contains('light')") { [weak self, weak workspace] value, _ in
-      guard let self, let workspace,
-        self.window.contentView === workspace, self.sources == nil, self.web?.isHidden == false,
-        workspace.editor == nil, !self.lessonReceipt.nativeBusy, self.bridge?.review.presenting == false,
-        self.window.attachedSheet == nil, !self.closed else { return }
+      guard let self, let workspace, self.window.contentView === workspace else { return }
       let dark = value as? Bool ?? (self.window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
-      let panel = ProposalSettings(self, frame: workspace.bounds, dark: dark)
-      self.sources = panel
-      workspace.showSources(panel.view)
-      panel.refresh()
+      self.showSources(dark: dark)
     }
+  }
+
+  func showSources(dark: Bool) {
+    guard sources == nil, web?.isHidden == false, let workspace = window.contentView as? LessonWorkspace,
+      workspace.editor == nil, !lessonReceipt.nativeBusy, bridge?.review.presenting == false,
+      window.attachedSheet == nil, !closed else { return }
+    let panel = ProposalSettings(self, frame: workspace.bounds, dark: dark)
+    sources = panel
+    workspace.showSources(panel.view)
+    panel.refresh()
   }
 }

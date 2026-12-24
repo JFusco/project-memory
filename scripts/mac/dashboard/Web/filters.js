@@ -5,6 +5,7 @@ function clearSearchHint() {
 function changeFilter(action) {
   const [key, value, index] = action.split("-");
   if (key === "pane") {
+    if (activity.tab === Number(value) && !snapshot.record) return true;
     activity.tab = Number(value);
   } else if (key === "scope") {
     const item = snapshot.explorer.value.links[Number(index)];
