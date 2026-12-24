@@ -23,7 +23,7 @@ extension Smoke {
       LessonPanelInput.parse(try JSONSerialization.data(withJSONObject: original)) == nil
     else { throw Refusal.invalid }
     let bad: [Object] = [
-      ["kind": "pending"], ["kind": "saved"], ["canSave": 1], ["canSave": NSNull()],
+      ["canConfirm": true], ["kind": "pending"], ["kind": "saved"], ["canSave": 1], ["canSave": NSNull()],
       ["sameRevision": NSNull()], ["savePair": "short"], ["measurement": "verified"], ["agents": ["codex-desktop"]],
       ["hintOptIn": true], ["claim": "inventory"], ["folder": "relative"],
       ["canSave": false, "correction": "fix"], ["problem": String(repeating: "a", count: 241)],
@@ -36,6 +36,13 @@ extension Smoke {
     guard LessonPanelInput.unassigned(readonly) == nil else { throw Refusal.invalid }
     readonly["canSave"] = false
     readonly["sameRevision"] = NSNull()
+    for invalid in [false, 1, NSNull()] as [Any] {
+      guard LessonPanelInput.unassigned(readonly.merging(["canConfirm": invalid]) { _, new in new }) == nil
+      else { throw Refusal.invalid }
+    }
+    let offer = readonly.merging(["canConfirm": true]) { _, new in new }
+    guard let preview = LessonPanelInput.unassigned(offer), preview.canConfirm == true, !preview.permitsSave
+    else { throw Refusal.invalid }
     for (project, checkout, folder) in [
       ("Imports", "/Imports\\u{FE0E}", "/Saved"),
       ("Checkout", "/\\u{2800}", "/Saved"),
@@ -115,10 +122,11 @@ extension Smoke {
     receipt.inspectedDesktop(inspected, request: misplaced)
     receipt.inspectedDesktop(queue, request: original)
     receipt.interruptDesktop(.dismiss)
-    guard receipt.desktopSaveInterrupted, receipt.desktopInterrupted?.inspection(original) == pair
+    guard !Selection().permitsConfirmation(receipt), receipt.desktopSaveInterrupted,
+      receipt.desktopInterrupted?.inspection(original) == pair
     else { throw Refusal.invalid }
     receipt.inspectedDesktop(inspected, request: original)
-    guard receipt.desktopInterrupted == nil else { throw Refusal.invalid }
+    guard receipt.desktopInterrupted == nil, Selection().permitsConfirmation(receipt) else { throw Refusal.invalid }
 
     receipt.interruptDesktop(.dismiss)
     let queueOnly: Object = ["inspection": "queue"]
@@ -131,23 +139,41 @@ extension Smoke {
   private static func unassignedDestinationCheck() throws {
     let checkout = try Folder(root.appendingPathComponent("Imports"))
     let saved = try Folder(root.appendingPathComponent("Saved"))
+    let other = try Folder(root.appendingPathComponent("Reports"))
+    for project in [checkout, other] {
+      let incomplete = Selection(checkout: project)
+      guard incomplete.reviewDestination.isEmpty, incomplete.permitsConfirmation(LessonReceipt())
+      else { throw Refusal.invalid }
+    }
+    let temporary = root.appendingPathComponent("TemporaryDestination")
+    try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: false)
+    let missing = Selection(checkout: checkout, saved: try Folder(temporary))
+    try FileManager.default.removeItem(at: temporary)
+    guard missing.reviewDestination.isEmpty, !missing.permitsConfirmation(LessonReceipt())
+    else { throw Refusal.invalid }
     var selection = Selection(checkout: checkout, saved: saved)
     let checkoutID = String(repeating: "a", count: 64)
     guard selection.bind(["checkoutId": checkoutID, "revisionId": String(repeating: "b", count: 64),
       "stamp": String(repeating: "c", count: 64)], key: "saved"),
+      selection.reviewDestination["revisionId"] as? String == String(repeating: "b", count: 64),
       selection.draftDestination.count == 3,
       selection.draftDestination["checkoutId"] as? String == checkoutID,
       selection.draftDestination["revisionId"] == nil
     else { throw Refusal.invalid }
 
+    var pinned = selection
+    pinned.saved = nil
+    guard pinned.permitsConfirmation(LessonReceipt()), pinned.reviewDestination["source"] == nil,
+      pinned.reviewDestination["checkoutId"] as? String == checkoutID, !pinned.unchanged(since: selection)
+    else { throw Refusal.invalid }
     let unsupported = root.appendingPathComponent("Format\u{200D}Path")
     try FileManager.default.createDirectory(at: unsupported, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: unsupported) }
     let folder = try Folder(unsupported)
     selection.checkout = folder
-    guard selection.draftDestination.isEmpty else { throw Refusal.invalid }
+    guard selection.draftDestination.isEmpty, !selection.permitsConfirmation(LessonReceipt()) else { throw Refusal.invalid }
     selection.checkout = checkout
     selection.saved = folder
-    guard selection.draftDestination.isEmpty else { throw Refusal.invalid }
+    guard selection.draftDestination.isEmpty, !selection.permitsConfirmation(LessonReceipt()) else { throw Refusal.invalid }
   }
 }

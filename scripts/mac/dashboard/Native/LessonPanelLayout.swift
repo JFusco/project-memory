@@ -7,7 +7,7 @@ final class LessonPanelLayout: LessonPanelSurface {
   let operation = LessonPanelPicker(), symptom = LessonPanelPicker()
   let taskLabel = NSTextField(labelWithString: "Operation")
   let issueLabel = NSTextField(labelWithString: "Symptom")
-  let dismiss = LessonPanelButton()
+  let dismiss = LessonPanelButton(), confirmProject = LessonPanelButton()
   let classification = LessonPanelButton(), evidence = LessonPanelButton()
   let claim = LessonPanelButton(checkboxWithTitle:
     "Check for missed Node test files in subfolders when I open this lesson. No tests will run.",
@@ -23,6 +23,9 @@ final class LessonPanelLayout: LessonPanelSurface {
   let source = NSTextField(labelWithString: ""), detail = NSTextField(labelWithString: "")
   let title = NSTextField(labelWithString: "")
   let pill = NSView()
+  let destinationBox = NSView(), readingBox = NSView()
+  let projectLabel = NSTextField(labelWithString: "Project folder")
+  let savedLabel = NSTextField(labelWithString: "Saved folder")
   let unassigned: Bool
 
   init(_ input: LessonPanelInput, dark: Bool) {
@@ -46,6 +49,7 @@ final class LessonPanelLayout: LessonPanelSurface {
     label(hint, 12, colors.error, .medium)
     label(time, 12, colors.muted)
     configureActions(input)
+    if unassigned { configureDestination(input) }
   }
 
   required init?(coder: NSCoder) { nil }
@@ -86,8 +90,8 @@ final class LessonPanelLayout: LessonPanelSurface {
     super.layout()
     let (w, h) = (bounds.width, bounds.height)
     let l = inset, r = w - inset, span = w - 2 * inset, heading = headingY
-    let first = layoutHeader(heading, span: span)
-    let foot = h - 139
+    let first = unassigned ? layoutDestination(span) : layoutHeader(heading, span: span)
+    let foot = h - (unassigned ? 111 : 139)
     // Revealing the second checkbox keeps it out of the first click's hit area.
     let extra: CGFloat = recall.isHidden ? 0 : 54
     place(claim, l, foot - 33 - extra, span, 25)
@@ -98,26 +102,50 @@ final class LessonPanelLayout: LessonPanelSurface {
     place(stopHints, l, foot - 28, span, 17)
     let stride = floor((foot - first - notice - (claim.isHidden ? 0 : 33 + extra)) / 3)
     var y = first
-    for field in fields {
+    for field in fields where !field.grouped {
       let height = field.rowHeight(span, limit: stride)
       place(field, l, y, span, height - (small && !recall.isHidden ? 6 : 13))
       y += height
     }
-    if recall.isHidden { place(guide, l, foot, span, 17) }
+    if unassigned {
+      layoutDraft(first, foot: foot, span: span)
+    } else if recall.isHidden { place(guide, l, foot, span, 17) }
     else { place(guide, l + 20, foot - 12, span - 20, 17) }
-    place(policy, l, foot + 18, span, 17)
-    place(hint, l, foot + 36, span, 17)
+    if !unassigned {
+      place(policy, l, foot + 18, span, 17)
+      place(hint, l, foot + 36, span, 17)
+    }
     if dismiss.isHidden {
       place(primary, l, h - 58, 108, 39)
       place(time, l + 124, h - 47, span - 232, 18)
       place(cancel, r - 92, h - 58, 92, 39)
       return
     }
-    let save: CGFloat = unassigned ? 222 : 140
+    let save: CGFloat = 140
     let start: CGFloat = l + (unassigned ? 164 : 114)
     place(dismiss, l, h - 58, unassigned ? 152 : 100, 39)
     place(time, start, h - 47, r - save - 112 - start, 18)
     place(cancel, r - save - 104, h - 58, 92, 39)
     place(primary, r - save, h - 58, save, 39)
+  }
+}
+
+extension LessonPanelLayout {
+  func freeze() {
+    for button in [primary, dismiss, back, cancel, claim, recall, classification, evidence, confirmProject] { button.invalidate() }
+    for picker in [operation, symptom] {
+      picker.isEnabled = false
+      picker.menu?.cancelTracking()
+    }
+    for field in fields { field.text.isEditable = false }
+  }
+
+  func configureFocus() {
+    let actions = [claim, recall, dismiss, cancel, primary].filter { !$0.isHidden && $0.superview != nil }
+    let controls: [NSView] = [back, confirmProject, classification, operation, symptom, evidence]
+    let header = controls.filter { !$0.isHidden && $0.superview != nil }
+    let order: [NSView] = header + fields.map(\.text) + actions + [folder.text, scope.text]
+    for (item, next) in zip(order, order.dropFirst() + [back]) { item.nextKeyView = next }
+    layoutSubtreeIfNeeded()
   }
 }

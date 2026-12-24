@@ -1,6 +1,5 @@
 import AppKit
 import WebKit
-
 extension Smoke {
   private static func checkReturnFocus() async throws {
     let list = try await draftList(2)
@@ -8,8 +7,7 @@ extension Smoke {
       $0 === host.window.firstResponder && $0.accessibilityLabel()?.contains("last appointment") == true
     }) else { print("Focus did not return to the reviewed draft"); throw Refusal.invalid }
   }
-
-  private static func chooseProject(_ name: String, observer: UnassignedBridgeCheck) async throws {
+  static func chooseProject(_ name: String, observer: UnassignedBridgeCheck) async throws {
     let old = try await observer.sectionToken(draftList(2))
     if try await js("!!labels.project") == "true" {
       try await closeProject()
@@ -28,8 +26,7 @@ extension Smoke {
     try await verify("labels.project === '\(name)' && labels.saved === 'Saved'")
     try await verify("snapshot.lessonView.kind === 'pending' && snapshot.lessons.state === 'no-inbox'")
   }
-
-  private static func openUnassigned(_ phrase: String, count: Int = 2, allowed: Bool) async throws
+  static func openUnassigned(_ phrase: String, count: Int = 2, allowed: Bool) async throws
     -> LessonPanelLayout
   {
     let list = try await draftList(count)
@@ -46,7 +43,7 @@ extension Smoke {
       view.scope.text.string.contains(args[2] + "/Imports"),
       view.folder.text.string.contains(args[2] + "/Saved"),
       view.claim.isHidden, view.recall.isHidden, view.dismiss.isEnabled,
-      view.primary.isEnabled == allowed, view.primary.title == "Save privately to this project"
+      view.primary.isEnabled == allowed, view.primary.title == "Save privately"
     else {
       print("Incorrect draft destination or available actions")
       throw Refusal.invalid
@@ -55,8 +52,8 @@ extension Smoke {
       try LessonPresentationCheck.collapsed(view)
       guard host.window.firstResponder === view.fields[0].text else { throw Refusal.invalid }
     } else {
-      guard host.window.firstResponder === view.cancel,
-        view.source.stringValue.contains("Choose Imports to save this draft"),
+      guard host.window.firstResponder === view.cancel, !view.confirmProject.isHidden,
+        view.source.stringValue == "Imports", view.guide.stringValue.contains("Confirm to edit"),
         !view.source.stringValue.contains("Commit unknown") else { throw Refusal.invalid }
     }
     return view
@@ -78,7 +75,7 @@ extension Smoke {
     try await observer.checkNoProject(generation, editor: nil)
     let first = try await openUnassigned("last appointment", allowed: false)
     try await observer.checkNoProject(generation, editor: first)
-    first.cancel.performClick(nil)
+    try await confirmAndCancel(first)
     try await checkReturnFocus()
     try await observer.checkNoProject(generation, editor: nil)
     let probes = ["lessonOpen", "lessonList", "lessonList"]
@@ -94,6 +91,7 @@ extension Smoke {
       try await checkReturnFocus()
       try await observer.verify(["view", "lessonList", "lessonSection"])
     }
+    try await staleDestination(observer)
     try await observer.fallback()
     print("Unassigned welcome, cancellation, wrong project, linked checkout and fallback passed")
   }
@@ -146,7 +144,9 @@ extension Smoke {
     field.string = edit
     field.didChangeText()
     try await guardUnsavedEdit(corrected)
-    guard activeEditor?.view === corrected, corrected.primary.isEnabled else { throw Refusal.invalid }
+    guard activeEditor?.view === corrected, corrected.primary.isEnabled,
+      corrected.guide.isHidden, !corrected.hint.isHidden
+    else { throw Refusal.invalid }
     try await capture("unassigned-review-light-compact")
     corrected.primary.performClick(nil)
     let afterSave = try await draftList(1)

@@ -130,4 +130,35 @@ export function unassignedDriver(f, probe, args) {
   console.log(
     "Signed Desktop decisions left one edited private save and two text-free markers",
   );
+
+  const extra = {
+    ...missing,
+    problem: "The last appointment lost its summary.",
+    fix: "Read the summary before ending the appointment.",
+  };
+  submit(imports.root, extra, live, live, performance.now() + 2500);
+  assert.equal(rows().filter((r) => r.state === "draft").length, 1);
+  run("unassigned-confirm");
+  assert.deepEqual(entries(), remaining);
+  assert.equal(installed(reports), false);
+  const confirmed = read(home, imports.project, ({ db }) =>
+    db
+      .prepare(
+        'SELECT tree, root, problem, fix, "check" FROM lesson_saved WHERE problem = ?',
+      )
+      .all(extra.problem),
+  );
+  assert.deepEqual(
+    confirmed.map((r) => ({ ...r })),
+    [
+      {
+        tree: imports.tree,
+        root: imports.root,
+        problem: extra.problem,
+        fix: "Check the final appointment before closing the calendar.",
+        check: extra.check,
+      },
+    ],
+  );
+  assert.equal(rows().filter((r) => r.state === "saved").length, 2);
 }

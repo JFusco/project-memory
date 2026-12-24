@@ -15,7 +15,10 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
   private var values: [String] { editors.map(\.string) }
   var hasChanges: Bool { active && (choice.linked || input.changed(values, view.operation.value, view.symptom.value)) }
   private var remaining: TimeInterval { deadline - ProcessInfo.processInfo.systemUptime }
-  func resetDiscard() { discard = nil }
+  func resetDiscard() {
+    discard = nil
+    if view.unassigned { view.guide.isHidden = true }
+  }
   init(
     _ input: LessonPanelInput, deadline: TimeInterval, dark: Bool,
     completion: @escaping @MainActor ([String: String]) -> Void
@@ -29,9 +32,9 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
     for field in editors + [view.folder.text, view.scope.text] {
       field.cancel = { [weak self] in self?.view.cancel.performClick(nil) }
     }
-    for button in [view.back, view.cancel, view.dismiss] {
+    for button in [view.back, view.cancel, view.dismiss, view.confirmProject] {
       button.target = self
-      button.action = #selector(leave(_:))
+      button.action = #selector(choose(_:))
     }
     for picker in [view.operation, view.symptom] {
       picker.target = self
@@ -45,7 +48,6 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
     view.primary.action = #selector(commit)
     update()
   }
-
   func activate() {
     guard !active, completion != nil, let window = view.window else { return }
     active = true
@@ -60,7 +62,6 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
       }
     }
   }
-
   private func stop() {
     active = false
     choice = .init()
@@ -69,7 +70,6 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
     clock = nil
     actions.close(view)
   }
-
   func detach() {
     stop()
     for field in editors {
@@ -79,7 +79,6 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
     }
     view.removeFromSuperview()
   }
-
   private func tick() {
     let seconds = remaining
     guard seconds.isFinite, seconds > 0, seconds < Double(Int.max), view.window != nil else {
@@ -89,7 +88,6 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
     let left = seconds > 60 ? "\(Int(ceil(seconds / 60))) min" : "\(Int(ceil(seconds))) sec"
     view.time.stringValue = left + (input.pending ? " left to review" : " left to view")
   }
-
   private func finish(_ response: [String: String]) {
     guard active, let completion else { return }
     let authorized = remaining > 0 && view.window != nil
@@ -99,14 +97,17 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
 
   // Editing after a warning disarms the second click. Dismiss always applies
   // to the original suggestion, even when a correction was sent back.
-  @objc private func leave(_ sender: NSButton) {
-    guard active, actions.allows(sender, in: view),
-      sender === view.back || sender === view.cancel || sender === view.dismiss
-    else { return }
+  @objc private func choose(_ sender: NSButton) {
+    guard active, actions.allows(sender, in: view) else { return }
+    if sender === view.confirmProject && input.desktopDraft && input.canConfirm == true {
+      return finish(["action": "confirm"])
+    }
+    guard sender === view.back || sender === view.cancel || sender === view.dismiss else { return }
     let dismiss = sender === view.dismiss
     guard !dismiss || input.pending else { return }
     if hasChanges && discard !== sender {
       discard = sender
+      if view.unassigned { view.guide.isHidden = true }
       view.hint.textColor = view.colors.error
       view.hint.stringValue =
         dismiss
@@ -162,8 +163,8 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
     view.updateClaim(input, valid: issue == nil, choice: &choice)
     let classified = !input.pending || (view.operation.value != nil && view.symptom.value != nil)
     view.primary.isEnabled = issue == nil && classified && input.permitsSave
-    view.primary.alphaValue = view.primary.isEnabled ? 1 : 0.55
     view.hint.stringValue = issue?.message ?? ""
+    if view.unassigned { view.guide.isHidden = issue != nil }
     view.hint.textColor = issue == nil ? view.colors.muted : view.colors.error
     for (index, field) in view.fields.enumerated() {
       field.update()

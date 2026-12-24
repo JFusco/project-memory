@@ -89,6 +89,8 @@ final class LessonPanelField: NSView {
   let count = NSTextField(labelWithString: "")
   let title = NSTextField(labelWithString: "")
   let readOnly: Bool
+  var groupIndex: Int?
+  var grouped: Bool { groupIndex != nil }
   private let scroll = NSScrollView()
   private let colors: LessonPanelColors
   private var focused = false
@@ -131,7 +133,6 @@ final class LessonPanelField: NSView {
       attributes: [.font: font]).height
     return min(limit, ceil(lines) + 62)
   }
-
   func update() {
     let over = LessonPanelInput.tooLong(text.string)
     needsDisplay = true
@@ -143,6 +144,10 @@ final class LessonPanelField: NSView {
 
   override func draw(_ dirtyRect: NSRect) {
     if readOnly {
+      if let groupIndex, groupIndex > 0 {
+        colors.line.setFill()
+        NSRect(x: 14, y: 0, width: bounds.width - 28, height: 1).fill()
+      }
       if focused {
         colors.mint.setStroke()
         NSBezierPath(rect: bounds.insetBy(dx: 1, dy: 1)).stroke()
@@ -157,9 +162,15 @@ final class LessonPanelField: NSView {
     super.layout()
     title.frame = NSRect(x: 0, y: 0, width: bounds.width - 152, height: 21)
     count.frame = NSRect(x: bounds.width - 150, y: 1, width: 150, height: 20)
-    let box = readOnly
-      ? NSRect(x: 0, y: 25, width: bounds.width, height: bounds.height - 29)
-      : NSRect(x: 6, y: 29, width: bounds.width - 12, height: bounds.height - 35)
+    let box: NSRect
+    if grouped {
+      title.frame = NSRect(x: 16, y: 15, width: 117, height: 22)
+      box = NSRect(x: 144, y: 15, width: bounds.width - 160, height: bounds.height - 24)
+    } else if readOnly {
+      box = NSRect(x: 0, y: 25, width: bounds.width, height: bounds.height - 29)
+    } else {
+      box = NSRect(x: 6, y: 29, width: bounds.width - 12, height: bounds.height - 35)
+    }
     guard scroll.frame != box else { return }
     scroll.frame = box
     text.minSize = NSSize(width: 0, height: scroll.contentSize.height)

@@ -103,7 +103,6 @@ extension ProposalSettings {
     view.primary.isEnabled = !confirming && canApply
     view.confirm.isEnabled = confirming && canApply
     view.style(view.confirm, choice.title)
-    view.primary.alphaValue = canApply ? 1 : 0.5
     let reason = report.state == "enrollment-incomplete" && report.affected.isEmpty
       ? "Choose a related checkout with incomplete permissions."
       : ProposalEnrollment.reasons[report.state] ?? ""
