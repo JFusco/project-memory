@@ -10,6 +10,7 @@ struct LessonPanelInput: Decodable {
   let measurement: LessonMeasurement?
   let hintOptIn: Bool?
   var canSave: Bool?
+  var canConfirm: Bool?
   var savePair: String?
 
   enum Correction: String, Decodable {
@@ -113,7 +114,7 @@ struct LessonPanelInput: Decodable {
     guard data.count <= 65536,
       let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
       let input = try? JSONDecoder().decode(Self.self, from: data),
-      object["sameRevision"] != nil, object["canSave"] == nil, object["savePair"] == nil,
+      object["sameRevision"] != nil, object["canSave"] == nil, object["canConfirm"] == nil, object["savePair"] == nil,
       object.count == (input.measurement == nil && input.correction == nil ? 11 : 12)
         + (input.hintOptIn == true ? 1 : 0),
       object["hintOptIn"] == nil || (input.hintOptIn == true && input.measurement != nil

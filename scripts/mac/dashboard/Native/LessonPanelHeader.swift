@@ -49,6 +49,12 @@ extension LessonPanelLayout {
     label(badge, 12, colors.badgeText, .semibold, .center)
     label(source, 14, input.pending ? colors.muted : colors.bright)
     source.toolTip = source.stringValue
+    confirmProject.isHidden = !input.desktopDraft || input.canConfirm != true
+    if !confirmProject.isHidden {
+      button(confirmProject, "Confirm project", colors.onAccent, main: true)
+      confirmProject.setAccessibilityLabel("Confirm project " + input.project)
+      confirmProject.setAccessibilityHelp("Unlock editing for this checkout and saved folder. Nothing is saved.")
+    }
     classification.isHidden = !input.pending || !input.permitsSave
     evidence.isHidden = input.measurement != .unassociated
     if !classification.isHidden {

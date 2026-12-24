@@ -45,7 +45,6 @@ final class DraftRows: NSView {
       control.setAccessibilityIdentifier("unassigned-" + name)
     }
     primary.isEnabled = false
-    primary.alphaValue = 0.55
     previous.isHidden = true
     next.isHidden = true
     scroll.drawsBackground = false
@@ -93,7 +92,6 @@ final class DraftRows: NSView {
       intro.stringValue = failure.map(UnassignedPage.message) ?? ""
     }
     primary.isEnabled = true
-    primary.alphaValue = 1
     needsLayout = true
   }
 

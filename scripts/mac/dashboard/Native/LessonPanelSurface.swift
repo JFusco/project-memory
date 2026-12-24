@@ -7,7 +7,7 @@ import AppKit
   let colors: LessonPanelColors
   let back = LessonPanelButton(), cancel = LessonPanelButton(), primary = LessonPanelButton()
   let folder = LessonPanelPath(), scope = LessonPanelPath()
-  private let notice = NSTextField(labelWithString: "")
+  let notice = NSTextField(labelWithString: "")
   private let bar = NSView(), divider = NSView(), rule = NSView()
   var small: Bool { bounds.height < 700 }
   var inset: CGFloat { small ? 22 : 32 }
@@ -70,7 +70,9 @@ import AppKit
       addSubview(button)
     } else {
       surface(button, main ? colors.mint : colors.field, 9)
-      if !main {
+      if let control = button as? LessonPanelButton {
+        control.palette = (colors, main)
+      } else if !main {
         button.layer?.borderWidth = 1
         button.layer?.borderColor = colors.line.cgColor
       }
@@ -103,5 +105,18 @@ import AppKit
     place(back, l, top - 7, 128, 32)
     place(scope, l + 142, top, span - 142, 20)
     place(rule, l, h - 76, span, 1)
+  }
+}
+
+extension LessonPanelButton {
+  // Changing enabled state, including retiring a control while a decision
+  // is in flight, must change both the label and its surface together.
+  func updateButtonColors() {
+    guard let (colors, accent) = palette else { return }
+    let highlighted = isEnabled && accent
+    layer?.backgroundColor = (highlighted ? colors.mint : colors.field).cgColor
+    layer?.borderColor = colors.line.cgColor
+    layer?.borderWidth = highlighted ? 0 : 1
+    needsDisplay = true
   }
 }
