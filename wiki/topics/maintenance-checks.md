@@ -23,3 +23,10 @@ first. This procedure works without a memory connection.
 - Keep experiments in isolated temporary directories. Record their purpose and owner. Keep only the minimum sanitized evidence needed to reproduce a failure or justify a decision. Verify replacement links before retiring screenshots, logs and trial outputs.
 
 Before removing any worktree, follow the [cleanup safeguards](../../AGENTS.md#moving-or-retiring-code).
+
+## Shared code map
+
+GitHub publishes the six shared Graphify files through a checked pull request.
+Keep local previews isolated so ordinary Git operations leave the map clean.
+See the [Graphify skill](../../.agents/skills/graphify/SKILL.md) and the
+[publishing decision](../journal/2026-12-24-graphify-publishing.md).

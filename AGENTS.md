@@ -70,7 +70,7 @@ Close only the test sessions you created. Check for active processes, open PRs, 
 
 Use Node 24.14+ and the pnpm version pinned in `package.json`. After updating
 the base, run `pnpm install --frozen-lockfile` for Husky and commitlint.
-Preserve all hooks. Run focused tests and `pnpm run verify:ci` for type,
+Preserve all validation hooks. Run focused tests and `pnpm run verify:ci` for type,
 lint, format, architecture, unit and wiki checks.
 
 ## Commit message standard
