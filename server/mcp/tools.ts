@@ -95,7 +95,7 @@ export const chatTools = [
   },
   {
     name: "autosave",
-    description: `Before replying, save meaningful progress on the bound task, including a new design decision without file edits. Skip read-only questions and projections. Use one short line per field, at most ${textLimit} UTF-16 code units. Omit unused fields, secrets, prompts and logs. If reviewRequired is true, the current handoff is unchanged. Keep working without prompting, retrying or reporting a lesson for that update. Stop and report a failure.`,
+    description: `Before replying, save meaningful progress on the bound task, including a new design decision without file edits. Skip read-only questions and projections. Use one short line per field, at most ${textLimit} UTF-16 code units. Omit unused fields, secrets, prompts and logs. If reviewRequired is true, the current handoff is unchanged. drafted means private recovery is available. If drafted is false, the draft list is full and this proposal was not retained. Keep working without prompting, retrying or reporting a lesson for that update. Stop and report a failure.`,
     inputSchema: object(
       [
         "receipt",

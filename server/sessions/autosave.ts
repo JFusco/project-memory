@@ -1,3 +1,4 @@
+import { stageDraft } from "../handoffs/drafts.ts";
 import { randomUUID } from "node:crypto";
 import type { Identity } from "../projects/identity.ts";
 import { title } from "../privacy/title.ts";
@@ -34,5 +35,9 @@ export function autosave(
       .run(c.tree, task, name);
   } else if (label !== undefined) throw Error("Task already named");
   const result = saveFor(s, repo, { ...c, task }, binding.version, note, mode);
+  if (result.reviewRequired) {
+    const drafted = stageDraft(s, repo, c, task, binding.version, note);
+    return { task, result: { ...result, drafted } };
+  }
   return { task, result };
 }

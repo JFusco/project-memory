@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { fixture } from "../../fixture.ts";
+import { setup } from "../sessions/chat.ts";
 import { access, policy } from "../../../server/store/access.ts";
 import { configure, disable } from "../../../server/projects/configure.ts";
 
@@ -56,6 +57,31 @@ test("incompatible layouts stop before setup, expiry and the requested operation
     assert.throws(() => configure(home, repo), refusal, sql);
     assert.deepEqual(readFileSync(store), before, sql);
   }
+});
+
+test("version four or later rejects an inexact draft table before running the operation", (t) => {
+  const { home, repo } = setup(t);
+  const store = join(home, repo.project + ".sqlite");
+  const db = new DatabaseSync(store);
+  try {
+    const version = db.prepare("PRAGMA user_version").get()?.user_version;
+    assert.ok(typeof version === "number" && version >= 4);
+    db.exec("CREATE TABLE handoff_drafts(note TEXT)");
+  } finally {
+    db.close();
+  }
+
+  const before = readFileSync(store);
+  let ran = false;
+  assert.throws(
+    () =>
+      access(home, repo.project, () => {
+        ran = true;
+      }),
+    { message: "Incompatible store" },
+  );
+  assert.equal(ran, false);
+  assert.deepEqual(readFileSync(store), before);
 });
 
 test("existing version one stores retain policy and history through explicit enable", (t) => {
