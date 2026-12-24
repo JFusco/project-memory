@@ -24,6 +24,7 @@ Open the Markdown wiki in Obsidian for personal browsing and visual exploration.
 | Understand how an approved chat chooses a task | [First-message rule](./topics/first-message.md) · [Private title discovery](./topics/task-discovery.md) |
 | Check why a lesson was saved, recalled or withheld | [Agent instructions](./topics/lesson-instructions.md) · [Lesson contracts and sharing](./topics/lessons.md) |
 | Evaluate a pilot | [Evidence and evaluation](./topics/evidence.md) · [Lesson consultation and import results](./topics/lesson-experiments.md) |
+| Count committed tests or retire code | [Maintenance checks](./topics/maintenance-checks.md) |
 
 ## Additional topics
 
