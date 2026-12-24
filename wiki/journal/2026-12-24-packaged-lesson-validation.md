@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-24-prepare-private-lesson-checks-before-signing-the-mac-app-d4a5400e14.md]
-issue: 'https://github.com/JFusco/project-memory/issues/380'
+issue: 'https://github.com/jfusco/project-memory/issues/380'
+issues: ['https://github.com/jfusco/project-memory/issues/380']
 ---
 
 # Keep cold compilation outside Desktop submissions
