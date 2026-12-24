@@ -1,5 +1,4 @@
-import { createRequire } from "node:module";
-import type { Ajv2020 } from "ajv/dist/2020.js";
+import { compile } from "./compile.ts";
 import { lessonText } from "../privacy/lesson.ts";
 import * as contracts from "./contract.ts";
 import {
@@ -11,38 +10,18 @@ import {
 } from "./contract.ts";
 
 // Copy the contracts before discovery exposes references to their fields.
+const schemas = structuredClone({ ...contracts });
 const {
   draftSchema,
   signalSchema,
   guidanceSchema,
   observationSchema,
   receiptSchema,
-} = structuredClone({ ...contracts });
+} = schemas;
 
-// The host and stream worker only need the schemas to list tools. Load the
-// same validator on first use, outside the catch for invalid client input.
-function compile() {
-  const require = createRequire(import.meta.url);
-  const ajvModule: typeof import("ajv/dist/2020.js") = require("ajv/dist/2020.js");
-  const ajv: Ajv2020 = new ajvModule.Ajv2020({
-    strict: true,
-    coerceTypes: false,
-    useDefaults: false,
-    removeAdditional: false,
-    ownProperties: true,
-    messages: false,
-  });
-  return {
-    input: ajv.compile<Observation>(observationSchema),
-    output: ajv.compile<Receipt>(receiptSchema),
-    query: ajv.compile<Signal>(signalSchema),
-    answer: ajv.compile<Guidance>(guidanceSchema),
-    proposal: ajv.compile<DraftProposal>(draftSchema),
-  };
-}
 let checks: ReturnType<typeof compile> | undefined;
 function validators() {
-  return (checks ??= compile());
+  return (checks ??= compile(schemas));
 }
 export const skipped: Receipt = Object.freeze({
   version: 1,

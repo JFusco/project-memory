@@ -32,18 +32,21 @@ resources="$bundle/Resources"
 engine="$resources/engine"
 node="$bundle/Helpers/node"
 exe="$bundle/MacOS/ProjectMemory"
-mkdir -p "$bundle/MacOS" "$bundle/Helpers" "$engine/node_modules" "$work/Review.iconset"
+mkdir -p "$bundle/MacOS" "$bundle/Helpers" "$engine" "$work/Review.iconset"
 tar -xzf "$archive" -C "$work" --strip-components=1 node-v24.14.0-darwin-arm64/{bin/node,LICENSE}
 cp "$work/bin/node" "$node"
 cp "$work/LICENSE" "$resources/Node-LICENSE"
 test -z "$(find server ! -type d ! -name '*.ts' -print -quit)"
 cp -R server "$engine/"
 echo '{"type":"module","private":true}' > "$engine/package.json"
-for dep in ajv fast-uri fast-deep-equal require-from-string json-schema-traverse; do
-    test -n "$(find "node_modules/$dep" -maxdepth 1 -iname 'license*' -print -quit)"
-    cp -R "node_modules/$dep" "$engine/node_modules/"
-done
 mac=scripts/mac
+# Only the generated checks and their Unicode helper ship. No runtime
+# schema compilation in either process on a Desktop submission.
+lessons="$engine/server/lessons"
+install -m 644 node_modules/ajv/LICENSE "$resources/Ajv-LICENSE"
+install -m 644 node_modules/ajv/dist/runtime/ucs2length.js "$lessons/ucs2length.cjs"
+install -m 644 "$mac/dashboard/packaged-lessons.mjs" "$lessons/compile.ts"
+env -i PATH=/usr/bin:/bin "$node" "$mac/dashboard/compile-lessons.mjs" > "$lessons/checks.cjs"
 cp "$mac/dashboard/Info.plist" "$bundle/"
 # Only the canonical output path is bound. No checkout or output path is stored.
 physical=$(realpath "$app")
@@ -88,6 +91,12 @@ xcrun swift "$mac/ReviewIcon.swift" "$mac/ReviewIcon.svg" "$work/Review.iconset"
 iconutil --convert icns "$work/Review.iconset" --output "$resources/ProjectMemory.icns"
 xcrun swiftc -parse-as-library -target arm64-apple-macosx15.0 "$mac/DashboardBundle.swift" "$mac"/dashboard/Native/*.swift -o "$exe"
 test -z "$(find "$app" -type l -print -quit)"
+(
+    cd "$engine"
+    test ! -e node_modules
+    env -i PATH=/usr/bin:/bin "$node" "$src/$mac/dashboard/check-discovery.mjs"
+    env -i PATH=/usr/bin:/bin "$node" "$src/$mac/dashboard/check-lessons.mjs"
+)
 codesign --force --sign - "$node"
 codesign --force --sign - "$app"
 codesign --verify --strict "$node"
@@ -96,16 +105,9 @@ test "$(lipo -archs "$node")" = arm64
 test "$(env -i PATH=/usr/bin:/bin "$node" --disable-sigusr1 -v)" = v24.14.0
 (
     cd "$engine"
-    env -i PATH=/usr/bin:/bin "$node" -e '
-      for (const dep of ["ajv","fast-uri","fast-deep-equal","require-from-string","json-schema-traverse"]) {
-        if (!require.resolve(dep).startsWith(process.cwd()+"/node_modules/")) process.exit(1)
-      }
-      if (require("ajv/package.json").version !== "8.20.0") process.exit(1)'
-    # Listing tools no longer loads the validator. Exercise its packaged
-    # dependencies and compile all contracts before accepting this build.
-    env -i PATH=/usr/bin:/bin "$node" --input-type=module -e '
-      import { receipt } from "./server/lessons/validate.ts";
-      if (receipt({version:1,status:"candidate"}).status !== "candidate") process.exit(1)'
+    test ! -e node_modules
+    env -i PATH=/usr/bin:/bin "$node" "$src/$mac/dashboard/check-discovery.mjs"
+    env -i PATH=/usr/bin:/bin "$node" "$src/$mac/dashboard/check-lessons.mjs"
     test "$(echo '{}' | env -i PATH=/usr/bin:/bin "$node" --disable-warning=ExperimentalWarning server/cli.ts dashboard)" \
         = '{"ok":false,"state":"unavailable"}'
 )
