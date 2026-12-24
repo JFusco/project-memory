@@ -7,6 +7,7 @@ import Foundation
   private var job: LessonChannel?
   private var lastGeneration: Int?
   private(set) var presenting = false
+  private var unassigned: UnassignedReview?
   let receipt: LessonReceipt
 
   init(_ receipt: LessonReceipt) { self.receipt = receipt }
@@ -20,7 +21,22 @@ import Foundation
     return resolved
   }
 
+  func showUnassigned(_ contents: URL, dark: Bool, selection: @escaping () -> Selection?) {
+    guard !presenting, !receipt.nativeBusy, job == nil, let workspace else { return }
+    let review = UnassignedReview(workspace, selection, contents, dark, receipt)
+    unassigned = review
+    presenting = true
+    review.start { [weak self, weak review] in
+      guard let self, let review, self.unassigned === review else { return }
+      review.close()
+      self.unassigned = nil
+      self.presenting = false
+    }
+  }
+
   func clear() {
+    unassigned?.close()
+    unassigned = nil
     offer = nil
     receipt.interrupt(job)
     job?.cancel()
@@ -97,14 +113,7 @@ import Foundation
   }
 
   private func exchange(_ channel: LessonChannel, request: Object, dark: Bool?, deadline: TimeInterval) async -> Data? {
-    guard let hello = await channel.receive(), job === channel,
-      let greeting = try? JSONSerialization.jsonObject(with: hello) as? Object, greeting.count == 2,
-      integer(greeting["version"]) == 1, let challenge = greeting["challenge"] as? String,
-      UUID(uuidString: challenge) != nil else { return nil }
-    do {
-      let answer: Object = ["version": 1, "challenge": challenge, "request": request]
-      try await channel.send(JSONSerialization.data(withJSONObject: answer))
-    } catch { return nil }
+    guard await channel.begin(request, current: { self.job === channel }) else { return nil }
     var seen = Set<String>()
     while let bytes = await channel.receive() {
       guard let message = try? JSONSerialization.jsonObject(with: bytes) as? Object else { return nil }

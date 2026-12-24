@@ -66,6 +66,18 @@ final class LessonChannel: @unchecked Sendable {
     ProcessInfo.processInfo.systemUptime < lock.withLock { stop ?? end }
   }
 
+  @MainActor func begin(_ request: Object, current: () -> Bool) async -> Bool {
+    guard let hello = await receive(), current(),
+      let greeting = try? JSONSerialization.jsonObject(with: hello) as? Object, greeting.count == 2,
+      integer(greeting["version"]) == 1, let challenge = greeting["challenge"] as? String,
+      UUID(uuidString: challenge) != nil else { return false }
+    do {
+      let answer: Object = ["version": 1, "challenge": challenge, "request": request]
+      try await send(JSONSerialization.data(withJSONObject: answer))
+      return current()
+    } catch { return false }
+  }
+
   func send(_ frame: Data) async throws {
     try await Task.detached(priority: .userInitiated) { try self.write(frame) }.value
   }

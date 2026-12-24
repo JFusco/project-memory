@@ -10,7 +10,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   let review: LessonReview
   private var checkingInstallation = false
   private var selection = Selection()
-  private var mayEnroll: Bool { !review.presenting && !review.receipt.waiting }
+  private var mayEnroll: Bool { !review.presenting && !review.receipt.nativeBusy }
   var enrollmentSelection: Selection? { mayEnroll ? selection.enrollment : nil }
   func rememberEnrollment(_ id: String) -> Bool { mayEnroll && selection.rememberEnrollment(id) }
   private var timeline = Activity()
@@ -63,9 +63,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
 
   func handle(_ input: Object) async throws -> Object {
     guard let pane = review.workspace, owner?.superview === pane, pane.sourceView == nil, let action = input["action"] as? String else { throw Refusal.invalid }
-    if ["view", "refresh", "project", "saved", "activity", "default", "same", "close"].contains(
-      action)
-    {
+    let navigation = ["view", "refresh", "project", "saved", "activity", "default", "same", "close"]
+    if navigation.contains(action) {
       guard input.count == 1 else { throw Refusal.invalid }
       invalidate()
       let token = generation
@@ -85,12 +84,17 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       return ["generation": generation, "labels": selection.labels, "cancelled": cancelled]
     }
 
-    guard let token = integer(input["generation"]), token == generation,
-      jobs[action] == nil
-    else { throw Refusal.invalid }
+    guard integer(input["generation"]) == generation, jobs[action] == nil else { throw Refusal.invalid }
+    let token = generation
+    if action == "lessonUnassigned" {
+      guard input.count == 3, let dark = flag(input["dark"]) else { throw Refusal.invalid }
+      review.showUnassigned(contents, dark: dark) { [weak self] in self?.selection }
+      return [:]
+    }
+    guard pane.unassignedView == nil else { throw Refusal.invalid }
     if ["lessonList", "lessonOpen"].contains(action) {
       if action == "lessonOpen" && (review.presenting || review.receipt.waiting) { return ["state": "busy"] }
-      while review.receipt.waiting {
+      while review.receipt.nativeBusy {
         try await Task.sleep(for: .milliseconds(40))
         guard owner != nil, token == generation else { throw Refusal.invalid }
       }
@@ -98,10 +102,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         input, action, selection: selection, contents: contents)
       var result = reply
       guard owner != nil, token == generation else { throw Refusal.invalid }
-      if selectionChanged {
-        _ = changed()
-        return reply
-      }
+      if selectionChanged { return changed(reply) }
       if let headers, !selection.bind(headers, key: "saved") { return changed() }
       if headers != nil && review.receipt.interrupted { result["interrupted"] = true }
       if result["state"] as? String == "checkout-changed" { return changed() }
@@ -153,9 +154,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       return ["state": reply.state ?? "unavailable"]
     }
     guard selection.bind(data, key: key) else { return changed() }
-    if action == "records", let page = data["value"] as? Object {
-      timeline.remember(page, request: request)
-    }
+    if action == "records", let page = data["value"] as? Object { timeline.remember(page, request: request) }
     if action == "record" {
       guard let row = data["value"] as? Object, row["id"] as? String == request["id"] as? String
       else { throw Refusal.invalid }
@@ -172,9 +171,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     return result
   }
 
-  private func changed() -> Object {
+  private func changed(_ reply: Object = ["state": "checkout-changed"]) -> Object {
     invalidate()
     selection.resetDetails()
-    return ["state": "checkout-changed"]
+    return reply
   }
 }

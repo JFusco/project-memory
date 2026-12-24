@@ -89,7 +89,12 @@ export async function lessonCommand() {
       frame = hello.request;
       started = true;
       clearTimeout(timer);
-      if ((frame as Record<string, unknown>)?.action !== "open") {
+      const action = (frame as Record<string, unknown>)?.action;
+      if (
+        action !== "open" &&
+        action !== "unassignedOpen" &&
+        action !== "unassignedList"
+      ) {
         void reviewOnMac(frame).then(finish, () =>
           finish({ state: "unavailable" }),
         );
@@ -130,7 +135,8 @@ export async function lessonCommand() {
       );
     } catch {
       cancel();
-      finish({ state: "unavailable" });
+      // An already accepted decision must still report its real outcome.
+      if (Atomics.load(cancelled, 0) !== 2) finish({ state: "unavailable" });
     }
   });
   write({ version: 1, challenge }, 1024);

@@ -133,7 +133,7 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
         "action": "save", "operation": operation, "symptom": symptom,
         "problem": text[0], "fix": text[1], "check": text[2],
       ]
-      reply["claim"] = choice.claim
+      if !input.desktopDraft { reply["claim"] = choice.claim }
       finish(reply)
       return
     }
@@ -161,7 +161,7 @@ final class LessonPanelController: NSObject, NSTextViewDelegate {
     let issue = input.issue(values)
     view.updateClaim(input, valid: issue == nil, choice: &choice)
     let classified = !input.pending || (view.operation.value != nil && view.symptom.value != nil)
-    view.primary.isEnabled = issue == nil && classified
+    view.primary.isEnabled = issue == nil && classified && input.permitsSave
     view.primary.alphaValue = view.primary.isEnabled ? 1 : 0.55
     view.hint.stringValue = issue?.message ?? ""
     view.hint.textColor = issue == nil ? view.colors.muted : view.colors.error

@@ -9,6 +9,8 @@ struct LessonPanelInput: Decodable {
   let correction: Correction?
   let measurement: LessonMeasurement?
   let hintOptIn: Bool?
+  var canSave: Bool?
+  var savePair: String?
 
   enum Correction: String, Decodable {
     case problem, fix, check, distinct, substantive
@@ -87,7 +89,7 @@ struct LessonPanelInput: Decodable {
     "claude": "Claude Code", "codex": "Codex CLI", "codex-desktop": "Codex Desktop",
     "cursor": "Cursor", "grok": "Grok CLI", "grok-build": "Grok Build",
   ]
-  var pending: Bool { kind == "pending" }
+  var pending: Bool { kind == "pending" || kind == "unassigned" }
   // Never narrow a mixed group to a subset or treat a desktop client as its CLI.
   var hintRecipients: String? {
     guard pending, sameRevision == true, !agents.isEmpty, Set(agents).count == agents.count,
@@ -111,7 +113,7 @@ struct LessonPanelInput: Decodable {
     guard data.count <= 65536,
       let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
       let input = try? JSONDecoder().decode(Self.self, from: data),
-      object["sameRevision"] != nil,
+      object["sameRevision"] != nil, object["canSave"] == nil, object["savePair"] == nil,
       object.count == (input.measurement == nil && input.correction == nil ? 11 : 12)
         + (input.hintOptIn == true ? 1 : 0),
       object["hintOptIn"] == nil || (input.hintOptIn == true && input.measurement != nil
@@ -132,7 +134,7 @@ struct LessonPanelInput: Decodable {
     return input
   }
 
-  private static func plain(_ text: String, _ limit: Int, path: Bool = false) -> Bool {
+  static func plain(_ text: String, _ limit: Int, path: Bool = false) -> Bool {
     guard !text.isEmpty, text.utf16.count <= limit,
       text.trimmingCharacters(in: .whitespacesAndNewlines) == text
     else { return false }

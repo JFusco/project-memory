@@ -88,7 +88,7 @@ function welcome(page) {
     2: "Try a connection without sharing a project.",
     4: "Check saved access and recorded activity for each client.",
     5: "Browse recorded work by task, client or date.",
-    6: "Review suggestions, revisit saved lessons and check private reports.",
+    6: "Review Desktop drafts in Unassigned, or choose a project to see its lessons.",
   };
   const folder =
     page === 1 || page === 6
@@ -100,7 +100,11 @@ function welcome(page) {
     heading(
       screens[page][0],
       hint[page],
-      page === 2 ? btn("Add client", "add-client", "btn main") : "",
+      page === 2
+        ? btn("Add client", "add-client", "btn main")
+        : page === 6
+          ? btn("Unassigned", "lesson-unassigned")
+          : "",
     ) +
     panel(
       "Open a project",

@@ -10,19 +10,23 @@ export function queueTime(clock: () => number) {
 
 export function changed(q: Queue) {
   if (!Number.isSafeInteger(++q.serial)) throw Error("Invalid counter");
-  q.db.prepare("UPDATE desktop_clock SET serial=? WHERE id=1").run(q.serial);
+  q.db
+    .prepare(`UPDATE ${q.schema}.desktop_clock SET serial=? WHERE id=1`)
+    .run(q.serial);
 }
 
 export function maintain(q: Queue, now: number) {
   if (now < q.latest) throw Error("Clock moved backward");
   const expired = q.db
-    .prepare("DELETE FROM desktop_drafts WHERE created<=?")
+    .prepare(`DELETE FROM ${q.schema}.desktop_drafts WHERE created<=?`)
     .run(cutoff(now));
   const released = q.db
-    .prepare("DELETE FROM desktop_rate WHERE at<=?")
+    .prepare(`DELETE FROM ${q.schema}.desktop_rate WHERE at<=?`)
     .run(now - 3600000);
   if (expired.changes || released.changes) changed(q);
-  q.db.prepare("UPDATE desktop_clock SET latest=? WHERE id=1").run(now);
+  q.db
+    .prepare(`UPDATE ${q.schema}.desktop_clock SET latest=? WHERE id=1`)
+    .run(now);
   q.latest = now;
 }
 

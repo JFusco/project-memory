@@ -54,7 +54,9 @@ function seal(q: Queue, e: DesktopSource) {
 
 export function sources(q: Queue) {
   const rows = q.db
-    .prepare("SELECT * FROM desktop_sources ORDER BY root LIMIT 201")
+    .prepare(
+      `SELECT * FROM ${q.schema}.desktop_sources ORDER BY root LIMIT 201`,
+    )
     .all();
   if (rows.length > 200) throw Error("Invalid grants");
   const grants = rows.map((row) => {

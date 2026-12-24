@@ -72,7 +72,7 @@ function inboxBody(result, { kind, page, outcome }) {
     );
   if (result.state === "no-inbox")
     return panel(
-      "No lesson inbox yet",
+      "No lesson inbox yet for this project",
       "",
       "<p>Learning is on. Project Memory creates the inbox when it accepts the first suggestion from an authorized client.</p>",
     );
@@ -121,9 +121,11 @@ function inboxBody(result, { kind, page, outcome }) {
     const hint = paging ? "<p>Try another page.</p>" : "";
     return prefix + panel("No visible lessons on this page", "", hint);
   }
-  const title = pending ? "No suggestions for review" : "No saved lessons";
+  const title = pending
+    ? "No suggestions for review in this checkout"
+    : "No saved lessons";
   const text = pending
-    ? "New suggestions for this checkout will appear here."
+    ? "Check Unassigned for Desktop drafts on this Mac."
     : "Lessons you save from For review will appear here.";
   return warning + panel(title, "", `<p>${text}</p>`);
 }
@@ -176,6 +178,7 @@ function lessons(result, view) {
       reports ? btn("Setup", "3") : `<div class="inbox-folder">${folder}</div>`,
     ) +
     `<div class="lesson-tools"><div class="lesson-switch" role="tablist" aria-label="Lesson views">${buttons}</div>
+    ${kind === "pending" ? btn("Unassigned", "lesson-unassigned") : ""}
     ${reports ? "" : `<span>${retention}</span>`}</div>
     <div id="lesson-panel" role="tabpanel" aria-labelledby="lesson-tab-${kind}" tabindex="0">` +
     (reports

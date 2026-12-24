@@ -2,16 +2,12 @@ import { types } from "node:util";
 import { draftProposal } from "../lessons/validate.ts";
 import { uuid } from "../lessons/inbox/card.ts";
 import { reviewDraft } from "../lessons/draft.ts";
-import {
-  confirmPrivateLesson,
-  reviewedWording,
-} from "../lessons/inbox/confirm.ts";
+import { reviewedWording } from "../lessons/inbox/confirm.ts";
 import { sample } from "../lessons/inbox/scope.ts";
 import { cutoff } from "../retention/expire.ts";
-import { confirmedWriters } from "../projects/confirmed-writers.ts";
 import { read } from "../store/read.ts";
-import { physicalFiles, withRoster } from "../store/proposal-roster.ts";
-import { lessonTransaction } from "../store/lesson-transaction.ts";
+import { physicalFiles } from "../store/proposal-roster.ts";
+import { saveUnassigned } from "./unassigned-save.ts";
 import { lessonDestination } from "./lesson-selection.ts";
 import { panelChoice, type PanelItem } from "./lesson-panel.ts";
 
@@ -60,7 +56,7 @@ export async function reviewUnassigned(
   let committing = false;
   try {
     const target = lessonDestination(selected);
-    const { repo, home, expected, confirm } = target;
+    const { repo, home, confirm } = target;
     const { project, tree, revision } = repo;
     const { draft: raw, ...snapshot } = entry;
     const draft = !types.isProxy(raw) && draftProposal(raw);
@@ -117,46 +113,19 @@ export async function reviewUnassigned(
     if (!edited || host.live() !== true) return { state: "cancelled" };
     if (!reviewedWording(context, edited)) return { state: "invalid-edit" };
     fresh();
-    withRoster(directory, false, (lock) => {
-      function verify() {
-        expected();
-        if (physicalFiles(directory) !== installationIdentity)
-          throw Error("Roster changed");
-        lock.verify();
-        fresh();
-      }
-      lessonTransaction(
-        home,
-        project,
-        verify,
-        fresh,
-        (s) => {
-          const same = () => {
-            if (confirm(s).destinationId !== destinationId)
-              throw Error("Stale");
-            verify();
-          };
-          same();
-          if (host.live() !== true || host.accept() !== true)
-            throw Error("Cancelled");
-          const approvals = confirmedWriters(directory, lock, scope, s);
-          const verifyDecision = () => {
-            approvals();
-            same();
-          };
-          confirmPrivateLesson(
-            s,
-            scope,
-            revision,
-            original,
-            edited,
-            verifyDecision,
-          );
-        },
-        () => {
-          committing = true;
-        },
-      );
+    saveUnassigned({
+      directory,
+      installationIdentity,
+      target,
+      scope,
+      destinationId,
+      original,
+      edited,
+      fresh,
+      host,
+      committing() {
+        committing = true;
+      },
     });
     return { state: "saved" };
   } catch (error) {
