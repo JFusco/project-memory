@@ -1,4 +1,10 @@
-# Project Memory — agent working agreement
+# Project Memory — agent guide
+
+## Project scope
+
+Project Memory keeps private task handoffs and reviewed lessons for an
+approved checkout. A chat can bind to at most one task. Keep capture,
+recall and permission to share separate.
 
 ## File and architecture standards
 
@@ -45,56 +51,68 @@
 
 ## Committed test inventory
 
-For an incomplete count of committed unit test files, follow the task and lesson rules above first. Check `scripts.test` in the requested revision of [package.json](package.json). Use the directory and pattern in that script. For the current recursive pattern, compare it with the tracked paths from the repository root using `git ls-tree -r -z --name-only <revision> -- tests/unit`. Count matching files at every depth, including nested suites. Report the revision and recompute the total each time. This repository guidance is available without a memory connection.
+For an incomplete count, follow the task and lesson rules above first.
+Use the [committed inventory procedure](wiki/topics/maintenance-checks.md#count-committed-test-files)
+even without a memory connection. Recompute from the requested revision’s
+`scripts.test` and tracked files at every depth. Report the revision.
 
 ## Moving or retiring code
 
-- Separate mechanical moves and required path fixes from behavioral changes. Check runtime paths, child processes, commands, hooks, imports, viewer operations, build scripts and tests before removing an apparently unused file. Keep the old-to-new path mapping in the PR.
-- For a removed test, name the regression it caught and the surviving check, or cite the decision retiring that behavior. Protect distinct boundaries and failure paths even if their messages look alike. Assert the intended refusal and confirm a matching allowed case. Keep uncertain coverage until its replacement is demonstrated.
-- Keep project guides in `wiki/`. Link from the README and keep setup examples, consumers and checks in sync when moving a guide. Keep historical decisions and executed plans traceable. Use the existing wiki and Graphify workflows and preserve their managed sections.
+Follow the [maintenance checks](wiki/topics/maintenance-checks.md#move-or-retire-code)
+before moving or removing code, tests, guides or evidence. Separate moves
+from behavior changes, trace consumers and document replacement coverage.
+Keep project guides in `wiki/` and link them from the README. Keep experiments
+isolated and preserve the checked wiki and Graphify automation.
 
-- Keep experiments in isolated temporary directories. Record their purpose and owner. Keep only the minimum sanitized evidence needed to reproduce a failure or justify a decision. Verify replacement links before retiring screenshots, logs and trial outputs.
-- Close only the test sessions you created. Check for active processes, open PRs, unique commits, dirty and ignored files before removing worktrees. Keep dirty or unmerged work in place until its owner approves retirement and a recovery copy is tested. Never use a blanket clean or forced removal.
+Close only the test sessions you created. Check for active processes, open PRs, unique commits, dirty and ignored files before removing worktrees. Keep dirty or unmerged work in place until its owner approves retirement and a recovery copy is tested. Never use a blanket clean or forced removal.
 
-## Verification and Git delivery
+## Development and verification
 
-Use Node 24.14+ and the pinned pnpm with `pnpm install --frozen-lockfile`. Preserve all hooks. Use `type(scope): action`, an imperative subject up to 50 characters, a blank line before a body and wrap body and footer at 72.
+Use Node 24.14+ and the pnpm version pinned in `package.json`. After updating
+the base, run `pnpm install --frozen-lockfile` for Husky and commitlint.
+Preserve all hooks. Run focused tests and `pnpm run verify:ci` for type,
+lint, format, architecture, unit and wiki checks.
+
+## Commit message standard
+
+Use `type(scope): action` with a lowercase scope and an imperative subject
+of at most 50 characters. Separate the body with a blank line and wrap
+body and footer lines at 72 characters.
+
+## Git delivery flow
 
 For Office assignments, follow the supplied instructions. The Office owns
-publication and closeout. For interactive changes, follow the steps below.
-Keep the existing checked wiki and Graphify automation in place.
+publication and closeout. For interactive delivery, use these steps.
 
-1. Confirm the worktree is safe to switch, then switch to `main` and run
-   `git pull --ff-only` so the branch point is the current remote main, then run
-   `pnpm install --frozen-lockfile` so the Husky hooks and commitlint are present. If
-   another session owns the checkout or local work must remain in place, fetch
-   current `origin/main` and use an isolated worktree. Preserve unrelated edits;
-   never reset or discard work.
-2. Create one actionable GitHub issue with the repository's labels, including an
-   `area:` label, using the `github-issue-creator` workflow (or reuse the issue the
-   request names), and read the saved issue back before creating downstream
-   artifacts.
-3. Create `codex/<issue-number>-<short-slug>` from that updated `main`.
-4. Implement only the issue scope. Separate moves from behavior changes.
-   Run focused tests and `pnpm run verify:ci`.
-5. Verify staged privacy, commit only intended files with a conventional
-   message and push the issue branch. Never bypass a failed check or push
-   directly to `main`.
-6. Open a PR with a conventional title and the exact
-   `.github/pull_request_template.md` body. Include `Closes #<issue-number>`,
-   record checks, risk and rollback, and complete the checklist. Run
-   `pnpm run lint:pr` before opening the PR and read back the saved PR.
-7. Require independent review of the exact change, resolve findings and
-   verify passing checks on the current PR head. Recheck after edits.
-   The Office merges board-delivered PRs after review and checks pass.
-   Only The Office merges Pin Courier and Dependabot PRs. Keep Pin Courier
-   adoption and Renovate configuration separate from merge permission.
-   For other interactive work, stop at the verified PR unless the user
-   authorizes merging.
-8. After merge, verify the merged PR and confirm the branch tip matches
-   the merged head. Remove only the delivery's remote and local branches,
-   clean temporary worktrees and scratch files. Preserve unmerged or
-   unrelated work. Finish cleanup before starting the next issue.
+1. Start from current `main`. In a safe checkout, switch to `main` and run
+   `git pull --ff-only`. If the checkout is busy or has local work, fetch
+   `origin/main` and use a clean, isolated worktree. Preserve unrelated edits.
+2. Create one actionable issue with existing labels, including an `area:` label,
+   using `github-issue-creator`, or reuse the issue the request names.
+   Read back the saved issue and labels before creating the branch.
+3. Create `codex/<issue-number>-<short-slug>` from the updated base.
+4. Implement only the issue scope. Run focused tests and `pnpm run verify:ci`.
+5. Review the staged diff. Verify staged privacy before committing.
+   Commit only intended files with a scoped
+   Conventional Commit and push the issue branch. Never bypass hooks,
+   failing checks or branch protection. Never push directly to `main`.
+6. Use a conventional title and the exact `.github/pull_request_template.md`
+   headings in order. Replace placeholders, include `Closes #<issue-number>`,
+   record checks, risks and rollback, and complete the checklist. Run
+   `pnpm run lint:pr` before opening the PR against `main`. Read back the
+   saved title, body, issue link and head.
+7. Resolve review findings and verify required checks on the current PR
+   head. Repeat after edits. Require independent review of the exact change.
+   The Office merges board-delivered PRs after
+   review and checks pass. Only The Office merges Pin Courier and retained
+   Dependabot PRs. Keep Pin Courier adoption and Renovate configuration
+   separate from merge permission. For other interactive changes stop
+   at the verified PR unless the user authorizes merging.
+8. Verify the merged PR, head, issue closure and board status. Remove only
+   this delivery’s local and remote branches whose tips match the merged
+   head, clean temporary worktrees and scratch files. Preserve dirty,
+   advanced, unmerged or unrelated work and retained evidence.
+   Finish verified cleanup before starting the next issue.
 
 ## Graphify repository workflow
 

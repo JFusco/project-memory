@@ -80,6 +80,7 @@ Stop clients that use the store and preserve the database with all sidecars. Che
 
 - [Connect an agent](wiki/topics/client-setup.md)
 - [Evidence and downstream evaluation](wiki/topics/evidence.md)
+- [Count committed tests and review code retirement](wiki/topics/maintenance-checks.md)
 - [Working agreement](AGENTS.md) and [context wiki](wiki/INDEX.md)
 
 Run `pnpm run verify:ci` for type checking, lint, format, architecture, isolated tests and wiki integrity. Hosted checks also validate the PR body, commit messages and wiki. The manual macOS workflow runs changed test files or the full suite for shared changes. Native Graphify uses a code-only map. The post-merge wiki and map writers use the repository's BOT_TOKEN.
