@@ -44,7 +44,9 @@ export function draftWorkspace(value: unknown) {
     turn.turn_trigger !== "composer" ||
     turn.workspace_kind !== "project" ||
     delegated(meta) ||
-    delegated(turn)
+    // Desktop uses "codex" as its client label here. Only hook payloads
+    // use source for hook lifecycle events. Keep every other marker.
+    delegated(turn.source === "codex" ? { ...turn, source: undefined } : turn)
   )
     return;
   const names = Object.keys(roots);

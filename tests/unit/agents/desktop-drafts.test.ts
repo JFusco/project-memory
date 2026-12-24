@@ -87,7 +87,7 @@ test("a simulated Desktop exchange sends the claimed workspace to the real priva
       "prepare_lesson",
       1,
       "chat",
-      { workspaces },
+      { workspaces, source: "codex" },
       f.card,
     );
     return request(1, "tools/call", {
