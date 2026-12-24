@@ -2,7 +2,7 @@ import { canonicalPath } from "../../projects/proposal-registry.ts";
 import { automated } from "../automation.ts";
 import { record, validTurn } from "./pilot.ts";
 
-function delegated(data: Record<string, unknown>) {
+export function delegated(data: Record<string, unknown>) {
   // Desktop uses both camelCase and snake_case. Reject automation hints
   // even when the same frame also claims an ordinary foreground user.
   for (const source of [data.session_source, data.sessionSource]) {

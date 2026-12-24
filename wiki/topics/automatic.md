@@ -35,6 +35,19 @@ To keep a specific decision, use an explicit checkpoint in a bound session. Revi
 
 Use `project_memory enable` to return to checkpoints only or `project_memory disable` to stop capture and revoke bindings. Both retain existing data. To uninstall, remove only the corresponding command entries and any local exclude lines you added. Remove a private runtime copy only after its last hook is gone.
 
+## Optional Desktop draft reminder
+
+Use this only for a checkout with [Desktop drafts](./lessons.md#codex-desktop-drafts) already approved. The ordinary activity commands stay unchanged. The reminder adds a short instruction to the current turn after an eligible edit. It cannot submit a draft, determine whether a test passed or start another turn.
+
+1. Confirm that saved tasks, learning and filtered activity use one known private folder outside the default location. Choose the reviewed companion and its stable Node executable. Keep the previous companion and hooks for rollback. Leave separate or uncertain destinations on the ordinary setup.
+2. From the selected checkout run `project_memory auto-settings codex --draft-reminder` with `PROJECT_MEMORY_HOME` set for that command to the absolute physical folder. Missing or incompatible storage, disabled activity and unsupported arguments fail without a configuration. The command checks the activity policy. It cannot confirm that the Mac app selected this same folder.
+3. Review all three commands. Each carries that folder locally so that Desktop does not depend on Terminal settings. This routes **both Codex Desktop and CLI activity** in this checkout to that folder. Earlier activity stays where it was. Only the Desktop reminder uses the extra marker and only the `PostToolUse` command requests workspace roots.
+4. Keep the generated paths private. Replace just the three corresponding Project Memory entries in the untracked local `.codex/hooks.json`. Preserve unrelated hooks. Follow the [project instruction](./lessons.md#codex-desktop-drafts). Reopen the client and review the changed definitions before trusting them. No trust change is automatic.
+
+The [observer](../../server/agents/hook.ts) requires an active automatic session, a recorded `apply_patch` edit, an eligible Desktop host, one matching checkout and a turn ID. Missing or empty roots can still allow activity with a matching working directory. They suppress the reminder. Multiple or mismatched roots stop ambiguous activity too. Other editing tools may miss the reminder. The signed tool independently checks the sender and enrollment.
+
+Restore the previous three definitions and remove the optional project instruction to turn the reminder off. Review the restored commands. Leave drafts, approvals and learning settings alone.
+
 ## Limits
 
 Host signals and event metadata help exclude background runs, reviewers, subagents and ambiguous workspaces. They depend on what each client reports. An unmarked interactive-looking job may be indistinguishable from a person. Set `PROJECT_MEMORY_PAUSED=1` in the environment inherited by hooks for jobs that should never collect. Do not configure clients that run unmarked automation. Missing trust, unsupported host versions and unresolved project identity can result in no events. Hosts can combine tool calls or repeat events. Use project evidence for an audit.

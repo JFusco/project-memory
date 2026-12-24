@@ -10,7 +10,8 @@ import { identity } from "../projects/identity.ts";
 import { access } from "../store/access.ts";
 import { operate } from "../sessions/operate.ts";
 import { automatic } from "../sessions/automatic.ts";
-import { interactive } from "./interactive.ts";
+import { draftReminder, reminderOption } from "./codex/draft-reminder.ts";
+import { codexHost, interactive } from "./interactive.ts";
 import { automated } from "./automation.ts";
 
 export const clients: Record<string, Record<string, string>> = {
@@ -27,6 +28,7 @@ export function hook(
   agent: string,
   data: Record<string, unknown>,
   tree?: string,
+  marker?: string,
 ) {
   // The Mac editor and the local Agents Window share .cursor/hooks.json.
   if (
@@ -40,8 +42,23 @@ export function hook(
   if (typeof event !== "string" || !Object.hasOwn(clients[agent], event))
     return;
   const repo = identity(cwd);
-  if (tree !== undefined && (tree !== repo.tree || !interactive(agent))) return;
-  if (!validWorkspace(repo.tree, data)) return;
+  let isDesktop = false;
+  if (
+    tree !== undefined &&
+    (tree !== repo.tree ||
+      !interactive(agent, process.env, () => {
+        const host = codexHost();
+        isDesktop = host === "desktop";
+        return Boolean(host);
+      }))
+  )
+    return;
+  const marked =
+    tree !== undefined &&
+    agent === "codex" &&
+    event === "PostToolUse" &&
+    marker === reminderOption(repo.tree, home);
+  if (!validWorkspace(repo.tree, data, marked ? repo : undefined)) return;
   const kind = clients[agent][event];
   const input = normalize(agent, event, kind, data, tree !== undefined);
   if (!input) return;
@@ -60,6 +77,14 @@ export function hook(
       eventId.length > 128
     )
       return;
+    if (marked && isDesktop && accepted.captured) {
+      try {
+        return draftReminder(s, repo, native, data);
+      } catch {
+        // A failed advisory claim must not roll back a recorded edit.
+        return;
+      }
+    }
     if (
       kind !== "start" &&
       !(

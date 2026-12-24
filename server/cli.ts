@@ -18,11 +18,7 @@ import { bind, session } from "./sessions/bind.ts";
 import { operate } from "./sessions/operate.ts";
 import { serve } from "./mcp/serve.ts";
 import { hook } from "./agents/hook.ts";
-import {
-  autoSettings,
-  configuration,
-  baselineConfig,
-} from "./agents/configuration.ts";
+import * as settings from "./agents/configuration.ts";
 import { serveViewer } from "./viewer/serve.ts";
 process.umask(0o077);
 const [action, key, arg, native, mode, extra] = process.argv.slice(2);
@@ -110,6 +106,7 @@ async function run() {
       arg,
       await read(),
       action === "auto-hook" ? key : undefined,
+      process.argv.length === 6 ? native : undefined,
     );
     if (context) console.log(JSON.stringify(context));
     return;
@@ -129,7 +126,7 @@ async function run() {
   }
   const repo = identity(cwd);
   if (action === "baseline-config") {
-    process.stdout.write(baselineConfig(repo.tree));
+    process.stdout.write(settings.baselineConfig(repo.tree));
     return;
   }
   if (action === "baseline") {
@@ -144,7 +141,10 @@ async function run() {
       throw Error();
     });
   }
-  if (action === "auto-settings") return autoSettings(key, repo.tree);
+  if (action === "auto-settings") {
+    const flags = process.argv.slice(4);
+    return settings.autoSettings(key, repo.tree, flags, home, repo.project);
+  }
   if (action === "enable") {
     if (arg || (key && key !== "--filtered-events")) throw Error();
     return configure(home, repo, key === "--filtered-events");
@@ -157,7 +157,7 @@ async function run() {
     );
   if (action === "config")
     return access(home, repo.project, (s) =>
-      configuration(session(s, repo, key).agent, key),
+      settings.configuration(session(s, repo, key).agent, key),
     );
   if (action === "observe" || extra || mode || native) throw Error();
   if (action === "checkpoint" || action === "correct")

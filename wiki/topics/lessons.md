@@ -56,6 +56,10 @@ The private queue keeps each draft for up to 30 days by the Mac clock. Expiry ru
 
 Revoking an approval removes its drafts, markers and rate history. Use this even for a checkout that moved or disappeared. If the clock goes backward, wait for it to catch up or explicitly clear **all** Desktop drafts and reset the queue clock. That also removes duplicate markers and rate history, so an identical new draft can appear again. Approvals and saved lessons survive a reset. Reconnect Desktop clients after a confirmed reset. Neither action changes CLI permissions.
 
+For the [optional edit reminder](./automatic.md#optional-desktop-draft-reminder), add this rule to the selected checkout's `AGENTS.md` outside managed blocks. Keep it out of shared instructions for projects that have not opted in.
+
+> In the primary interactive Codex Desktop chat, use the saved-task lesson workflow exclusively when it applies. Otherwise, before replying after a tested repair, look for `project_memory_drafts.prepare_lesson`, including deferred tools. Use it at most once after reproducing a nontrivial failure, applying a materially different fix and passing a relevant behavioral check. Follow its privacy rules. For a reviewed repair require an accepted finding and a successful independent recheck of this revision. Skip routine work, missing evidence, automation, delegated work and pending reviews. Never retry or claim delivery.
+
 ## Review a Desktop draft
 
 Open **Lessons** and look under **Desktop drafts** on **For review**. With no project selected the Desktop list is available from Lessons directly. You can review a suggestion before choosing a project. Its presence means a client proposed a lesson. The reported check is the client's description. Independent verification is separate.
