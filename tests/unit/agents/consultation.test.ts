@@ -116,7 +116,7 @@ test("consultation stays off when project learning was never enabled", (t) => {
   assert.equal(counts().completed, 0);
 });
 
-test("a stale resumption cannot credit work before the first current save", (t) => {
+test("a pending replacement cannot refresh stale evidence for lesson credit", (t) => {
   const { open, opt, p } = lab(t);
   opt();
   p.seed();
@@ -129,26 +129,24 @@ test("a stale resumption cannot credit work before the first current save", (t) 
     assert.ok(selected.handoff);
     assert.equal(counts().started, 0);
     if (early) client.call("recall_lessons", signal);
-    // Both readers need an older checkpoint. Advance again after the first save.
+    // A pending replacement must leave the old revision in place.
     const saved = client.call("autosave", {
       receipt: selected.receipt,
       next: early ? "Review the approach" : "Check the result",
     });
-    assert.equal(saved.saved, true);
-    assert.equal(counts().started, early ? 0 : 1);
+    assert.equal(saved.reviewRequired, true);
+    assert.equal(counts().started, 0);
     client.finish!();
     client.call("close_memory");
-    if (early)
-      p.git(
-        "-C",
-        "demo",
-        "commit",
-        "--allow-empty",
-        "-qm",
-        "Refresh the checkout",
-      );
   }
-  assert.equal(counts().completed, 1);
+  assert.equal(counts().completed, 0);
   assert.equal(counts().consulted, 0);
+  p.approve("Check the result");
+  const current = open("codex", host, counts);
+  const [{ choice }] = current.call("list_tasks").choices;
+  current.call("choose_task", { choice });
+  assert.equal(counts().started, 1);
+  current.finish!();
+  assert.equal(counts().completed, 1);
   assert.equal(counts().neither.unknown, 1);
 });

@@ -5,7 +5,12 @@ import { saveFor } from "../handoffs/save.ts";
 import type { Store } from "../store/access.ts";
 import { assign, type Connection } from "./connection.ts";
 
-export type Binding = { task: string | null; version: number; receipt: string };
+export type Binding = {
+  task: string | null;
+  version: number;
+  receipt: string;
+  reviewRequired?: boolean;
+};
 
 // The ephemeral receipt acknowledges the previous reply. It cannot choose
 // a destination, supply a version or authorize an unverified connection.
@@ -15,6 +20,7 @@ export function autosave(
   c: Connection,
   binding: Binding,
   input: Record<string, unknown>,
+  mode: "automatic" | "reviewed" = "automatic",
 ) {
   const { receipt, title: label, ...note } = input;
   if (receipt !== binding.receipt) throw Error("Read required");
@@ -27,6 +33,6 @@ export function autosave(
       .prepare("INSERT INTO handoff_titles VALUES(?,?,?)")
       .run(c.tree, task, name);
   } else if (label !== undefined) throw Error("Task already named");
-  const result = saveFor(s, repo, { ...c, task }, binding.version, note);
+  const result = saveFor(s, repo, { ...c, task }, binding.version, note, mode);
   return { task, result };
 }

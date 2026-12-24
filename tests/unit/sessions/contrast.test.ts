@@ -14,7 +14,7 @@ for (const [from, to] of [
       to +
       " separates a calendar request and resumes only the selected total",
     (t) => {
-      const { open, seed, snapshot, home, repo, start } = setup(t);
+      const { open, seed, snapshot, home, repo, start, approve } = setup(t);
       const browse = () =>
         ["records", "tasks", "explorer"].map((action) =>
           request(home, { action, project: repo.project }),
@@ -71,7 +71,8 @@ for (const [from, to] of [
       assert.throws(() => start(total, "manual", "guess"));
       assert.deepEqual(browse(), original);
       const updated = continuation.save(resumed.receipt, "Count is 100");
-      assert.equal(updated.version, 2);
+      assert.equal(updated.reviewRequired, true);
+      approve("Count is 100", "Daily totals");
       const back = open(from);
       const resumedAgain = back.choose(
         back.list().choices.find((item) => item.title === "Daily totals")!

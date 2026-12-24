@@ -23,6 +23,7 @@ export function saveFor(
   user: Session,
   expected: number,
   input: unknown,
+  mode: "automatic" | "reviewed" = "reviewed",
 ) {
   if (!s.db.isTransaction) throw Error("Transaction required");
   const head = selection(s.db, user);
@@ -36,6 +37,8 @@ export function saveFor(
     prior.content === value.content
   )
     return { version: expected, saved: false };
+  if (prior && mode === "automatic")
+    return { version: expected, saved: false, reviewRequired: true };
   const entry = checkpoint(s, user, repo.revision, input);
   const version = advance(s.db, user, expected, entry.id);
   return { version, saved: true };

@@ -65,14 +65,11 @@ test("stale checkpoints, stale revisions and closed connections cannot contribut
       .status,
     "skipped",
   );
-  p.agent.session.call("autosave", {
-    ...p.note,
-    next: "Run another check",
-    receipt: p.saved.receipt,
-  });
+  p.approve("Run another check");
   assert.equal(p.submit(), "skipped");
-  p.git("-C", "demo", "commit", "--allow-empty", "-qm", "Advance");
-  assert.equal(p.submit(example, { version: 2 }), "skipped");
+  const stale = candidateFixture(t);
+  stale.git("-C", "demo", "commit", "--allow-empty", "-qm", "Advance");
+  assert.equal(stale.submit(), "skipped");
   p.agent.close();
   assert.throws(() => p.submit());
   assert.equal(p.store(p.count), 0);

@@ -95,7 +95,9 @@ test("a checked resolution reaches a separate authorized task without its privat
   const selected = writer.choose(entry.choice);
   assert.equal(selected.version, saved.version);
   const updated = writer.save(selected.receipt, "Confirm rows");
-  assert.equal(updated.version, saved.version + 1);
+  assert.equal(updated.reviewRequired, true);
+  assert.equal(updated.version, saved.version);
+  p.approve("Confirm rows", "Calendar layout");
   const current = p.snapshot();
   assert.deepEqual(b.call(report, example), skipped);
   assert.deepEqual(b.call(recall, signal), empty);
@@ -142,11 +144,12 @@ test("malformed requests and missing, ambiguous or failing checks cannot promote
     });
     assert.deepEqual(a.call(recall, { ...signal, source: "other" }), empty);
     assert.deepEqual(a.call(recall, signal), empty);
-    assert.equal(
-      a.call("autosave", { receipt: saved.receipt, next: "Confirm totals" })
-        .version,
-      2,
-    );
+    const pending = a.call("autosave", {
+      receipt: saved.receipt,
+      next: "Confirm totals",
+    });
+    assert.equal(pending.reviewRequired, true);
+    assert.equal(pending.version, saved.version);
     assert.equal(p.snapshot().length, 1);
   }
 });

@@ -31,7 +31,7 @@ function prepare(t: TestContext) {
     binding,
     commit,
     read,
-    advance: () => reader.save(saved.receipt, "New selection"),
+    advance: () => p.approve("New selection", "New attempt"),
   };
 }
 

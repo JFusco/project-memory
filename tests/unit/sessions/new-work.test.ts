@@ -86,7 +86,9 @@ test("unrelated titles still start fresh and a decision is the first update", (t
     receipt: saved.receipt,
     next: "Review the grid",
   });
-  assert.equal(update.version, 2);
+  assert.equal(update.version, 1);
+  assert.equal(update.reviewRequired, true);
+  assert.deepEqual(snapshot(), after);
 
   // Verify that a deliberate resume actually registers a note read.
   const resume = open();

@@ -131,6 +131,7 @@ export function localReview(home: string, repo: Identity, clock: () => number) {
             receipt,
             ...(read.task === null ? { title: update.label } : {}),
           },
+          "reviewed",
         );
         retire(s, owner, saved.task);
         if (!active()) throw Error();

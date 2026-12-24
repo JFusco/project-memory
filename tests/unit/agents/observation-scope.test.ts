@@ -94,14 +94,16 @@ test("invalidation before or during grading leaves the attempt unresolved", (t) 
       observation.method();
     }
     if (change === "permission") p.allow("codex", false);
-    if (change === "save")
+    if (change === "save") {
       assert.equal(
         agent.call("autosave", {
           receipt: saved.receipt,
           next: "Rerun the comparison",
-        }).saved,
+        }).reviewRequired,
         true,
       );
+      assert.equal(agent.call("report_lesson", example).status, "skipped");
+    }
     if (change === "disconnect") agent.proof.role = "secondary";
     observation.finish();
     assert.equal(
