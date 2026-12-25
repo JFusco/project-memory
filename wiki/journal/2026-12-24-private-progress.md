@@ -1,6 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-24-recover-private-progress-drafts-1f9ee95468.md]
+issue: 'https://github.com/jfusco/project-memory/issues/411'
+issues: ['https://github.com/jfusco/project-memory/issues/411']
 ---
 # Recover a proposed handoff without interrupting the chat
 
