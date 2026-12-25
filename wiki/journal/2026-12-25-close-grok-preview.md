@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-25-keep-the-grok-preview-responsive-between-requests-74172c5cc0.md]
-issue: 'https://github.com/JFusco/project-memory/issues/442'
+issue: 'https://github.com/jfusco/project-memory/issues/442'
+issues: ['https://github.com/jfusco/project-memory/issues/442']
 ---
 
 # Keep processing window events after a Grok decision
