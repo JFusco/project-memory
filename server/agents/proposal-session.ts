@@ -22,9 +22,11 @@ export function proposalSession(
   ) => Record<string, unknown>,
 ) {
   const desktop = typeof target === "function";
-  function assertion(phase: string, ticket?: string) {
+  function assertion(phase: string, ticket?: string, until?: number) {
     const nonce = randomUUID();
-    const reply = control({ phase, nonce, ticket }, 512);
+    const reply = control({ phase, nonce, ticket }, 512, until);
+    if (until !== undefined && performance.now() >= until)
+      throw Error("No client");
     if (reply?.nonce !== nonce || Object.hasOwn(reply, "denied"))
       throw Error("No client");
     const count = Object.keys(reply).length;
@@ -55,7 +57,10 @@ export function proposalSession(
     return reply;
   }
 
-  const { agent, build, mode } = assertion("join");
+  // The native peer identifies the CLI only in its authenticated join reply.
+  // No writer or reservation exists yet. Desktop keeps its original wait.
+  const joinUntil = desktop ? undefined : performance.now() + 5000;
+  const { agent, build, mode } = assertion("join", undefined, joinUntil);
   if (typeof agent !== "string" || typeof build !== "string") throw Error();
   const recallOnly = mode === "recall";
   const confirmation = mode === "grok-confirm";
@@ -81,7 +86,11 @@ export function proposalSession(
   function execute(raw: unknown, cancelled: Int32Array, deadline?: number) {
     // CLI writers start their budget after receiving a ticket.
     if (timed && !Number.isFinite(deadline)) return;
-    let until = timed ? deadline! : Infinity;
+    // Leave room for the original write budget inside a ten-second call.
+    // The host and signed client checks share this pre-ticket allowance.
+    const authUntil =
+      agent === "codex" && !timed ? performance.now() + 6000 : undefined;
+    let until = timed ? deadline! : (authUntil ?? Infinity);
     const active = () => {
       const stopped = Atomics.load(cancelled, 0) !== 0;
       if (process.ppid !== parent || (confirmation && stopped)) retired = true;
@@ -90,7 +99,7 @@ export function proposalSession(
     if ((!deliver && !prepare && !lookup && !stage) || !active()) return;
     let authenticated = false;
     try {
-      const host = current(timed ? deadline : undefined);
+      const host = current(timed ? deadline : authUntil);
       if (timed && host === null) return;
       if (!host) throw Error();
       if (!active()) return;
@@ -105,7 +114,7 @@ export function proposalSession(
       });
       if (prepare && !confirmed) return;
       if (confirmed && !active()) throw Error("Confirmation cancelled");
-      const { ticket } = assertion("begin");
+      const { ticket } = assertion("begin", undefined, authUntil);
       if (typeof ticket !== "string") throw Error();
       authenticated = true;
       if (!active()) return;
