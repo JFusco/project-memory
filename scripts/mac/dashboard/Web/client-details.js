@@ -29,7 +29,7 @@ function terminalCheck(id) {
   const grok = id === "grok";
   const requirement = grok
     ? "Grok CLI 2.0.25 at ~/.grok/bin/grok. For the Agents Window, choose Grok Build."
-    : "Codex CLI 0.177.3 installed with npm.";
+    : "Codex CLI 0.177.3 or 0.180.0 installed with npm.";
   return (
     panel(
       "Try a temporary connection",

@@ -10,7 +10,7 @@ app='/Applications/Project Memory.app'
 cd /
 /usr/bin/codesign --verify --strict --deep "$app" 2>/dev/null ||
   stop 'Check the installation of Project Memory in Applications.'
-missing='Use Codex CLI 0.177.3 installed with npm and available in Terminal.'
+missing='Use Codex CLI 0.177.3 or 0.180.0 installed with npm and available in Terminal.'
 case "$launcher" in /*) ;; *) stop "$missing" ;; esac
 wrapper=$(/bin/realpath "$launcher" 2>/dev/null) || stop "$missing"
 case "$wrapper" in */node_modules/@openai/codex/bin/codex.js) ;; *) stop "$missing" ;; esac
