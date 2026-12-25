@@ -150,6 +150,14 @@ In Finder, open **Applications → Project Memory**. In Alfred, search for **Pro
 
 The [installer](../../scripts/mac/install-dashboard.sh) checks the manifest and signature. An update requires the previous signed copy to match the owner’s record in `~/Library/Application Support/local.projectmemory.dashboard/installation.json`. It stages the new copy inside Applications, then [exchanges the two copies](../../scripts/mac/DashboardExchange.swift) and verifies both before updating the record. If installation stops, keep the record and the printed staging folder. Check the paths, owner and signatures against the original manifests. If anything is unfamiliar, leave it in place. Resolve a running app or permission issue before retrying. To uninstall, quit and move only the verified installed app and matching record to the Trash. Keep all project data.
 
+### Preview client setup
+
+The [capability list](../../server/agents/setup-capabilities.ts) describes available tools and events. It grants no permissions. Run `node scripts/client-setup.mjs` to check the README and [client guide](client-setup.md). Use `node scripts/client-setup.mjs --write` to regenerate their marked sections together. Review both diffs.
+
+The [read-only preview](../../server/agents/setup-preview.ts) takes one client, an explicit candidate settings file and the selected checkout and saved-folder pairs. The preview accepts only Claude Code (`claude`) with a candidate named `.claude.json`, Codex Desktop (`codex-desktop`) with `config.toml`, or Codex CLI (`codex`) with `<profile>.config.toml` for the selected named profile. [Project selection](../../server/projects/setup-selection.ts) pins the checkout, commit, private saved folder and existing database identity without opening the database. The [file check](../../server/agents/configuration-identity.ts) requires a physical parent folder and records absence or fingerprints a single regular file up to 1 MiB. It exposes no settings contents.
+
+Recheck the whole selection before reuse. If anything changes, request a fresh preview. The preview cannot prove which settings a running app uses. It makes no change to a client, saved folder or permission. For rollback, revert the preview, generator, tests and guide changes together. No registration or database needs restoration.
+
 ### Check an app
 
 [Connections → Add client](client-setup.md#test-a-client-without-a-project) works without choosing a project. The [app list](../../scripts/mac/dashboard/Web/add-client.js) keeps compatibility information separate from the six recipients. For Terminal, WebKit only shows instructions. The operator runs the [Claude Code](../../scripts/mac/dashboard/check-claude.command), [Codex CLI](../../scripts/mac/dashboard/check-codex.command) or [Grok CLI](../../scripts/mac/dashboard/check-grok.command) check in Terminal.

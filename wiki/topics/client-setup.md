@@ -13,16 +13,51 @@ project_memory config SESSION
 
 The configuration prints an MCP stdio command and arguments and a separate hook settings object. Supply the MCP entry to the selected local client for this binding. Keep the working directory within the selected worktree. Omit the hook settings unless filtered events are permitted. Preserve other host settings. Revoke the binding with `project_memory close SESSION` and remove the client entry when done. Installing the companion alone changes no host settings.
 
+<!-- client-setup:start -->
+
 | Client | Binding and host format | Verification boundary |
 | --- | --- | --- |
-| Claude Code | `claude` with [session hooks](https://code.claude.com/docs/en/hooks). Use the MCP server entry and nested settings hooks. | Live synthetic MCP handoff and automatic capture in the terminal. |
-| Codex CLI | `codex` with [session hooks](https://developers.openai.com/codex/hooks/). Put the printed command and args under `mcp_servers.project_memory` in session-specific TOML. | Live synthetic MCP handoff and automatic capture in the CLI. |
-| Codex Desktop | A trusted test host must verify the Desktop connection and provider separately. The CLI grant cannot authorize Desktop. | Supervised handoff and lesson trials in disposable projects. No Desktop enrollment through `bind`. |
-| Cursor | `cursor`, single workspace, conversation ID, JSON MCP and version 1 hooks. | Live editor capture. Use the Grok terminal adapter when the cursor-agent command reports unified Grok Build. |
-| Grok terminal | `grok`, session ID and [terminal hooks](https://docs.grok.com/build/features/hooks). Supply the stdio command and arguments to the selected local MCP configuration. | Live synthetic handoff and automatic terminal capture. |
-| Grok Build Agents Window | `grok-build` with [desktop events](https://docs.grok.com/build/agents-window/hooks). Use one workspace and the conversation ID. | Live capture in a local Agents Window. The shared editor hook selects this adapter for the local Agents Window layout. |
-| Grok chat desktop | Use the manual preview below where permitted. Its [connector](https://docs.grok.com/grok/connectors) requires a public endpoint. | No direct integration or tunnel. |
-| Grok Bot | Leave disconnected. | No connector, hook, or automatic transfer. |
+| Claude Code | Bind `claude` to the session ID. Use the MCP entry and optional nested [session hooks](https://code.claude.com/docs/en/hooks). | Live synthetic handoff and capture tested in Terminal. Shared settings do not verify Claude Desktop. |
+| Codex CLI | Bind `codex` to the session ID. Place the command and arguments under `mcp_servers.project_memory` in session-specific TOML. Configure [hooks](https://developers.openai.com/codex/hooks/) separately. | Live synthetic handoff and capture tested in the CLI. This grant cannot authorize Desktop. |
+| Codex Desktop | Check the project and six digits before reviewing a resume or save. Approve progress and lesson drafts separately. | Supervised handoff and lesson trials used disposable projects. Desktop requires separate host and provider checks. No enrollment through `bind`. |
+| Cursor | Use `cursor` with one workspace, its conversation ID, JSON MCP and optional version 1 hooks. | Live editor capture tested. Live tool discovery remains unverified. Use the Grok terminal adapter when cursor-agent reports unified Grok Build. |
+| Grok CLI | Use `grok` with the session ID. Add the stdio command and arguments to local MCP settings. Configure [terminal hooks](https://docs.grok.com/build/features/hooks) separately. | Live synthetic handoff and capture tested in Terminal. Confirm a draft on the Mac when prompted. |
+| Grok Build Agents Window | Use `grok-build` with one local workspace, its conversation ID and optional [desktop events](https://docs.grok.com/build/agents-window/hooks). | Live capture tested in a local Agents Window. The shared editor hook selects this window by layout. Live tool discovery remains unverified. |
+| Claude Desktop | Keep the app disconnected. Review a manual preview if permitted. | Claude Code settings cannot establish a Desktop connection. |
+| Grok chat desktop | Use a permitted manual preview. The [connector](https://docs.grok.com/grok/connectors) requires a public endpoint. | No direct integration or tunnel. |
+| Grok Bot | Leave disconnected. | No connector, hook or automatic transfer. |
+| Other MCP clients | Use the manual handoff path only where permitted. | Tool discovery cannot verify the recipient or authorize a transfer. |
+
+## Check what each connection offers
+
+Check the client and checkout before enabling filtered activity. These events can record a timeline. Codex hooks registered for an approved checkout also record eligible Codex Desktop activity there under the shared Codex entry. They grant no task access and cannot save a lesson.
+
+| Client | Optional filtered events |
+| --- | --- |
+| Claude Code, Codex CLI, Grok CLI | `UserPromptSubmit`, `PostToolUse`, `Stop` |
+| Cursor, Grok Build Agents Window | `beforeSubmitPrompt`, `postToolUse`, `stop`, `sessionStart` |
+
+For Codex Desktop progress drafts, choose one saved handoff. On your Mac, **Send and allow drafts** sends the selected handoff once to the requesting chat and its model. The approval permits subsequent private progress drafts on that connection without granting further access to saved text. Review an update before saving it. Stop drafting when you switch tasks.
+
+| Client | Optional progress tools |
+| --- | --- |
+| Codex Desktop | `prepare_progress`, `start_progress`, `draft_progress`, `stop_progress` |
+
+Approve [lesson sources](lessons.md#lesson-sources-on-this-mac) separately. A lesson draft tool can propose a repair for review. It cannot read saved text or retain a lesson. Choose **Save privately** on the Mac to keep a reviewed lesson.
+
+| Client | Lesson draft tool |
+| --- | --- |
+| Claude Code, Codex CLI, Grok CLI | `suggest_lesson` |
+| Codex Desktop | `prepare_lesson` |
+
+Keep explicit task access separate. In Codex Desktop, review the selected task on your Mac before sharing or saving a handoff. For a session bound with `project_memory bind`, restrict the MCP configuration to that session.
+
+| Client | Explicit task tools |
+| --- | --- |
+| Claude Code, Codex CLI, Cursor, Grok CLI, Grok Build Agents Window | `history`, `preview`, `claim`, `checkpoint` |
+| Codex Desktop | `prepare_resume`, `resume_saved`, `prepare_save`, `propose_save` |
+
+<!-- client-setup:end -->
 
 After explicitly registering a session, use the MCP tools `history`, `preview`, `checkpoint` and `claim`. Only request a claim for the exact ID you reviewed. No agent tool can enable projects, change policy, correct records or forget them. An interactive binding is a user assertion. Never reuse a shared configuration across other conversations.
 
