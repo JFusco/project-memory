@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-25-rehearse-one-consistent-recovery-generation-0be3cff702.md]
-issue: 'https://github.com/JFusco/project-memory/issues/463'
+issue: 'https://github.com/jfusco/project-memory/issues/463'
+issues: ['https://github.com/jfusco/project-memory/issues/463']
 ---
 
 # Compare restored records before reconciling access
