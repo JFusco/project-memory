@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-25-read-connection-evidence-in-the-signed-mac-app-6201a5c40a.md]
-issue: 'https://github.com/JFusco/project-memory/issues/437'
+issue: 'https://github.com/jfusco/project-memory/issues/437'
+issues: ['https://github.com/jfusco/project-memory/issues/437']
 ---
 
 # Inspect one checkout without running maintenance
