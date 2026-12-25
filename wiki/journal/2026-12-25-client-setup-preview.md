@@ -1,7 +1,8 @@
 ---
 topics: [architecture, client-setup]
 plans: [2026-12-25-generate-setup-guidance-and-preview-selected-targets-eaf45cb04d.md]
-issue: 'https://github.com/JFusco/project-memory/issues/458'
+issue: 'https://github.com/jfusco/project-memory/issues/458'
+issues: ['https://github.com/jfusco/project-memory/issues/458']
 ---
 
 # Check the client and exact checkout before setup
