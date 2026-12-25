@@ -1,7 +1,8 @@
 ---
 topics: [lessons, architecture]
 plans: [2026-12-25-preserve-private-lesson-origin-separately-from-evidence-cc8555782c.md]
-issue: 'https://github.com/JFusco/project-memory/issues/468'
+issue: 'https://github.com/jfusco/project-memory/issues/468'
+issues: ['https://github.com/jfusco/project-memory/issues/468']
 ---
 
 # Distinguish who saved a lesson from who checked it
