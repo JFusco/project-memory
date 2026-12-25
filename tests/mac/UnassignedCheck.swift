@@ -155,7 +155,8 @@ extension Smoke {
       !empty.intro.isHidden, empty.intro.stringValue.contains("No unassigned drafts")
     else { throw Refusal.invalid }
     try await capture("unassigned-empty")
-    try await observer.verify(["lessonSection", "lessonSection"])
+    // With no appearance switch the entire native review stays off the web bridge.
+    try await observer.verify([])
 
     observer.reset()
     try await press("6")
