@@ -23,15 +23,14 @@ enum ConnectionDiagnostics {
 extension Smoke {
   static func connectionPanelCheck() async throws {
     try await ready()
-    try await click("#picker")
-    try await openProjectSettings()
+    try await click("#screen [data-action=project]")
+    try await screen("Project settings", selected: "")
     try await press("saved")
     try await press("activity")
     try await press("2")
-    try await screen("Connections")
-    for style in ["normal", "compact", "light"] {
+    try await screen("Client access")
+    for style in ["normal", "compact"] {
       if style == "compact" { host.window.setContentSize(NSSize(width: 880, height: 640)) }
-      if style == "light" { try await press("theme") }
       for _ in 0..<80 {
         if try await js("$('lesson-connections')?.querySelectorAll('h3').length") == "5" { break }
         try await pause(50)

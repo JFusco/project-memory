@@ -1,0 +1,155 @@
+body {
+  color-scheme: dark;
+}
+.container {
+  grid-template-rows: 62px minmax(0, 1fr);
+}
+#mast {
+  grid-column: 1/-1;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-bar);
+  justify-content: flex-start;
+  gap: clamp(24px, 5vw, 74px);
+}
+#mast .brand {
+  padding: 0;
+}
+#primary {
+  height: 100%;
+  gap: 26px;
+}
+#primary button {
+  height: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--color-muted);
+  font-weight: 600;
+  padding: 0;
+  border-bottom: 2px solid transparent;
+}
+#primary button[aria-current],
+#primary button:hover {
+  background: none;
+  color: var(--color-accent);
+  border-color: currentColor;
+}
+#mast > button {
+  margin-left: auto;
+}
+#rail[hidden] {
+  display: none;
+}
+#rail {
+  background: var(--color-bar);
+  padding-top: 18px;
+}
+#rail .on {
+  background: var(--color-selected);
+  color: var(--color-accent);
+}
+#workspace {
+  background: var(--color-canvas);
+}
+#workspace[data-layout="overview"] {
+  grid-column: 1/-1;
+}
+#workspace .notice {
+  order: 2;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-bar);
+}
+#privacy {
+  margin-left: auto;
+}
+#workspace[data-desktop-section] .notice {
+  order: 0;
+}
+#screen {
+  padding-block: 18px;
+}
+#screen h1 {
+  line-height: 1.27;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+#screen h1:focus {
+  outline: none;
+}
+.sheet > .row:first-child > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheet > .row:first-child > button {
+  flex: none;
+}
+.sheet > .panel.block,
+.sheet > .panel.pad,
+#pane-panel > .panel.block {
+  border-radius: 0;
+  background: none;
+  border-width: 1px 0 0;
+  padding-inline: 0;
+  box-shadow: none;
+}
+#screen .btn {
+  border-radius: 7px;
+}
+.sheet > .row:first-child {
+  margin-bottom: 17px;
+}
+#screen .segments {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  gap: 10px;
+}
+#screen .segment-marker {
+  background: none;
+  border-bottom: 2px solid var(--color-accent);
+  border-radius: 0;
+}
+#screen .segments button[aria-selected="true"] {
+  color: var(--color-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #projects:not([hidden]),
+  details[open] > :not(summary),
+  #lesson-connections > * {
+    animation: reveal 180ms ease-out;
+  }
+  #workspace:has([aria-busy="true"])::after {
+    content: "";
+    height: 2px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: var(--color-accent);
+    transform-origin: left;
+    pointer-events: none;
+    animation: read-progress 1.6s ease-out infinite;
+  }
+  @keyframes read-progress {
+    from {
+      transform: scaleX(0);
+    }
+    70% {
+      opacity: 0.85;
+    }
+    to {
+      transform: scaleX(1);
+      opacity: 0;
+    }
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

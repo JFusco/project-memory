@@ -95,7 +95,7 @@ extension Smoke {
       host.window.sendEvent(key)
     }
     try await waitForStatus("!!$('\(card.id)-result')")
-    try await screen(card.name, selected: "Connections")
+    try await screen(card.name, selected: "Client access")
   }
 
   static func verifyInstallation(_ card: InstallationCard, captureAs name: String) async throws {

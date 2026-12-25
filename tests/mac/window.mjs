@@ -255,6 +255,8 @@ try {
       ...[
         "Activity",
         "Bridge",
+        "DashboardMessages",
+        "PanelIntro",
         "CodexDesktopInstallation",
         "CursorInstallation",
         "Dashboard",
@@ -301,6 +303,7 @@ try {
         "ProposalSettingsActions",
         "ProposalSettingsView",
         "Selection",
+        "WindowProjects",
         "SignedInstallation",
         "UnassignedReview",
         "UnassignedView",

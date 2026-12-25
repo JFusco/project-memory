@@ -30,7 +30,7 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     window.delegate = self
     window.title = "Project Memory"
     window.isReleasedWhenClosed = false
-    window.backgroundColor = NSColor(srgbRed: 8 / 255, green: 19 / 255, blue: 31 / 255, alpha: 1)
+    window.backgroundColor = NSColor(srgbRed: 2 / 255, green: 5 / 255, blue: 12 / 255, alpha: 1)
     window.contentMinSize = NSSize(width: 880, height: 640)
     window.isRestorable = false
     window.center()
@@ -103,12 +103,7 @@ extension Dashboard {
     guard sources == nil, web?.isHidden == false, let workspace = window.contentView as? LessonWorkspace,
       workspace.editor == nil, !lessonReceipt.nativeBusy, bridge?.review.presenting == false,
       window.attachedSheet == nil, !closed else { return }
-    // Only the theme comes from the page. The menu and all approvals stay native.
-    web.evaluateJavaScript("!document.body.classList.contains('light')") { [weak self, weak workspace] value, _ in
-      guard let self, let workspace, self.window.contentView === workspace else { return }
-      let dark = value as? Bool ?? (self.window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
-      self.showSources(dark: dark)
-    }
+    showSources(dark: true)
   }
 
   func showSources(dark: Bool) {

@@ -51,6 +51,7 @@ import AppKit
     subviews.first?.setAccessibilityHidden(!view.inline)
     unassignedView = view
     addSubview(view, positioned: .above, relativeTo: nil)
+    introduce(view)
     needsLayout = true
     layoutSubtreeIfNeeded()
     view.configureFocus(nil, takeFocus: takeFocus)
@@ -90,6 +91,7 @@ import AppKit
     addSubview(shield)
     sourceView = view
     addSubview(view, positioned: .above, relativeTo: shield)
+    introduce(view)
     needsLayout = true
     layoutSubtreeIfNeeded()
     guard let window else { return }
@@ -105,6 +107,7 @@ import AppKit
     sourceView?.isHidden = true
     desktopView = page
     addSubview(page, positioned: .above, relativeTo: shield)
+    introduce(page)
     needsLayout = true
     layoutSubtreeIfNeeded()
     page.configureFocus()
@@ -115,6 +118,7 @@ import AppKit
     desktopView?.removeFromSuperview()
     desktopView = nil
     sourceView?.isHidden = false
+    if let sourceView { introduce(sourceView) }
     window?.makeFirstResponder(sourceView?.desktop)
   }
 
@@ -161,6 +165,7 @@ import AppKit
     unassignedView?.isHidden = true
     subviews.first?.setAccessibilityHidden(true)
     addSubview(active.view, positioned: .above, relativeTo: nil)
+    introduce(active.view)
     needsLayout = true
     layoutSubtreeIfNeeded()
     active.activate()

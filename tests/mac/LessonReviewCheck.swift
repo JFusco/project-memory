@@ -52,14 +52,14 @@ extension Smoke {
   static func reviewPreview(_ name: String) async throws {
     try await expect("Claude Code, Codex CLI · Same commit")
     try await verify("document.querySelectorAll('.inbox-card button').length===2 && !JSON.stringify(snapshot).includes('Flush the last') && !JSON.stringify(snapshot).includes('Compared row counts')")
-    if !name.contains("light") { try await interruptedList() }
+    if !name.contains("compact") { try await interruptedList() }
     let panel = try await openDraft()
     try LessonPresentationCheck.collapsed(panel.view)
     try await checkRail(panel)
     guard host.window.attachedSheet == nil, host.window.firstResponder === panel.view.fields[0].text,
       panel.view.frame.maxX == host.window.contentView?.bounds.maxX else { throw Refusal.invalid }
     try await js("window.duplicate='',post('lessonOpen',{generation,index:1,dark:true}).then(r=>window.duplicate=r.state),undefined")
-    let colors = LessonPanelColors(dark: !name.contains("light"))
+    let colors = LessonPanelColors(dark: true)
     for (token, color) in [("edge", colors.inputBorder), ("accent", colors.mint), ("field", colors.field), ("ink", colors.bright), ("muted", colors.muted)] {
       guard let rgb = color.usingColorSpace(.sRGB) else { throw Refusal.invalid }
       let components = [rgb.redComponent, rgb.greenComponent, rgb.blueComponent]
@@ -129,6 +129,7 @@ extension Smoke {
   static func selectLessons() async throws {
     useLessons = true
     try await ready()
+    try await openLessonsFromHome()
     try await click("#picker")
     try await screen("Lessons")
     try await openProjectSettings()
@@ -152,9 +153,6 @@ extension Smoke {
       return
     }
     let verified = args[8] == "verified"
-    if (try await js("document.body.classList.contains('light')") == "true") == verified {
-      try await press("theme")
-    }
     let panel = try await openDraft()
     guard !panel.view.claim.isHidden, panel.view.claim.state == .off else {
       print("Missing test-file selection choice")

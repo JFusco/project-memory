@@ -144,7 +144,7 @@ extension Smoke {
 
   static func sourcesShortcut() async throws {
     try await press("2")
-    try await screen("Connections")
+    try await screen("Client access")
     guard let bridge = host.bridge else { throw Refusal.invalid }
     guard let token = Int(try await js("generation")) else { throw Refusal.invalid }
     for action in ["lessonSection", "lessonSources"] {
@@ -167,7 +167,7 @@ extension Smoke {
     try await observer.verify(["lessonSources"])
     panel.view.back.performClick(nil)
     guard host.sources == nil, host.web.acceptsFirstResponder else { throw Refusal.invalid }
-    try await screen("Connections")
+    try await screen("Client access")
     try await press("6")
     try await screen("Lessons")
   }

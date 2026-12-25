@@ -3,12 +3,16 @@ const post = (action, fields = {}) =>
 let labels = {},
   epoch = 0,
   generation,
-  page = 6,
+  page = 0,
   snapshot = {};
 const side = $("side"),
   screenRoot = $("screen");
-document.querySelector(".brand").innerHTML = ico("mark") + "<b>Memory</b>";
-side.innerHTML = [6, 1, 2]
+document.querySelector(".brand").innerHTML =
+  ico("mark") + "<b>Project Memory</b>";
+$("primary").innerHTML = [0, 4]
+  .map((i) => btn(ico(screens[i][1]) + screens[i][0], i, "nav-item"))
+  .join("");
+side.innerHTML = [5, 1, 6, 2]
   .map((i) => btn(ico(screens[i][1]) + screens[i][0], i, "nav-item"))
   .join("");
 function picker() {
@@ -41,7 +45,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 let clientReturn, timelineReturn;
-function begin(action, kind = "list", index, inPlace = false) {
+function begin(action, kind = "list", index) {
   const route = {
     action,
     page,
@@ -50,15 +54,26 @@ function begin(action, kind = "list", index, inPlace = false) {
     tab: page === 5 ? activity.tab : 0,
     reports: page === 6 && snapshot.lessonView?.kind === "reports",
   };
+  const global = page === 0 || page === 4;
+  $("rail").hidden = global;
+  $("workspace").setAttribute("data-layout", global ? "overview" : "detail");
+  $("primary")
+    .querySelectorAll("button")
+    .forEach((b) => {
+      const current =
+        Number(b.dataset.action) === (page === 4 || page === 2 ? 4 : 0);
+      if (current) b.setAttribute("aria-current", global ? "page" : "location");
+      else b.removeAttribute("aria-current");
+    });
   side.querySelectorAll("button").forEach((b) => {
-    const owner =
-      page === 5 ? 2 : snapshot.lessonView?.kind === "reports" ? 1 : page;
+    const owner = snapshot.lessonView?.kind === "reports" ? 1 : page;
     const current = owner === Number(b.dataset.action);
     b.classList.toggle("on", current);
     if (current) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
-  return { route, before: inPlace ? stopMotion() : takePosition(route) };
+  stopMotion();
+  return { route };
 }
 // Client cards and Back replace the sheet synchronously, without a bridge read.
 function clientTransition() {
@@ -66,7 +81,7 @@ function clientTransition() {
   return begin("client", fromList ? (clientReturn ? "card" : "list") : "apps");
 }
 function render(html, move = false, change = clientTransition()) {
-  const { route, before } = change;
+  const { route } = change;
   screenRoot.innerHTML = '<div class="sheet">' + html + "</div>";
   const scroll = screenRoot.parentElement;
   scroll.scrollTop = 0;
@@ -89,7 +104,7 @@ function render(html, move = false, change = clientTransition()) {
       }
     }
   }
-  showMotion(before, route);
+  showMotion(screenRoot.firstElementChild);
   if (move) screenRoot.querySelector("h1")?.focus({ preventScroll: true });
 }
 function restoreRecord(prior, records) {
@@ -145,8 +160,6 @@ function failed(error, outcome) {
 }
 async function visit(action, where = page, index, lessonTarget) {
   menu(false);
-  if (page === 6 && openingEpoch === epoch)
-    document.querySelector('[data-action="theme"]').disabled = false;
   const was = page,
     oldLabels = labels;
   const id = ++epoch,
@@ -155,7 +168,7 @@ async function visit(action, where = page, index, lessonTarget) {
   stopLoading();
   const clientView =
     action === "project" &&
-    page === 2 &&
+    [2, 4].includes(page) &&
     screenRoot.querySelector('[data-action="client-done"]')
       ? screenRoot.firstElementChild
       : null;
@@ -183,12 +196,7 @@ async function visit(action, where = page, index, lessonTarget) {
     was === where &&
     action === "view" &&
     screenRoot.querySelector('.segments [data-action="' + selected + '"]');
-  let change = begin(
-    action,
-    index === undefined ? "list" : action,
-    index,
-    !!tab,
-  );
+  let change = begin(action, index === undefined ? "list" : action, index);
   let panel;
   if (tab) panel = startPane(tab);
   else screenRoot.replaceChildren();
@@ -223,12 +231,20 @@ async function visit(action, where = page, index, lessonTarget) {
       clientReturn = undefined;
       if (response.cancelled) change.route.action = "cancelled";
       if (action === "project" && labels.project && !response.cancelled) {
-        if (page !== 3) page = 6;
+        if (page === 0 || page === 4) page = 3;
+        else if (page !== 3) page = 6;
         snapshot = {};
         activity = initial();
         change = begin(action);
       }
-      if (labels.project && page !== 3) {
+      if (page === 0 || page === 4) {
+        startLoading(id, change.route);
+        next.projects = await post(
+          page === 0 ? "projectTotals" : "projectClients",
+          { generation },
+        );
+        next.asOf = Date.now();
+      } else if (labels.project && page !== 3) {
         if (action !== "close") startLoading(id, change.route);
         const reads = page === 5 ? requests() : {};
         if (page === 6) {
@@ -295,17 +311,19 @@ async function visit(action, where = page, index, lessonTarget) {
       return;
     }
     const html =
-      page === 3
-        ? setup()
-        : !labels.project
-          ? welcome(page)
-          : page === 1
-            ? tasks(next, index)
-            : page === 5
-              ? dashboard(next)
-              : page === 6
-                ? lessons(next.lessons, next.lessonView)
-                : connections(next);
+      page === 0 || page === 4
+        ? comparison(next, page === 4)
+        : page === 3
+          ? setup()
+          : !labels.project
+            ? welcome(page)
+            : page === 1
+              ? tasks(next, index)
+              : page === 5
+                ? dashboard(next)
+                : page === 6
+                  ? lessons(next.lessons, next.lessonView)
+                  : connections(next);
     const restoreTab = lessonTarget && next.lessonView?.kind !== "reports";
     render(html, epoch > 1 && !restoreTab, change);
     showDesktopSection(id);
@@ -327,7 +345,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const a = b.dataset.action;
   if (
-    page === 2 &&
+    [2, 4].includes(page) &&
     b.classList.contains("app-choice") &&
     appNames.has(a.slice(7))
   ) {
@@ -337,18 +355,18 @@ document.addEventListener("click", (e) => {
   if (a === "lesson-reports" && page === 1)
     return visit("view", 6, undefined, { kind: "reports", page: 0 });
   if (a.startsWith("lesson-")) return lessonAction(b);
-  if (a === "theme") {
-    if (b.disabled) return;
-    b.textContent = document.body.classList.toggle("light")
-      ? "Dark mode"
-      : "Light mode";
-    if (page === 6 && $("workspace").hasAttribute("data-desktop-section"))
-      showDesktopSection(epoch);
-  } else if (a === "6" && snapshot.lessonView?.kind === "reports")
+  if (page === 4 && (a === "by-client" || a === "by-project")) {
+    byClient = a === "by-client";
+    render(comparison(snapshot, true), false, begin("group"));
+    screenRoot.querySelector('[data-action="' + a + '"]').focus();
+    return;
+  }
+  if (a === "6" && snapshot.lessonView?.kind === "reports")
     visit("view", 6, undefined, { kind: "pending", page: 0 });
-  else if (["1", "2", "3", "5", "6"].includes(a)) visit("view", Number(a));
+  else if (["0", "1", "2", "3", "4", "5", "6"].includes(a))
+    visit("view", Number(a));
   else if (a.startsWith("task-")) visit("task", page, Number(a.slice(5)));
-  else if (page === 2 && clientAction(a)) return;
+  else if ([2, 4].includes(page) && clientAction(a)) return;
   else if (page === 5 && changeFilter(a) !== false) return;
   else visit(a, a === "close" ? 6 : page);
 });

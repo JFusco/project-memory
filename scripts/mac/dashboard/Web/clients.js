@@ -97,7 +97,7 @@ function connections({ permissions, clientActivity, connectionDiagnostics }) {
     source("Last activity", "activity", "Activity");
   return (
     heading(
-      "Connections",
+      "Client access",
       "Saved task access and lesson permissions are managed separately.",
       connectionActions(),
     ) +

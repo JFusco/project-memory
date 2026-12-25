@@ -18,6 +18,8 @@ const source = [
   "inbox",
   "lesson-actions",
   "lesson-section",
+  "projects",
+  "matrix",
   "navigation",
 ]
   .map((name) => readFileSync(web + name + ".js", "utf8"))
@@ -33,6 +35,7 @@ test("before choosing a project, each destination is usable and no data is read"
     if (action === "project" && pick) selected = true;
     if (action === "close") selected = false;
     return {
+      value: [],
       generation: calls.length,
       labels: selected ? { project: "Calendar" } : {},
       cancelled: action === "project" && !pick,
@@ -60,10 +63,10 @@ test("before choosing a project, each destination is usable and no data is read"
     for (const [id, title] of [
       null,
       "Saved tasks",
-      "Connections",
+      "Client access",
       "Project settings",
       null,
-      "Activity",
+      "Capture",
       "Lessons",
     ].entries()) {
       if (!title) continue;
@@ -72,7 +75,7 @@ test("before choosing a project, each destination is usable and no data is read"
         const html = app.content();
         assert.match(html, new RegExp("<h1[^>]*>" + title + "</h1>"));
         assert.match(html, /data-action="project">Choose project/);
-        const active = id === 5 ? 2 : id;
+        const active = id;
         assert.equal(app.buttons[active].classList.on, true);
         assert.equal(app.buttons[active]["aria-current"], "page");
         assert.equal(
@@ -94,7 +97,7 @@ test("before choosing a project, each destination is usable and no data is read"
   await app.visit("view", 5);
   app.filter().kind = "checkpoint";
   await app.visit("project");
-  assert.match(app.content(), /<h1[^>]*>Activity<\/h1>/);
+  assert.match(app.content(), /<h1[^>]*>Capture<\/h1>/);
   assert.equal(app.filter().kind, "checkpoint");
   assert.match(app.picker(), /<span>Calendar<\/span>/);
   assert.doesNotMatch(app.content(), /data-action="project">Choose project/);
@@ -105,7 +108,14 @@ test("before choosing a project, each destination is usable and no data is read"
   await checkDestinations();
   assert.equal(
     calls.every((action) =>
-      ["view", "refresh", "project", "close", "lessonSection"].includes(action),
+      [
+        "view",
+        "refresh",
+        "project",
+        "close",
+        "projectTotals",
+        "lessonSection",
+      ].includes(action),
     ),
     true,
   );

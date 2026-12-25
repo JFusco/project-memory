@@ -10,63 +10,6 @@
   position: relative;
   isolation: isolate;
 }
-.departure {
-  position: absolute;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: -1;
-}
-.departure-surface {
-  overflow: clip;
-  position: absolute;
-  inset: 0;
-}
-.departure-surface > i {
-  position: absolute;
-  background: var(--color-panel);
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-}
-#side,
-.subnav,
-#modes {
-  isolation: isolate;
-}
-#side {
-  position: relative;
-  z-index: 1;
-}
-#modes button,
-#side button,
-.subnav button {
-  position: relative;
-}
-#modes button.on,
-#side button.on,
-.light #side button.nav-item.on {
-  background: transparent;
-}
-.glide {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  transform-origin: top left;
-  background: var(--color-selected);
-  z-index: -1;
-}
-.subnav .on {
-  border-color: transparent;
-}
-.subnav .glide {
-  top: 100%;
-  height: 2px;
-  background: var(--color-accent);
-}
-.subnav button:disabled {
-  color: var(--color-disabled);
-  cursor: default;
-}
 @media (prefers-reduced-motion: no-preference) {
   button,
   summary,
@@ -105,10 +48,5 @@
   *::after {
     transition: none !important;
     animation: none !important;
-  }
-}
-@media (forced-colors: active) {
-  .glide {
-    border-bottom: 3px solid Highlight;
   }
 }

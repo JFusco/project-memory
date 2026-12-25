@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const paths = {
-  mark: "M12 3 3 8v9l9 5 9-5V8L12 3ZM3 8l9 5 9-5M12 13v9M7 5.8l9 5.2",
+  mark: "M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5",
   folder: "M2 6a2 2 0 012-2h5l2 3h9a2 2 0 012 2v10H2ZM2 10h20",
   down: "m7 10 5 5 5-5",
   home: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -41,12 +41,12 @@ const btn = (label, k, style = "btn") =>
   "</button>";
 
 const screens = [
-  null,
+  ["Projects", "folder"],
   ["Saved tasks", "out"],
-  ["Connections", "link"],
+  ["Client access", "shield"],
   ["Project settings", "shield"],
-  null,
-  ["Activity", "clock"],
+  ["Connections", "link"],
+  ["Capture", "clock"],
   ["Lessons", "book"],
 ];
 function segments(group, name, items, selected, style) {

@@ -16,10 +16,10 @@ function activateTab(target) {
     y = from.top - to.top;
   const w = from.width / to.width,
     h = from.height / to.height;
-  if (!x && !y && w === 1 && h === 1) return;
+  if (y || (!x && w === 1 && h === 1)) return;
   marker.animate(
     [
-      { transform: `translate(${x}px,${y}px) scale(${w},${h})` },
+      { transform: `translateX(${x}px) scale(${w},${h})` },
       { transform: "none" },
     ],
     { duration: 180, easing: "cubic-bezier(0.16,1,0.3,1)" },
@@ -58,4 +58,5 @@ function updatePane(panel, data) {
     $("tree-label").textContent = label ? " · " + label : "";
     panel.innerHTML = lessonPane(data.lessons, data.lessonView);
   } else panel.innerHTML = activityPane(data);
+  showMotion(panel);
 }

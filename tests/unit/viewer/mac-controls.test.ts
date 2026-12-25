@@ -27,7 +27,9 @@ test("dashboard spacing never redefines a Tailwind container width", () => {
   assert.deepEqual(overlaps(tokens), []);
 });
 
-test("light mode replaces each dark color with the same semantic name", () => {
+test("native palette keys stay paired while dashboard navigation is dark only", () => {
+  assert.doesNotMatch(web("index.html"), /data-action="theme"|Light mode/);
+  assert.doesNotMatch(web("navigation.js"), /toggle\("light"/);
   const [dark, light] = web("tokens/colors.css").split("body.light {");
   const names = (block: string) =>
     [...block.matchAll(/--color-([\w-]+):/g)].map((match) => match[1]).sort();
@@ -35,7 +37,7 @@ test("light mode replaces each dark color with the same semantic name", () => {
   assert.ok(all.includes("accent"));
   assert.equal(new Set(all).size, all.length);
   assert.deepEqual(names(light), all);
-  assert.match(dark, /--color-accent: #80e7c6;/);
+  assert.match(dark, /--color-accent: #9deaca;/);
   assert.match(light, /--color-accent: #006654;/);
 });
 

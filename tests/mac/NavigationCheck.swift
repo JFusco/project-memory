@@ -1,7 +1,7 @@
 import AppKit
 
 extension Smoke {
-  // Compare rendered web controls with the signed AppKit metrics in both themes.
+  // Compare rendered web controls with the signed AppKit metrics in dark mode.
   static func checkSelects(_ count: Int) async throws {
     let height = Int(LessonPanelColors.height), radius = Int(LessonPanelColors.radius)
     let font = Int(LessonPanelColors.size), icon = Int(LessonPanelColors.icon)
@@ -78,7 +78,7 @@ extension Smoke {
   static func openActivity() async throws {
     try await click("#side [data-action='2']")
     try await click("#screen [data-action='5']")
-    try await screen("Activity", selected: "Connections")
+    try await screen("Capture")
   }
 
   static func sidebarProbe() async throws {
@@ -87,21 +87,27 @@ extension Smoke {
         const nav = $('side'), buttons = [...nav.querySelectorAll('button')];
         window.sidebarProbe = () => nav === $('side') && nav.querySelectorAll('button').length === buttons.length &&
           buttons.every((b,i) => b === nav.querySelectorAll('button')[i]);
-        return buttons.map(b => b.dataset.action).join() === '6,1,2' &&
+        return buttons.map(b => b.dataset.action).join() === '5,1,6,2' &&
           !document.querySelector('[data-action=close]');
       })()
     """)
+  }
+
+  static func openLessonsFromHome() async throws {
+    if try await js("page === 0") == "true" {
+      try await click("#screen [data-action='6']")
+    }
   }
 
   static func firstLaunch() async throws {
     try await ready()
     try await screen("Lessons")
     try await sidebarProbe()
-    for (action, name) in [("1", "Saved tasks"), ("2", "Connections"), ("6", "Lessons")] {
+    for (action, name) in [("1", "Saved tasks"), ("2", "Client access"), ("6", "Lessons")] {
       try await click("#side [data-action='\(action)']")
       try await screen(name)
       try await verify("document.activeElement === document.querySelector('#screen h1')")
-      if name == "Connections" { try await clientsBeforeProject() }
+      if name == "Client access" { try await clientsBeforeProject() }
       try await press("refresh")
       try await screen(name)
       try await cancelPicker("#screen [data-action=project]")
@@ -122,7 +128,7 @@ extension Smoke {
     try await click("#side [data-action='2']")
     try await verify("document.querySelectorAll(\"#screen [data-action='3']\").length === 1")
     try await click("#screen [data-action='5']")
-    try await screen("Activity", selected: "Connections")
+    try await screen("Capture")
     try await expect("Choose an activity folder")
     try await verify("document.querySelectorAll(\"#screen [data-action='3']\").length === 1")
     try await capture("empty-activity")
@@ -183,17 +189,14 @@ extension Smoke {
     try await verify("document.querySelectorAll('.inbox-card').length === 2")
     try await verify("!JSON.stringify(snapshot).includes('binding') && !JSON.stringify(snapshot).includes('ref\"')")
     host.window.setContentSize(NSSize(width: 1190, height: 780))
-    if try await js("document.body.classList.contains('light')") == "true" { try await press("theme") }
     try await capture("inbox-dark")
     try await reviewPreview("in-app-review-dark")
-    try await press("theme")
     host.window.setContentSize(NSSize(width: 880, height: 640))
-    try await capture("inbox-light-compact")
-    try await reviewPreview("in-app-review-light-compact")
+    try await capture("inbox-dark-compact")
+    try await reviewPreview("in-app-review-dark-compact")
     try await rapidSegments(["lesson-pending", "lesson-saved"])
     try await expect("Keyboard focus went back")
-    try await capture("saved-lessons-light")
-    try await press("theme")
+    try await capture("saved-lessons-compact-dark")
     try await capture("saved-lessons-dark")
     try await decisionChecks()
     try await press("1")
@@ -214,7 +217,6 @@ extension Smoke {
     try await verify("document.activeElement === document.querySelector('#screen h1')")
     try await verify("!document.querySelector('#screen [data-action^=task]')")
     host.window.setContentSize(NSSize(width: 1190, height: 780))
-    if try await js("document.body.classList.contains('light')") == "true" { try await press("theme") }
     try await capture("task-reports-dark")
     try await checkSelects(2)
     try await js("$('lesson-evidence').focus(),$('lesson-evidence').value='verified',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
@@ -225,8 +227,7 @@ extension Smoke {
     try await capture("verified-dark")
     try await js("$('lesson-evidence').value='',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
     try await expect("2 of 2 visible")
-    try await press("theme")
-    try await capture("task-reports-light")
+    try await capture("reports-compact")
     try await checkSelects(2)
     try await js("$('lesson-evidence').focus(),$('lesson-evidence').value='reported',$('lesson-evidence').dispatchEvent(new Event('change',{bubbles:true}))")
     try await expect("The last row was missing without a line break")
@@ -247,7 +248,7 @@ extension Smoke {
   }
 
   static func projectLinks() async throws {
-    for (action, name) in [("1", "Saved tasks"), ("2", "Connections"), ("6", "Lessons")] {
+    for (action, name) in [("1", "Saved tasks"), ("2", "Client access"), ("6", "Lessons")] {
       try await click("#side [data-action='\(action)']")
       try await screen(name)
       try await openProjectSettings()

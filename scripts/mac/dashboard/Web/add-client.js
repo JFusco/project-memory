@@ -100,7 +100,13 @@ function clientAction(action) {
   else if (action === "cursor-check") checkInstallation("cursor");
   else if (action === "grok-build-check") checkInstallation("grok-build");
   else if (action === "client-done") {
-    render(labels.project ? connections(snapshot) : welcome(2));
+    render(
+      page === 4
+        ? comparison(snapshot, true)
+        : labels.project
+          ? connections(snapshot)
+          : welcome(2),
+    );
     screenRoot.querySelector('[data-action="add-client"]').focus();
   } else if (
     action.startsWith("client-") &&
@@ -114,7 +120,7 @@ function clientAction(action) {
 document.addEventListener("keydown", (e) => {
   if (
     e.key !== "Escape" ||
-    page !== 2 ||
+    ![2, 4].includes(page) ||
     !$("projects").hidden ||
     e.isComposing
   )

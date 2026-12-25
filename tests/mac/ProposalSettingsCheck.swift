@@ -20,7 +20,7 @@ extension Smoke {
     guard let bridge = host.bridge else { throw Refusal.invalid }
     host.window.makeFirstResponder(host.web)
     let automatic = host.window.autorecalculatesKeyViewLoop
-    // A failed theme preference must not block the native menu or its Back button.
+    // An inaccessible web page must not block the native menu or its Back button.
     try await js("Object.defineProperty(document.body, 'classList', { configurable: true, get() { throw Error() } })")
     host.openLessonSources()
     for _ in 0..<100 {
@@ -380,9 +380,8 @@ extension Smoke {
     try await press("6")
     try await screen("Lessons")
     let original = space.bounds.size
-    try await press("theme")
     host.window.setContentSize(NSSize(width: 880, height: 640))
-    let next = ProposalSettings(host, frame: space.bounds, dark: false)
+    let next = ProposalSettings(host, frame: space.bounds, dark: true)
     host.sources = next
     space.showSources(next.view)
     next.currentPath = path
@@ -401,11 +400,11 @@ extension Smoke {
     try await pause()
     let rail = try await js("document.querySelector('.sidebar').getBoundingClientRect().right")
     guard Double(rail) == next.view.frame.minX, next.view.frame.maxX == space.bounds.width,
-      !next.view.colors.dark, next.view.primary.isEnabled,
+      next.view.colors.dark, next.view.primary.isEnabled,
       [next.view.detail, next.view.help, next.view.status].allSatisfy({
         $0.cell!.cellSize(forBounds: $0.bounds).height <= $0.bounds.height
       }) else { throw Refusal.invalid }
-    try await capture("lesson-source-compact-light")
+    try await capture("lesson-source-compact-dark")
     try await desktopSettingsCheck(next, compact: true)
     let compact = next.view
     for state in ProposalEnrollment.reasons.keys.sorted() {
@@ -449,7 +448,6 @@ extension Smoke {
     try await screen("Lessons")
     guard try await js("generation") != generation else { throw Refusal.invalid }
     host.window.setContentSize(original)
-    try await press("theme")
     print("Returned to refreshed Lessons without previous content")
   }
 }
