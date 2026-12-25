@@ -96,3 +96,19 @@ export function replacement(
     ].join("\n"),
   };
 }
+
+export function taskMenu(
+  titles: readonly string[],
+  counts: { title: string; total: number }[],
+) {
+  const items = ["Start new", ...titles.map((t) => "Resume · " + t)];
+  const indexes: number[] = [];
+  titles.forEach((title, index) => {
+    const count = counts.find((row) => row.title === title)?.total;
+    if (count) {
+      indexes.push(index);
+      items.push(`Drafts (${count}) · ${title}`);
+    }
+  });
+  return { items, indexes };
+}

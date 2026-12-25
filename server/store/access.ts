@@ -3,7 +3,8 @@ import { reservationTimeout } from "../projects/reservation-timeout.ts";
 import { storeFile } from "./file.ts";
 import { checkCompatibility } from "./compatibility.ts";
 import { ensureSkipCounts, initialize } from "./schema.ts";
-import { expire } from "../retention/expire.ts";
+import { pruneDrafts } from "./drafts.ts";
+import { cutoff, expire } from "../retention/expire.ts";
 
 export type Store = { db: DatabaseSync; now: number };
 export type Policy = { name: string; enabled: number; events: number };
@@ -46,6 +47,7 @@ export function access<T>(
     if (fresh) initialize(db);
     ensureSkipCounts(db);
     expire(db, now);
+    pruneDrafts(db, cutoff(now));
     db.exec("SAVEPOINT operation");
     let result: { ok: true; value: T } | { ok: false; error: unknown };
     try {
@@ -56,6 +58,7 @@ export function access<T>(
     }
     // A changed selection must abort the entire reservation, even when the
     // operation failed and only the earlier maintenance would be committed.
+    if (result.ok) pruneDrafts(db, cutoff(now));
     if (expected) verify();
     reservationTimeout(deadline);
     if (!result.ok) {

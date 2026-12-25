@@ -1,3 +1,4 @@
+import { pendingReview, consume, type Header } from "./pending.ts";
 import { randomUUID } from "node:crypto";
 import { identity, type Identity } from "../projects/identity.ts";
 import { access, type Store } from "../store/access.ts";
@@ -106,6 +107,7 @@ export function localReview(home: string, repo: Identity, clock: () => number) {
       update: ReturnType<typeof proposal>,
       active: () => boolean,
       fresh = active,
+      header?: Header,
     ) {
       if (closed || (label !== null && update.label !== label)) throw Error();
       const saved = access(home, repo.project, (s) => {
@@ -120,6 +122,11 @@ export function localReview(home: string, repo: Identity, clock: () => number) {
             throw Error("Review a fresh list or use a distinct title");
           initializeDiscovery(s.db);
         } else verify(s);
+        if (header) {
+          if (!read.task || !label || header.version !== read.result.version)
+            throw Error("Draft is stale");
+          consume(s, here, read.task, label, { header, update });
+        }
         const receipt = randomUUID();
         const saved = autosave(
           s,
@@ -142,7 +149,14 @@ export function localReview(home: string, repo: Identity, clock: () => number) {
       closed = true;
       return saved;
     }
-    return { ...read, label, finish, save, canCreate };
+    return {
+      ...read,
+      label,
+      finish,
+      save,
+      canCreate,
+      pending: pendingReview(home, repo, verify, label),
+    };
   }
   function close() {
     if (closed) return;

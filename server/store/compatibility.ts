@@ -1,3 +1,4 @@
+import { initializeDrafts } from "./drafts.ts";
 import { initializeShares } from "./sharing.ts";
 import { initializeProofs } from "./proof.ts";
 import { initializeLearning } from "./learning.ts";
@@ -35,9 +36,17 @@ function supportedLayouts() {
         ),
       );
     }
-    const versions = new Map<number, string>();
-    const remember = (version: number) =>
-      versions.set(version, JSON.stringify(catalog(reference)));
+    const versions = new Map<number, Set<string>>();
+    const remember = (version: number) => {
+      const allowed = new Set([JSON.stringify(catalog(reference))]);
+      if (version >= 4) {
+        reference.exec("SAVEPOINT drafts");
+        initializeDrafts(reference);
+        allowed.add(JSON.stringify(catalog(reference)));
+        reference.exec("ROLLBACK TO drafts; RELEASE drafts");
+      }
+      versions.set(version, allowed);
+    };
     initializeSelection(reference);
     remember(3);
     initializeDiscovery(reference);
@@ -97,7 +106,8 @@ export function checkCompatibility(
   if (
     version === 1
       ? !layouts.original.has(schema)
-      : typeof version !== "number" || layouts.versions.get(version) !== schema
+      : typeof version !== "number" ||
+        !layouts.versions.get(version)?.has(schema)
   )
     throw Error("Incompatible store");
   const rows = db.prepare("SELECT id FROM project LIMIT 2").all();
