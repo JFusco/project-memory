@@ -510,7 +510,7 @@ test("only the editor identifies a privacy-rejected field, without returning its
   const { project, tree, revision, epoch } = origin;
   const scope = { project, tree, revision, epoch };
   for (const field of ["problem", "fix", "check"] as const) {
-    const refused = { ...raw, [field]: "Read the password prompt" };
+    const refused = { ...raw, [field]: "password=synthetic" };
     assert.equal(reviewDraft(scope, refused), field);
     assert.equal(lessonDraft(scope, refused), null);
   }

@@ -7,6 +7,7 @@ import { fields } from "../privacy/filter.ts";
 
 export type PanelItem = Omit<ReviewItem, "ref" | "blocked"> & {
   measurement?: Measurement;
+  reportReceipt?: string;
   hintOptIn?: true;
   correction?: Correction;
   project: string;

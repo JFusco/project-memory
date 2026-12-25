@@ -51,7 +51,7 @@ test("a separate save after confirmation still requires corrected wording and a 
       offers.push([item.canSave, item.correction, accepted]);
       if (offers.length === 1) return confirm;
       return offers.length === 2
-        ? { ...save, fix: "Omit the password label" }
+        ? { ...save, fix: "password=synthetic" }
         : save;
     },
     () => ++accepted === 1,

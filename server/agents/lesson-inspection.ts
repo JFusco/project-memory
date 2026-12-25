@@ -42,6 +42,7 @@ export function lessonInspection(
     confirm(s);
     return {
       proof,
+      reportReceipt: target?.receipt,
       epoch: scope.epoch,
       value: { items: targets.map((t) => t.item), withheld, full, more },
       binding: anchor,

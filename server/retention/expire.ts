@@ -1,10 +1,13 @@
 import { hasLearning } from "../store/learning.ts";
+import { hasOrigin } from "../store/origin.ts";
 import { hasInbox } from "../store/inbox.ts";
 import { localDay } from "./day.ts";
 import type { DatabaseSync } from "node:sqlite";
 export const cutoff = (now: number) => now - 30 * 86400000;
 export function expireInbox(db: DatabaseSync, now: number) {
   const before = cutoff(now);
+  if (hasOrigin(db))
+    db.prepare("DELETE FROM lesson_suppression WHERE forgotten<=?").run(before);
   db.prepare("DELETE FROM lesson_pending WHERE created<=?").run(before);
   db.prepare("DELETE FROM lesson_dismissals WHERE dismissed<=?").run(before);
 }

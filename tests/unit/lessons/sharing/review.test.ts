@@ -99,6 +99,8 @@ test("reject unfiltered, invalid and private proposals before showing the review
     "",
     "email@example.org",
     "a/b",
+    "Resetting a password failed",
+    "API token expired",
     "test\ncase",
     "x".repeat(161),
     rule.hint,

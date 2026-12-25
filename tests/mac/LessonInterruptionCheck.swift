@@ -76,7 +76,7 @@ extension Smoke {
     else { throw Refusal.invalid }
     var choice = display.filter { ["problem", "check", "operation", "symptom"].contains($0.key) }
     choice["action"] = "save"
-    choice["fix"] = "Omit the password label"
+    choice["fix"] = "password=synthetic"
     try await channel.send(JSONSerialization.data(withJSONObject: ["nonce": nonce, "choice": choice] as Object))
     let second = try await receive(channel)
     guard let fresh = second["nonce"] as? String, fresh != nonce, second["display"] is Object

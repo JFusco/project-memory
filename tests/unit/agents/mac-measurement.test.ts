@@ -8,11 +8,19 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import type { PanelItem } from "../../../server/agents/lesson-panel.ts";
+import { access } from "../../../server/store/access.ts";
+import { identity } from "../../../server/projects/identity.ts";
+import { inboxCard } from "../../../server/lessons/inbox/card.ts";
+import { savedHintTokens } from "../../../server/lessons/inbox/saved.ts";
+import { insertPrivateLesson } from "../../../server/lessons/inbox/save.ts";
+import { reviewTargets } from "../../../server/lessons/inbox/review.ts";
 import { reviewOnMac } from "../../../server/agents/mac-review.ts";
 import { panelChoice } from "../../../server/agents/lesson-panel.ts";
 import {
   inventoryClaim,
   inventoryHintClaim,
+  recordProvenance,
 } from "../../../server/lessons/inbox/provenance.ts";
 import { withRoster } from "../../../server/store/proposal-roster.ts";
 import { storeFile } from "../../../server/store/file.ts";
@@ -276,4 +284,83 @@ test("the signed review can opt in to hints while retaining the ordinary on-open
   assert.equal(await read(undefined, undefined, true), "verified");
   commit(false);
   assert.equal(await read(undefined, undefined, true), "unavailable");
+});
+
+test("a local receipt conveys no proof and never masks an independently linked comparison", async (t) => {
+  const { repo, origin, home, open, directory } = await pending(t, true, [
+    "claude",
+  ]);
+  const revision = identity(repo.root).revision;
+  const current = { ...origin, revision };
+  const report = inboxCard(current, { version: 1, ...card })!;
+  const token = access(home, repo.project, (s) =>
+    insertPrivateLesson(s, current, report.key, report.card, "reported"),
+  );
+  const shown: PanelItem[] = [];
+  const inspect = async (installation: () => string) => {
+    const request = await open();
+    const result = await reviewOnMac(
+      request,
+      (item) => {
+        shown.push(item);
+        return { action: "cancel" };
+      },
+      Date.now,
+      yes,
+      yes,
+      installation,
+    );
+    assert.deepEqual(result, { state: "cancelled" });
+  };
+  await inspect(() => directory);
+  // Synthetic association only. No automatic writer can create a claim.
+  access(home, repo.project, (s) => {
+    const target = reviewTargets(s, current, revision, "pending", 0)!
+      .targets[0];
+    recordProvenance(s, current, token, inventoryClaim, target.group!.members);
+  });
+  await inspect(() => directory);
+  await inspect(() => join(directory, "unavailable"));
+  assert.deepEqual(
+    shown.map((item) => item.measurement),
+    ["unassociated", "verified", "unavailable"],
+  );
+  assert.match(shown[0].reportReceipt ?? "", /^[a-f0-9]{64}$/);
+  for (const item of shown) {
+    assert.equal(item.reportReceipt, shown[0].reportReceipt);
+    assert.equal(item.hintOptIn, undefined);
+  }
+});
+
+test("a reported card stays visible but yields no hint even with matching provenance", async (t) => {
+  const { repo, origin, home } = await pending(t, true, ["claude"]);
+  const revision = identity(repo.root).revision;
+  const current = { ...origin, revision };
+  access(home, repo.project, (s) => {
+    const target = reviewTargets(s, current, revision, "pending", 0)!
+      .targets[0];
+    const saveWithClaim = (problem: string, kind: "reviewed" | "reported") => {
+      const row = inboxCard(current, { version: 1, ...card, problem })!;
+      const token = insertPrivateLesson(s, current, row.key, row.card, kind);
+      recordProvenance(
+        s,
+        current,
+        token,
+        inventoryHintClaim,
+        target.group!.members,
+      );
+      return token;
+    };
+    const reviewed = saveWithClaim("The count missed three files", "reviewed");
+    const reported = saveWithClaim(card.problem, "reported");
+    assert.ok(
+      s.db
+        .prepare("SELECT 1 FROM lesson_provenance WHERE token=? AND claim=?")
+        .get(reported, inventoryHintClaim),
+    );
+    const saved = reviewTargets(s, current, revision, "saved", 0)!.targets;
+    assert.equal(saved.length, 2);
+    assert.ok(saved.find((row) => row.token === reported)?.receipt);
+    assert.deepEqual([...savedHintTokens(s, current, revision)], [reviewed]);
+  });
 });

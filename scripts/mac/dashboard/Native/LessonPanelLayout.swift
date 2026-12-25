@@ -41,6 +41,10 @@ final class LessonPanelLayout: LessonPanelSurface {
     let checkoutLabel = !unassigned && input.project.utf16.count > 16 ? "Checkout" : input.project + "   ·"
     scope.configure("\(checkoutLabel)   \(input.checkout)", size: 13, colors: colors)
     guide.stringValue = input.reviewGuide
+    if let receipt = input.reportReceipt {
+      guide.toolTip = receipt
+      guide.setAccessibilityLabel("Reported automatically. Private. Receipt " + receipt)
+    }
     policy.stringValue = input.reviewPolicy
     configureHeader(input)
     for field in fields { addSubview(field) }

@@ -132,12 +132,12 @@ extension Smoke {
       host.window.makeFirstResponder(view.fields[1].text)
     else { throw Refusal.invalid }
     guard let previous = activeEditor else { throw Refusal.invalid }
-    view.fields[1].text.string = "Omit the password label"
+    view.fields[1].text.string = "password=synthetic"
     view.fields[1].text.didChangeText()
     view.primary.performClick(nil)
     let corrected = try await waitForEditor(replacing: previous).view
     let field = corrected.fields[1].text
-    guard field.string == "Omit the password label", host.window.firstResponder === field,
+    guard field.string == "password=synthetic", host.window.firstResponder === field,
       !corrected.primary.isEnabled else { throw Refusal.invalid }
     let edit = "Read the final appointment even without a trailing line break."
     field.string = edit

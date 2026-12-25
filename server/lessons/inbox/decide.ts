@@ -1,5 +1,5 @@
 import { supportedSender } from "../../projects/proposal-routes.ts";
-import { forgetReviewed } from "../../retention/lesson-saved.ts";
+import { forgetSaved } from "../../retention/lesson-saved.ts";
 import type { Store } from "../../store/access.ts";
 import {
   inventoryHintClaim,
@@ -48,7 +48,7 @@ export function decideLesson(
   const { item, key, token, group } = target;
   if (kind === "saved") {
     if (choice.action !== "forget") return "stale";
-    forgetReviewed(s, scope, key, token);
+    forgetSaved(s, scope, key, token, target.receipt !== undefined);
     return "done";
   }
   if (!group) return "stale";

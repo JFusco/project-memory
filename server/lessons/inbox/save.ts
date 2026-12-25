@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { digest } from "../../projects/identity.ts";
 import type { Store } from "../../store/access.ts";
 import type { LessonDraft } from "../draft.ts";
-import { savedId } from "./card.ts";
+import { recordOrigin, reserveReport } from "./origin.ts";
+import { cardKey, savedId } from "./card.ts";
 import { completeGroup, consumeCopies, type Membership } from "./pending.ts";
 import {
   isInventoryClaim,
@@ -28,6 +29,7 @@ export function savedToken(
   at: number,
   card: LessonDraft["card"],
   nonce: string,
+  origin: "reviewed" | "reported" = "reviewed",
 ) {
   const { project, tree, root, epoch } = scope;
   return (
@@ -35,7 +37,7 @@ export function savedToken(
     "." +
     digest(
       JSON.stringify([
-        "private",
+        origin === "reported" ? "private-report-v1" : "private",
         nonce,
         id,
         project,
@@ -71,17 +73,23 @@ export function saveReviewed(
   return true;
 }
 
-// Only called after validating the appropriate human decision.
+// A low-level write inside the caller’s authorized transaction. Human
+// decisions can edit a card. Reports must retain their original key.
 export function insertPrivateLesson(
   s: Store,
   scope: InboxScope,
   key: string,
   card: LessonDraft["card"],
+  origin: "reviewed" | "reported" = "reviewed",
 ) {
   if (!s.db.isTransaction) throw Error("Save unavailable");
   const { epoch, tree, root } = scope;
   const id = savedId(scope, key);
-  const token = savedToken(scope, id, s.now, card, randomUUID());
+  if (origin === "reported") {
+    if (key !== cardKey(card)) throw Error("Report unavailable");
+    reserveReport(s, id);
+  }
+  const token = savedToken(scope, id, s.now, card, randomUUID(), origin);
   const saved = s.db
     .prepare(
       `INSERT INTO lesson_saved
@@ -103,5 +111,6 @@ export function insertPrivateLesson(
       card.check,
     );
   if (saved.changes !== 1) throw Error("Save unavailable");
+  if (origin === "reported") recordOrigin(s, id, token);
   return token;
 }

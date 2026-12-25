@@ -127,3 +127,23 @@ extension LessonPanelLayout {
     return heading + (small ? 44 : 57) + offset
   }
 }
+
+extension LessonPanelInput {
+  var guidance: String {
+    if pending { return "Saving keeps this lesson private. It doesn’t verify or share it." }
+    if let reportReceipt {
+      return "Reported automatically  ·  Private  ·  Receipt " + reportReceipt.prefix(16)
+    }
+    return "Reviewed and saved privately. Kept until you forget it, turn off learning or disable the project."
+  }
+
+  var policy: String {
+    if pending {
+      return "Dismiss discards edits and hides matching originals from currently approved writers for 30 days."
+    }
+    if reportReceipt != nil {
+      return "Forget deletes the lesson and receipt. A fingerprint blocks automatic repeats for 30 days."
+    }
+    return "Forget removes this checkout’s save. It can be suggested again when any dismissals expire."
+  }
+}
