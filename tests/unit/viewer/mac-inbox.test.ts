@@ -52,7 +52,7 @@ test("For review displays escaped text, fixed categories and client names withou
   assert.doesNotMatch(html, /Open to check/);
   assert.match(
     html,
-    /Codex CLI, Codex Desktop, Claude Code, Grok CLI, Cursor, Grok Build · Different commit/,
+    /Codex CLI, Codex Desktop, Claude Code, Grok CLI \(source unverified\), Cursor, Grok Build · Different commit/,
   );
   assert.match(html, /Read &lt;button&gt; &amp; &quot;skip&quot;/);
   assert.doesNotMatch(html, /Install|Ran |Reported check|<dl>|>Fix</);

@@ -2,9 +2,11 @@ function inboxSource({ agents, sameRevision }) {
   const clients = agents.map((agent) =>
     agent === "codex"
       ? "Codex CLI"
-      : Object.hasOwn(lessonClients, agent)
-        ? lessonClients[agent]
-        : "Unknown client",
+      : agent === "grok"
+        ? "Grok CLI (source unverified)"
+        : Object.hasOwn(lessonClients, agent)
+          ? lessonClients[agent]
+          : "Unknown client",
   );
   let revision = "Commit unknown";
   if (sameRevision !== null)

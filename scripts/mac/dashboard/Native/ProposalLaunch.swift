@@ -36,6 +36,17 @@ enum ProposalLaunch {
     arguments.count == 2 && arguments[1] == "--desktop-drafts"
   }
 
+  static func confirmationMode(_ arguments: [String]) -> Bool {
+    arguments.count == 2 && arguments[1] == "--grok-lesson-confirmation"
+  }
+
+  static func runConfirmation(_ prepare: (GrokPrompt) -> ProposalExchange?) -> Bool {
+    guard installed(), let lifetime = GrokPrompt(), let sender = prepare(lifetime),
+      sender.agent == "grok", sender.mode == .confirmation,
+      sender.preview != nil else { return false }
+    return relay(sender, directory: FileManager.default.currentDirectoryPath, prompt: lifetime)
+  }
+
   // A shared Desktop host never establishes a workspace via its cwd.
   static func runDesktop(_ authenticate: () -> ProposalExchange?) -> Bool {
     guard installed(), let sender = authenticate(), sender.mode == .desktop,
@@ -65,7 +76,8 @@ enum ProposalLaunch {
     return relay(sender, directory: physical)
   }
 
-  private static func relay(_ sender: ProposalExchange, directory: String) -> Bool {
+  static func relay(_ sender: ProposalExchange, directory: String, prompt: GrokPrompt? = nil) -> Bool {
+    guard (sender.mode == .confirmation) == (prompt != nil) else { return false }
     var pair = [Int32](repeating: -1, count: 2)
     guard socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0 else { return false }
     let control = FileHandle(fileDescriptor: pair[0], closeOnDealloc: true)
@@ -75,8 +87,9 @@ enum ProposalLaunch {
     guard pair[0] >= 3, pair[1] > 3,
       fcntl(pair[0], F_SETNOSIGPIPE, 1) == 0,
       setsockopt(pair[1], SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size)) == 0,
-      let pid = launch(input.fileDescriptor, directory: directory, mode: sender.mode)
+      let pid = launch(input.fileDescriptor, directory: directory, mode: sender.mode, cancel: prompt?.writer)
     else { return false }
+    try? prompt?.writer.close()
     try? input.close()
     let result = sender.serve(control)
     _ = shutdown(control.fileDescriptor, SHUT_RDWR)
@@ -90,7 +103,7 @@ enum ProposalLaunch {
 
   // fd 0 is the private socket. Only fd 3 carries client input. The engine
   // authenticates fd 0 before using either the registration or client stream.
-  private static func launch(_ socket: Int32, directory: String, mode: ProposalExchange.Mode)
+  private static func launch(_ socket: Int32, directory: String, mode: ProposalExchange.Mode, cancel: FileHandle?)
     -> pid_t?
   {
     var actions: posix_spawn_file_actions_t?
@@ -107,6 +120,7 @@ enum ProposalLaunch {
       posix_spawn_file_actions_addchdir_np(&actions, directory) == 0,
       let account = getpwuid(geteuid()), let home = String(validatingCString: account.pointee.pw_dir)
     else { return nil }
+    if let cancel, posix_spawn_file_actions_adddup2(&actions, cancel.fileDescriptor, 4) != 0 { return nil }
     let args = [node, "--disable-sigusr1", "--disable-warning=ExperimentalWarning",
       contents + "/Resources/engine/server/cli.ts",
       mode == .desktop ? "desktop-drafts" : "lesson-proposals"]

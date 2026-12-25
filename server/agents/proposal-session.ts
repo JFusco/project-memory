@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { connectInventoryRecall } from "../lessons/inbox/recall.ts";
-import { connectWriter } from "../lessons/inbox/delivery.ts";
+import { confirmGrok } from "./grok/confirm.ts";
+import {
+  connectConfirmedWriter,
+  connectWriter,
+} from "../lessons/inbox/delivery.ts";
 import { automaticRecipient } from "../projects/recipient.ts";
 import { hash } from "../projects/proposal-routes.ts";
 import type { connectDesktop } from "../lessons/desktop/admit.ts";
@@ -11,7 +15,11 @@ export function proposalSession(
   directory: string,
   target: string | typeof connectDesktop,
   current: (until?: number) => boolean | null,
-  control: (message: object, limit: number) => Record<string, unknown>,
+  control: (
+    message: object,
+    limit: number,
+    until?: number,
+  ) => Record<string, unknown>,
 ) {
   const desktop = typeof target === "function";
   function assertion(phase: string, ticket?: string) {
@@ -21,9 +29,12 @@ export function proposalSession(
       throw Error("No client");
     const count = Object.keys(reply).length;
     if (phase === "join") {
-      const expected = desktop || reply.mode === "recall" ? 4 : 3;
+      const confirmation = reply.mode === "grok-confirm";
+      const expected =
+        desktop || reply.mode === "recall" || confirmation ? 4 : 3;
       if (
         count !== expected ||
+        (confirmation && reply.agent !== "grok") ||
         desktop !== (reply.mode === "desktop") ||
         desktop !== (reply.agent === "codex-desktop") ||
         typeof reply.agent !== "string" ||
@@ -47,14 +58,18 @@ export function proposalSession(
   const { agent, build, mode } = assertion("join");
   if (typeof agent !== "string" || typeof build !== "string") throw Error();
   const recallOnly = mode === "recall";
+  const confirmation = mode === "grok-confirm";
   const timed = desktop || recallOnly;
   let stage: ReturnType<typeof connectDesktop> | undefined;
   let lookup: ReturnType<typeof connectInventoryRecall> | undefined;
   let deliver: ReturnType<typeof connectWriter> | undefined;
+  let prepare: ReturnType<typeof connectConfirmedWriter> | undefined;
   try {
     if (desktop) stage = target(directory, build);
     else if (recallOnly)
       lookup = connectInventoryRecall(directory, target, agent, build);
+    else if (confirmation)
+      prepare = connectConfirmedWriter(directory, target, agent, build);
     else deliver = connectWriter(directory, target, agent, build);
   } catch {
     // A broken queue must not leave a silent, permanently inert Desktop
@@ -64,24 +79,32 @@ export function proposalSession(
   const parent = process.ppid;
   let retired = false;
   function execute(raw: unknown, cancelled: Int32Array, deadline?: number) {
-    // Only legacy CLI writers start their budget after receiving a ticket.
+    // CLI writers start their budget after receiving a ticket.
     if (timed && !Number.isFinite(deadline)) return;
     let until = timed ? deadline! : Infinity;
     const active = () => {
-      if (process.ppid !== parent) retired = true;
-      return (
-        !retired &&
-        Atomics.load(cancelled, 0) === 0 &&
-        performance.now() < until
-      );
+      const stopped = Atomics.load(cancelled, 0) !== 0;
+      if (process.ppid !== parent || (confirmation && stopped)) retired = true;
+      return !retired && !stopped && performance.now() < until;
     };
-    if ((!deliver && !lookup && !stage) || !active()) return;
+    if ((!deliver && !prepare && !lookup && !stage) || !active()) return;
     let authenticated = false;
     try {
       const host = current(timed ? deadline : undefined);
       if (timed && host === null) return;
       if (!host) throw Error();
       if (!active()) return;
+      const confirmed = prepare?.(raw, (preview) => {
+        if (!active()) return false;
+        if (!confirmGrok(preview, control)) {
+          retired = true;
+          return false;
+        }
+        if (!active() || !current() || !active()) throw Error("Client changed");
+        return true;
+      });
+      if (prepare && !confirmed) return;
+      if (confirmed && !active()) throw Error("Confirmation cancelled");
       const { ticket } = assertion("begin");
       if (typeof ticket !== "string") throw Error();
       authenticated = true;
@@ -124,6 +147,7 @@ export function proposalSession(
           reservation.accepted &&
           live()
         );
+      if (confirmed) return confirmed(live, reserve, until);
       deliver?.(raw, live, reserve, until);
     } catch {
       // An invalid host or incomplete begin retires even when cancellation
@@ -131,5 +155,5 @@ export function proposalSession(
       if (!authenticated || Atomics.load(cancelled, 0) === 0) retired = true;
     }
   }
-  return { recallOnly, execute };
+  return { recallOnly, confirmation, execute };
 }

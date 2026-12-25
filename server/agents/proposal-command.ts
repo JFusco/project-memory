@@ -13,14 +13,22 @@ import { authorizedLessonHost } from "./lesson-peer.ts";
 
 // The native parent owns both ends at creation and passes one end to us.
 // No client input is multiplexed onto this authenticated socket.
-function exchange(message: object, limit: number) {
+function exchange(message: object, limit: number, until?: number) {
   const request = Buffer.from(JSON.stringify(message) + "\n");
   if (request.length > 65536 || writeSync(0, request) !== request.length)
     throw Error("Control unavailable");
   const buffer = Buffer.alloc(limit);
   let offset = 0;
-  while (offset < limit) {
-    const read = readSync(0, buffer, offset, limit - offset, null);
+  while (offset < limit && (until === undefined || performance.now() < until)) {
+    let read: number;
+    try {
+      read = readSync(0, buffer, offset, limit - offset, null);
+    } catch (error) {
+      // Only confirmation may wait through a receive timeout.
+      const code = (error as NodeJS.ErrnoException).code;
+      if (until !== undefined && code === "EAGAIN") continue;
+      throw error;
+    }
     if (!read) break;
     const end = buffer.indexOf(10, offset);
     offset += read;
@@ -75,14 +83,18 @@ export async function proposalExchange(action: Action, directory: string) {
   }
 
   const desktop = action === "desktop-drafts";
-  const { recallOnly, execute } = proposalSession(
+  const { recallOnly, confirmation, execute } = proposalSession(
     directory,
     desktop ? connectDesktop : process.cwd(),
     current,
     exchange,
   );
   const reader = new Worker(new URL("./proposal-stream.ts", import.meta.url), {
-    workerData: desktop ? "desktop" : recallOnly,
+    workerData: desktop
+      ? "desktop"
+      : confirmation
+        ? "grok-confirm"
+        : recallOnly,
   });
   await new Promise<void>((resolve, reject) => {
     reader.once("error", reject);

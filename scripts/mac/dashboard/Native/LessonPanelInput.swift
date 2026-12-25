@@ -91,10 +91,10 @@ struct LessonPanelInput: Decodable {
     "cursor": "Cursor", "grok": "Grok CLI", "grok-build": "Grok Build",
   ]
   var pending: Bool { kind == "pending" || kind == "unassigned" }
-  // Never narrow a mixed group to a subset or treat a desktop client as its CLI.
+  // A Grok source can be unverified. Never offer a hint to part of a group.
   var hintRecipients: String? {
     guard pending, sameRevision == true, !agents.isEmpty, Set(agents).count == agents.count,
-      agents.allSatisfy({ ["claude", "codex", "grok"].contains($0) })
+      agents.allSatisfy({ ["claude", "codex"].contains($0) })
     else { return nil }
     let names = agents.compactMap { Self.clients[$0] }
     return names.count == agents.count ? names.sorted().joined(separator: ", ") : nil

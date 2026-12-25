@@ -16,7 +16,12 @@ import { call, draft, meta, request, wire } from "../unit/mcp/proposal-pipe.ts";
 
 // The driver replaces client evidence and the registry location only in a
 // newly signed disposable copy. No test mode or fake identity ships.
-export async function proposalDriver(bundle, temp, { home, repo }) {
+export async function proposalDriver(
+  bundle,
+  temp,
+  { home, repo },
+  confirm = false,
+) {
   const app = join(temp, "relay", "Project Memory.app");
   const directory = join(temp, "Approvals");
   const contents = join(app, "Contents");
@@ -24,7 +29,11 @@ export async function proposalDriver(bundle, temp, { home, repo }) {
   const cwd = repo.root;
   const options = { timeout: 60000, stdio: "pipe" };
   const release = realpathSync.native(bundle);
-  for (const mode of ["--lesson-proposals", "--lesson-recall"]) {
+  for (const mode of [
+    "--lesson-proposals",
+    "--lesson-recall",
+    "--grok-lesson-confirmation",
+  ]) {
     const refusal = spawnSync(
       join(release, "Contents/MacOS/ProjectMemory"),
       [mode],
@@ -66,6 +75,7 @@ export async function proposalDriver(bundle, temp, { home, repo }) {
         "LessonLocation",
         "SignedInstallation",
         "Selection",
+        "GrokPrompt",
         "ProposalLaunch",
         "ProposalExchange",
         "ProposalEnrollment",
@@ -95,7 +105,10 @@ export async function proposalDriver(bundle, temp, { home, repo }) {
   execFileSync("codesign", ["--force", "--sign", "-", app], options);
   execFileSync("codesign", ["--verify", "--strict", "--deep", app], options);
   const sources = ["codex", "claude"];
-  execFileSync(command, ["enroll"], { ...options, cwd });
+  execFileSync(command, [confirm ? "enroll-confirm" : "enroll"], {
+    ...options,
+    cwd,
+  });
 
   async function submit(source, fields, recall = false) {
     const child = spawn(command, [source], {
@@ -141,6 +154,14 @@ export async function proposalDriver(bundle, temp, { home, repo }) {
     read(home, repo.project, (s) => hasInbox(s.db))
   )
     throw Error("Synthetic refusal revealed a private outcome");
+  if (confirm) {
+    const present = () => read(home, repo.project, (s) => hasInbox(s.db));
+    if ((await submit("decline", draft)) !== denied || present())
+      throw Error("A declined preview initialized the inbox");
+    if ((await submit("confirm", draft)) !== denied || !present())
+      throw Error("The delayed preview failed to reach the inbox");
+    return;
+  }
   async function suggest(index, { version, ...fields }) {
     if (version !== 1) throw Error("Unknown fixture");
     if ((await submit(sources[index], fields)) !== denied)
