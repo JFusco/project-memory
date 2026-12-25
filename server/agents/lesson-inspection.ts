@@ -22,7 +22,7 @@ export function lessonInspection(
     const { scope, anchor } = confirm(s);
     if (!hasInbox(s.db)) throw Error("Not initialized");
     const current = { ...s, now: now() };
-    const view = reviewTargets(current, scope, repo.revision, kind, page);
+    const view = reviewTargets(current, scope, repo.revision, kind, page, !ref);
     if (!view) throw Error("Review unavailable");
     const { targets, withheld, full, more } = view;
     const target = opening
@@ -44,7 +44,13 @@ export function lessonInspection(
       proof,
       reportReceipt: target?.receipt,
       epoch: scope.epoch,
-      value: { items: targets.map((t) => t.item), withheld, full, more },
+      value: {
+        items: targets.map((t) => t.item),
+        withheld,
+        full,
+        more,
+        ...(view.totals && { totals: view.totals }),
+      },
       binding: anchor,
       checkoutId,
       revisionId,

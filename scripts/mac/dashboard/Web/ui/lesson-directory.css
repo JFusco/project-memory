@@ -12,7 +12,7 @@
   display: flex;
   align-items: center;
   position: relative;
-  margin: 12px 0 16px;
+  margin: 12px 0 6px;
 }
 #lesson-directory input {
   font: inherit;
@@ -41,48 +41,53 @@
   width: 16px;
   color: var(--color-edge);
 }
-#lesson-directory .eyebrow {
-  color: var(--color-muted);
-}
 #lesson-directory ul {
   padding: 0;
-  margin: 4px 0 0;
+  margin: 0;
 }
 #lesson-directory li:not([hidden]) {
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) fit-content(64%);
-  gap: 6px;
-  min-height: 43px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--color-line);
-  font-size: 14px;
-}
-#lesson-directory li > span {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 38px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 14px;
   overflow-wrap: anywhere;
-}
-#lesson-directory li > div {
-  grid-column: 1/-1;
-  grid-row: 2;
 }
 #lesson-directory .row {
   gap: 5px;
 }
-#lesson-directory strong {
-  font-size: 13px;
-  font-weight: 550;
+#lesson-totals:not([hidden]) {
+  margin-top: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-divider);
+}
+#lesson-totals div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--color-support);
+}
+#lesson-totals span {
+  flex: none;
+}
+#lesson-totals strong {
+  font-size: 19px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-  color: var(--color-support);
+  color: var(--color-muted);
   text-align: right;
 }
-#lesson-directory .mix {
-  mask-image: none;
-  height: 4px;
-  gap: 2px;
+#lesson-totals .pending {
+  color: var(--color-warning);
+}
+#lesson-totals .saved {
+  color: var(--color-accent);
 }
 #lesson-directory p {
   font-size: 12px;
@@ -100,6 +105,7 @@
   margin-top: 19px;
 }
 @media (prefers-reduced-motion: no-preference) {
+  #lesson-totals:not([hidden]),
   #lesson-directory:not([hidden]),
   #lesson-directory ul {
     animation: reveal 210ms ease-out;
@@ -108,9 +114,6 @@
 @media (max-width: 960px) {
   #lesson-directory li:not([hidden]) {
     font-size: 13px;
-  }
-  #lesson-directory strong {
-    font-size: 12px;
   }
   #mast {
     gap: 30px;
@@ -133,7 +136,6 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
-#lesson-directory .eyebrow,
 .lesson-current .eyebrow {
   font-family: var(--font-sans);
   font-size: 12px;

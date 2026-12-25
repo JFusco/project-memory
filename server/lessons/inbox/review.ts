@@ -65,7 +65,8 @@ function pendingPage(
         group: membership(copies),
       };
     });
-  return { entries, withheld, more: groups.size > offset + size };
+  const total = groups.size;
+  return { entries, withheld, total, more: total > offset + size };
 }
 
 // Keep database identifiers and decision tokens inside this transaction.
@@ -76,6 +77,7 @@ export function reviewTargets(
   revision: string,
   kind: ReviewKind,
   page: number,
+  includeTotals = false,
 ) {
   const { home, project, epoch, tree, root } = scope;
   const path = s.db.location();
@@ -95,8 +97,14 @@ export function reviewTargets(
   )
     return;
   if (!hasInbox(s.db))
-    return { targets: [], withheld: 0, full: false, more: false };
-  const { entries, withheld, more } =
+    return {
+      targets: [],
+      withheld: 0,
+      full: false,
+      more: false,
+      totals: undefined,
+    };
+  const { entries, withheld, more, total } =
     kind === "pending"
       ? pendingPage(s, scope, revision, offset)
       : savedPage(s, scope, revision, offset, size);
@@ -137,7 +145,24 @@ export function reviewTargets(
     const receipt = "receipt" in entry ? entry.receipt : undefined;
     return { item, key, token, group, receipt };
   });
-  return { targets, withheld, full: inboxFull(s.db, s.now), more };
+  const result = { targets, withheld, full: inboxFull(s.db, s.now), more };
+  if (!includeTotals) return { ...result, totals: undefined };
+  // Only list requests need the other tab. Count it in the same snapshot,
+  // without building another page or passing its text to the host.
+  let other: number | null = null;
+  try {
+    other =
+      kind === "pending"
+        ? savedPage(s, scope, revision, 0, 0).total
+        : pendingGroups(s, scope).groups.size;
+  } catch {
+    // An unreadable sibling list must not prevent review of this page.
+  }
+  const totals =
+    kind === "pending"
+      ? { pending: total, saved: other }
+      : { pending: other, saved: total };
+  return { ...result, totals };
 }
 
 export function reviewPage(

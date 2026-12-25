@@ -130,5 +130,5 @@ export function savedPage(
       evidence: row.token,
     });
   }
-  return { entries, withheld, more: visible > offset + size };
+  return { entries, withheld, total: visible, more: visible > offset + size };
 }

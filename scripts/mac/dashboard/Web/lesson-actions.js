@@ -67,11 +67,11 @@ async function lessonRead({ kind, page }) {
     !result.value
   )
     return failure;
-  const { items, more, full, withheld } = result.value;
+  const { items, more, full, withheld, totals } = result.value;
   return {
     treeLabel: result.treeLabel,
     interrupted,
-    value: { items: items.map(inboxPreview), more, full, withheld },
+    value: { items: items.map(inboxPreview), more, full, withheld, totals },
   };
 }
 

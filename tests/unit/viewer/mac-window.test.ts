@@ -1638,7 +1638,7 @@ test("comparison reads are scoped to a generation and cannot populate another pa
   );
 });
 
-test("top-level Lessons separates automatic capture events from the selected private inbox", async (t) => {
+test("Lessons shows only project names and keeps unknown counts distinct from zero", async (t) => {
   await interact(
     t,
     `
@@ -1651,7 +1651,10 @@ test("top-level Lessons separates automatic capture events from the selected pri
    assert.deepEqual(await click("6",$("primary")),[{action:"view"},{action:"projectDirectory",generation:1}]);
    const dir=$("lesson-directory");
    assert.equal(dir.hidden,false);
-   assert.match(dir.innerHTML,/&lt;Calendar&gt;.*12,345.*Refresh/s);
+   assert.match(dir.innerHTML,/&lt;Calendar&gt;.*Refresh/s);
+   assert.doesNotMatch(dir.innerHTML,/Events|12,345|Prompts|class="mix"/);
+   const counts=$("lesson-totals");
+   assert.match(counts.innerHTML,/For review.*—.*Saved.*—/s);
    assert.doesNotMatch(dir.innerHTML,/<Calendar>|Private custom folder|<button|data-action/);
    assert.match(screenRoot.innerHTML,/Choose project/);
    assert.doesNotMatch(screenRoot.innerHTML,/on this page|<Calendar>/);
@@ -1662,10 +1665,11 @@ test("top-level Lessons separates automatic capture events from the selected pri
    assert.equal(dir.hidden,true);
    assert.equal(dir.innerHTML,"");
    session.labels={project:"Other",saved:"Chosen"};
-   replies.lessonList={treeLabel:"123456789abc",value:{items:[],more:false,withheld:3,full:false}};
+   replies.lessonList={treeLabel:"123456789abc",value:{items:[],more:false,withheld:3,full:false,totals:{pending:0,saved:12345}}};
    replies.projectDirectory={automatic:[],incomplete:false};
    await visit("view",6);
    assert.match(dir.innerHTML,/No projects with capture enabled/);
+   assert.match(counts.innerHTML,/For review.*>0<.*Saved.*>12,345</s);
    assert.match(screenRoot.innerHTML,/Other.*0 on this page.*3 items withheld/s);
    assert.doesNotMatch(screenRoot.innerHTML,/No saved lessons|No suggestions for review/);
    replies.projectDirectory=undefined;
@@ -1673,6 +1677,7 @@ test("top-level Lessons separates automatic capture events from the selected pri
    replies.lessonList={state:"learning-off"};
    await visit("refresh");
    assert.match(dir.innerHTML,/Refresh to try again/);
+   assert.match(counts.innerHTML,/For review.*—.*Saved.*—/s);
    assert.match(screenRoot.innerHTML,/Learning is off/);
    assert.doesNotMatch(screenRoot.innerHTML,/on this page/);
  `,
@@ -1694,5 +1699,34 @@ test("leaving Lessons discards an unfinished directory before any inbox request"
    assert.ok(!calls.some(c=>c.action==="lessonList"));
    assert.match(screenRoot.innerHTML,/Connections/);
  `,
+  );
+});
+
+test("checkout totals clear immediately and never attach to matching directory names or late results", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved="Chosen";
+    replies.projectDirectory={automatic:[{name:"Calendar"},{name:"Calendar"}]};
+    const inbox={treeLabel:"123456789abc",value:{items:[],more:false,withheld:0,full:false,totals:{pending:0,saved:28}}};
+    replies.lessonList=inbox;
+    await visit("view",6);
+    const counts=$("lesson-totals");
+    assert.match(counts.innerHTML,/Saved.*>28</s);
+    assert.doesNotMatch($("lesson-directory").innerHTML,/28|For review|Saved/);
+    const pending=hold("lessonList");
+    const stale=visit("refresh");
+    assert.doesNotMatch(counts.innerHTML,/28/);
+    await settle();
+    replies.close={labels:{},generation:3};
+    await visit("close",6);
+    pending.resolve(inbox);
+    await stale;
+    assert.match(counts.innerHTML,/For review.*—.*Saved.*—/s);
+    await visit("view",0);
+    assert.equal(counts.hidden,true);
+    assert.equal(counts.innerHTML,"");
+  `,
   );
 });

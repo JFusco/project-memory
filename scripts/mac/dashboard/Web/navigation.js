@@ -58,6 +58,7 @@ function begin(action, kind = "list", index) {
   const inbox = page === 6 && !route.reports;
   $("rail").hidden = global;
   $("lesson-directory").hidden = !inbox;
+  showLessonTotals(inbox);
   if (!inbox) {
     $("lesson-directory").innerHTML = "";
     directoryLoaded = false;
@@ -316,6 +317,7 @@ async function visit(action, where = page, index, lessonTarget) {
     )
       next.connectionDiagnostics = { state: "checking", epoch: id };
     snapshot = next;
+    if (page === 6 && !change.route.reports) showLessonTotals(true, next.lessons);
     $("privacy").textContent =
       next.lessons?.value &&
       !next.lessons.state &&
