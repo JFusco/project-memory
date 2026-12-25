@@ -52,6 +52,17 @@ The **Model Context Protocol (MCP)** carries tool requests and replies between a
 
 Direct CLI commands such as `preview`, event hooks, the local `/project-memory` review skill and the [paired viewer](../../server/viewer/serve.ts) each use their own path outside MCP.
 
+## Rehearse store recovery
+
+Run `node --disable-warning=ExperimentalWarning --test --test-concurrency=1 'tests/unit/store/rehearsal/*.test.ts'` with Node 24.14 or newer. This is a disposable test for storage changes. It provides no recovery command for a real installation.
+
+1. The [fixture](../../tests/unit/store/rehearsal/fixture.ts) finishes all saves and closes the synthetic sessions. The [inventory](../../tests/unit/store/rehearsal/inventory.ts) checks the four project databases, installation roster and Desktop queue. An outstanding writer, unresolved journal or incompatible catalog stops capture.
+2. Hold writer reservations while awaiting [SQLite backups](../../tests/unit/store/rehearsal/generation.ts) into fresh files. Publish the manifest last. Keep that generation untouched. Require its original in-process handle and matching sources. Stop on a missing or mixed file, a replacement, a later save or a revocation. Do not overwrite a newer state or reuse an interrupted destination.
+3. Restore to a separate temporary location. [Compare records](../../tests/unit/store/rehearsal/preservation.test.ts) before expiry or reconciliation can remove pending copies. Verify the approved handoff, proposed changes, private lessons, proof and sharing references, approval history and expiry boundaries. The [layout check](../../tests/unit/store/rehearsal/layouts.test.ts) covers four original catalogs, version 3 and three draft states for each version from 4 through 13. Update it with each supported layout.
+4. Keep restored data isolated. Physical identity checks reject copied installation approvals. Copied handoff grants can still match a fresh connection. [Withdraw those grants](../../tests/unit/store/rehearsal/task-approval.ts) on the working copy before opening a new session. Moving the databases alone can leave a historical share eligible. Withdraw historical shares on the working copy before reapproving recipient readers. Confirm sharing separately. [Set aside the copied roster and queue](../../tests/unit/store/rehearsal/authority.test.ts) in the fixture, reconcile orphaned writers and require fresh approval. Check stale senders after revocation and test later writes on the working copy. Never rewrite an approval seal.
+
+For rollback, revert the rehearsal and its notes together. It makes no change to the shipped schema, reader or grants. This same-run comparison requires intact synthetic sources and cannot recover a lost disk.
+
 ## Read data for the Mac app
 
 The local `dashboard` command reads one JSON request on standard input. It checks the selected [checkout](../../server/projects/identity.ts) and enabled database on every read. Separate checkout and revision identifiers let the app reject mismatched results from different folders. A source-specific comparison protects detail reads. Errors contain no paths or stored text.
