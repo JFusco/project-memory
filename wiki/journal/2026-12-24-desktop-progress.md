@@ -1,6 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-25-allow-quiet-desktop-progress-after-a-deliberate-resume-5bc1c2381b.md]
+issue: 'https://github.com/jfusco/project-memory/issues/417'
+issues: ['https://github.com/jfusco/project-memory/issues/417']
 ---
 # Draft progress during ordinary Desktop turns
 
