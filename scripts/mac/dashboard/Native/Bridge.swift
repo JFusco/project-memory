@@ -96,7 +96,7 @@ final class Bridge: NSObject {
       owner?.superview === pane && pane.sourceView == nil && token == generation
         && pane.unassignedView == nil && pane.editor == nil
     }
-    if ["projectTotals", "projectClients"].contains(action) {
+    if ["projectTotals", "projectClients", "projectDirectory"].contains(action) {
       guard input.count == 2 else { throw Refusal.invalid }
       return try await projects.compare(action, contents: contents, current: current)
     }

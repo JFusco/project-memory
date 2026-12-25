@@ -47,6 +47,7 @@ function startPane(target) {
   if (page === 6) {
     $("retention").textContent = lessonViews[snapshot.lessonView.kind][2];
     $("tree-label").textContent = "";
+    $("page-count").textContent = "";
   }
   target.focus({ preventScroll: true });
   return panel;
@@ -54,6 +55,7 @@ function startPane(target) {
 
 function updatePane(panel, data) {
   if (page === 6) {
+    $("page-count").textContent = pageCount(data.lessons);
     const label = data.lessons.treeLabel;
     $("tree-label").textContent = label ? " · " + label : "";
     panel.innerHTML = lessonPane(data.lessons, data.lessonView);

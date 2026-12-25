@@ -1,0 +1,157 @@
+.container:has(#lesson-directory:not([hidden])) {
+  grid-template-columns: clamp(260px, 30vw, 390px) minmax(0, 1fr);
+}
+#rail:has(#lesson-directory:not([hidden])) {
+  background: var(--color-canvas);
+  padding-inline: clamp(16px, 2vw, 28px);
+}
+#lesson-directory {
+  margin: 20px 0 0;
+}
+#lesson-directory h2 {
+  font-size: 17px;
+}
+#lesson-directory label {
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin: 12px 0 16px;
+}
+#lesson-directory input {
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-ink);
+  border: 1px solid var(--color-divider);
+  background: var(--color-panel);
+  width: 100%;
+  height: 37px;
+  border-radius: 7px;
+  padding: 0 9px 0 36px;
+}
+#lesson-directory input::placeholder {
+  color: var(--color-muted);
+}
+#lesson-directory input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+#lesson-directory label .ico {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+}
+#lesson-directory .ico {
+  width: 16px;
+  color: var(--color-edge);
+}
+#lesson-directory .eyebrow {
+  color: var(--color-muted);
+}
+#lesson-directory ul {
+  padding: 0;
+  margin: 4px 0 0;
+}
+#lesson-directory li:not([hidden]) {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 22% minmax(55px, max-content);
+  gap: 9px;
+  min-height: 43px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 14px;
+}
+#lesson-directory li > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+#lesson-directory strong {
+  font: 500 13px var(--font-mono);
+  color: var(--color-support);
+  text-align: right;
+}
+#lesson-directory .mix {
+  mask-image: none;
+  height: 6px;
+  gap: 2px;
+}
+#lesson-directory p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 12px;
+}
+#lesson-directory p[role="status"] {
+  color: var(--color-warning);
+}
+#rail:has(#lesson-directory:not([hidden])) #side button {
+  font-size: 14px;
+  padding: 7px 10px;
+}
+#lesson-directory:not([hidden]) + .section {
+  margin-top: 19px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #lesson-directory:not([hidden]),
+  #lesson-directory ul {
+    animation: reveal 210ms ease-out;
+  }
+}
+@media (max-width: 960px) {
+  #lesson-directory li:not([hidden]) {
+    gap: 6px;
+    font-size: 13px;
+  }
+  #lesson-directory strong {
+    font-size: 12px;
+  }
+  #mast {
+    gap: 30px;
+    padding: 0 18px;
+  }
+  #primary {
+    gap: 19px;
+  }
+}
+#lesson-directory:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 160px;
+}
+#lesson-directory ul {
+  min-height: 45px;
+  overflow: auto;
+}
+#lesson-directory ul:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+#lesson-directory .eyebrow,
+.lesson-current .eyebrow {
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+#rail:has(+ #workspace[data-desktop-section]) {
+  margin-bottom: 186px;
+}
+#rail:has(#lesson-directory:not([hidden])) #side {
+  flex: none;
+}
+@media (max-height: 700px) {
+  #lesson-directory {
+    margin-top: 12px;
+  }
+  #lesson-directory li:not([hidden]) {
+    min-height: 37px;
+  }
+  #lesson-directory label {
+    margin-block: 8px;
+  }
+  #lesson-directory:not([hidden]) + .section {
+    margin-top: 12px;
+  }
+  #rail:has(#lesson-directory:not([hidden])) #side button {
+    padding-block: 4px;
+  }
+}

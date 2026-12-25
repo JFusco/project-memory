@@ -28,7 +28,7 @@ extension Smoke {
 extension Smoke {
   static func compareProjects() async throws {
     guard let bridge = host.bridge, let token = Int(try await js("generation")) else { throw Refusal.invalid }
-    for action in ["projectTotals", "projectClients"] {
+    for action in ["projectTotals", "projectClients", "projectDirectory"] {
       guard (try? await bridge.handle(["action": action, "generation": token, "source": "default"])) == nil,
         (try? await bridge.handle(["action": action, "generation": token - 1])) == nil
       else { throw Refusal.invalid }
@@ -74,6 +74,9 @@ extension Smoke {
     list.remember(live)
     list.remember(live)
     list.remember(sibling)
+    let directory = try await list.compare("projectDirectory", contents: contents) { true }
+    guard (directory["value"] as? [Object])?.isEmpty == true,
+      (directory["automatic"] as? [Object])?.isEmpty == true else { throw Refusal.invalid }
     let pair = try await rows()
     guard pair.count == 2, pair.allSatisfy({ ($0["value"] as? [Object])?.count == 5 }) else { throw Refusal.invalid }
     list.remember(sibling, closing: true)

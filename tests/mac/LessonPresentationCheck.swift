@@ -76,7 +76,7 @@ extension Smoke {
       try await pause(25)
     }
     try await verify("window.draftExitKey === true")
-    try await click("#side [data-action='6']")
+    try await click("#primary [data-action='6']")
     try await screen("Lessons")
   }
 

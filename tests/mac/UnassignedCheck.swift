@@ -63,6 +63,7 @@ extension Smoke {
     try unassignedInputCheck()
     try await ready()
     try await openLessonsFromHome()
+    try await press("lesson-desktop")
     try await screen("Lessons")
     try await verify("!labels.project && !labels.saved")
     host.window.setContentSize(NSSize(width: 1190, height: 780))
@@ -89,7 +90,7 @@ extension Smoke {
       if index == 0 { try await capture("unassigned-other-project") }
       wrong.cancel.performClick(nil)
       try await checkReturnFocus()
-      try await observer.verify(["view", "lessonList", "lessonSection"])
+      try await observer.verify(["view", "projectDirectory", "lessonList", "lessonSection"])
     }
     try await staleDestination(observer)
     try await observer.fallback()
@@ -99,6 +100,7 @@ extension Smoke {
   static func unassignedSaveCheck() async throws {
     try await ready()
     try await openLessonsFromHome()
+    try await press("lesson-desktop")
     try await screen("Lessons")
     try await checkDesktopRevocation()
     let observer = try UnassignedBridgeCheck(host.bridge)
@@ -113,8 +115,8 @@ extension Smoke {
     _ = try await openUnassigned("last appointment", allowed: true)
     try await checkDraftExitFocus()
     _ = try await draftList(2)
-    try await observer.verify(["view", "lessonList", "lessonSection", "view", "catalog",
-      "view", "lessonList", "lessonSection"])
+    try await observer.verify(["view", "projectDirectory", "lessonList", "lessonSection", "view", "catalog",
+      "view", "projectDirectory", "lessonList", "lessonSection"])
     observer.reset()
     let stale = try await openUnassigned("last appointment", allowed: true)
     guard stale.colors.dark, stale.source.stringValue.contains("Different commit") else { throw Refusal.invalid }

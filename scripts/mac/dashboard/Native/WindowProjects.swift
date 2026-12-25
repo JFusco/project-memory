@@ -44,7 +44,8 @@ final class WindowProjects {
     guard reader == nil, current() else { throw Refusal.invalid }
     let command = action == "projectTotals" ? "explorer" : "clientActivity"
     var rows = [Object]()
-    let keys = folders.keys.sorted()
+    // Lessons uses only automatic event counts. Never reopen custom folders.
+    let keys = action == "projectDirectory" ? [] : folders.keys.sorted()
     for key in keys {
       guard var item = folders[key], let checkout = item.checkout else { throw Refusal.invalid }
       var row: Object = ["name": checkout.name, "state": "unavailable"]

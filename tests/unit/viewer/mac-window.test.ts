@@ -350,6 +350,7 @@ ${readFileSync(web + "lesson-actions.js", "utf8")}
 const reduced = {matches:true, addEventListener(){}};
 const canMove = () => false;
 ${readFileSync(web + "segments.js", "utf8")}
+${readFileSync(web + "lesson-directory.js", "utf8")}
 ${readFileSync(web + "lesson-section.js", "utf8")}
 ${readFileSync(web + "navigation.js", "utf8")}
 (async () => { ${scenario} })()
@@ -869,6 +870,7 @@ test("lesson navigation requests one list at a time and never submits card data 
     problem:"Stopped. Extra detail.",fix:"Split the request",check:"Checked both results",ref:"Private ref"};
   replies.lessonList={treeLabel:"123456789abc",value:{items:[draft],more:true,withheld:0,full:false}};
   await visit("view",6);
+  await click("lesson-desktop");
   assert.deepEqual(calls.slice(-2),[{action:"lessonList",generation:1,kind:"pending",page:0},{action:"lessonSection",generation:1,dark:true}]);
   assert.ok(!calls.some(c=>c.action==="lessons"));
   assert.match(screenRoot.innerHTML,/lesson-pending" aria-selected="true"/);
@@ -977,6 +979,7 @@ test("interrupted lesson changes require recovery and refresh only reads the lis
   replies.lessonList={treeLabel:"123456789abc",value:{items:[{operation:"build",symptom:"timeout",agents:["cursor"],blocked:false,sameRevision:true,
     problem:"Stopped",fix:"Changed job",check:"Ran tests"}],more:false,withheld:0,full:false}};
   await visit("view",6);
+  await click("lesson-desktop");
   const failure=hold("lessonOpen");
   await click("lesson-open-0");
   replies.lessonList={state:"needs-recovery"};
@@ -989,7 +992,7 @@ test("interrupted lesson changes require recovery and refresh only reads the lis
   assert.equal(screenRoot.innerHTML.match(/id="lesson-outcome"/g).length,1);
   replies.lessonList={treeLabel:"123456789abc",value:{items:[],more:false,withheld:0,full:false}};
   await visit("refresh");
-  assert.deepEqual(calls.slice(start).map(c=>c.action),["view","lessonList","lessonSection","refresh","lessonList","lessonSection"]);
+  assert.deepEqual(calls.slice(start).map(c=>c.action),["view","lessonList","lessonSection","refresh","projectDirectory","lessonList","lessonSection"]);
   assert.match(screenRoot.innerHTML,/No suggestions for review/);
   assert.doesNotMatch(screenRoot.innerHTML,/unknown|recovery|saved privately/);
   `,
@@ -1006,6 +1009,7 @@ test("lesson tab arrows only move focus and Enter or Space replaces an open revi
     problem:"Stopped",fix:"Split checks",check:"Ran tests"};
   replies.lessonList={treeLabel:"123456789abc",value:{items:[item],more:false,full:false,withheld:0}};
   await visit("view",6);
+  await click("lesson-desktop");
   assert.match(screenRoot.innerHTML,/role="tablist" aria-label="Lesson views"/);
   assert.match(screenRoot.innerHTML,/role="tabpanel" aria-labelledby="lesson-tab-pending"/);
   assert.equal(screenRoot.innerHTML.match(/aria-selected="true" aria-controls="lesson-panel" tabindex="0"/g).length,1);
@@ -1063,6 +1067,7 @@ test("a project picker change invalidates an open native review before its reply
   replies.lessonList={treeLabel:"123456789abc",value:{items:[{operation:"test",symptom:"timeout",agents:["grok"],blocked:false,sameRevision:true,
     problem:"Past issue",fix:"Split job",check:"Reran tests"}],more:false,full:false,withheld:0}};
   await visit("view",6);
+  await click("lesson-desktop");
   const waiting=hold("lessonOpen");
   await click("lesson-open-0");
   replies.project={labels:{project:"Replacement"},generation:2};
@@ -1215,6 +1220,7 @@ test("only a single valid decision state can claim success", async (t) => {
   const draft={operation:"build",symptom:"timeout",agents:["claude"],sameRevision:true,problem:"A build timed out",blocked:false};
   replies.lessonList={treeLabel:"123456789abc",value:{items:[draft],more:false,full:false,withheld:0}};
   await visit("view",6);
+  await click("lesson-desktop");
   let getter=false;
   for(const reply of [
     {state:"saved",extra:"Private text"}, {state:["saved"]}, {state:"forgotten"},
@@ -1477,6 +1483,7 @@ test("the native enrollment return refresh discards cards and supersedes delayed
     const list=items=>({treeLabel:"123456789abc",value:{items,more:false,full:false,withheld:0}});
     replies.lessonList=list([card]);
     await visit("view",6);
+    await click("lesson-desktop");
     assert.match(screenRoot.innerHTML,/Revoked private card/);
     const decision=hold("lessonOpen");
     await click("lesson-open-0");
@@ -1498,7 +1505,7 @@ test("the native enrollment return refresh discards cards and supersedes delayed
     await reading;
     await settle();
     assert.equal(screenRoot.innerHTML,fresh);
-    assert.deepEqual(calls.slice(count).map(c=>c.action),["view","lessonList","refresh","lessonList","lessonSection"]);
+    assert.deepEqual(calls.slice(count).map(c=>c.action),["view","lessonList","refresh","projectDirectory","lessonList","lessonSection"]);
     assert.doesNotMatch(fresh,/Revoked private card|lesson-open-|Lesson saved privately/);
   `,
   );
@@ -1512,6 +1519,7 @@ test("the native section receives no draft data with no project or an unavailabl
     session.labels={};
     replies.lessonSection={problem:"A native-only draft",ref:"Private handle"};
     await visit("view",6);
+    await click("lesson-desktop");
     assert.ok(!calls.some(c=>["lessons","lessonList"].includes(c.action)));
     assert.deepEqual(calls.at(-1),{action:"lessonSection",generation:1,dark:true});
     assert.doesNotMatch(screenRoot.innerHTML,/native-only|Private handle/);
@@ -1556,6 +1564,7 @@ test("in-place tabs clear private results immediately, reject late replies and r
     ],more:false,full:false,withheld:0}});
     replies.lessonList=list("Prior result");
     await visit("view",6);
+    await click("lesson-desktop");
     const panel=node("lesson-panel");
     const marker={getBoundingClientRect:()=>({}),getAnimations:()=>[]};
     const bar={querySelector:()=>marker,querySelectorAll:()=>[pending,saved]};
@@ -1620,6 +1629,65 @@ test("comparison reads are scoped to a generation and cannot populate another pa
  assert.equal(page,3);
  assert.match(screenRoot.innerHTML,/Selected/);
  assert.deepEqual(calls.map(c=>c.action),["view","projectTotals","view","projectClients","view","projectTotals","project"]);
+ `,
+  );
+});
+
+test("top-level Lessons separates automatic capture events from the selected private inbox", async (t) => {
+  await interact(
+    t,
+    `
+   await settle();
+   assert.match($("primary").innerHTML,/Projects.*Connections.*Lessons/s);
+   assert.doesNotMatch($("side").innerHTML,/Lessons/);
+   session.labels={};
+   const totals={total:12345,tool:12340,prompt:4,stop:1,checkpoint:0};
+   replies.projectDirectory={automatic:[{name:"<Calendar>",value:{totals}}],value:[{name:"Private custom folder"}],incomplete:true};
+   assert.deepEqual(await click("6",$("primary")),[{action:"view"},{action:"projectDirectory",generation:1}]);
+   const dir=$("lesson-directory");
+   assert.equal(dir.hidden,false);
+   assert.match(dir.innerHTML,/&lt;Calendar&gt;.*12,345.*Refresh/s);
+   assert.doesNotMatch(dir.innerHTML,/<Calendar>|Private custom folder|<button|data-action/);
+   assert.match(screenRoot.innerHTML,/Choose project/);
+   assert.doesNotMatch(screenRoot.innerHTML,/on this page|<Calendar>/);
+   assert.deepEqual(await click("lesson-desktop"),[{action:"lessonSection",generation:1,dark:true}]);
+   await click("lesson-desktop");
+   assert.equal($("workspace").hasAttribute("data-desktop-section"),false);
+   await visit("view",0);
+   assert.equal(dir.hidden,true);
+   assert.equal(dir.innerHTML,"");
+   session.labels={project:"Other",saved:"Chosen"};
+   replies.lessonList={treeLabel:"123456789abc",value:{items:[],more:false,withheld:3,full:false}};
+   replies.projectDirectory={automatic:[],incomplete:false};
+   await visit("view",6);
+   assert.match(dir.innerHTML,/No projects with capture enabled/);
+   assert.match(screenRoot.innerHTML,/Other.*0 on this page.*3 items withheld/s);
+   assert.doesNotMatch(screenRoot.innerHTML,/No saved lessons|No suggestions for review/);
+   replies.projectDirectory=undefined;
+   replies.refresh={...session,generation:2};
+   replies.lessonList={state:"learning-off"};
+   await visit("refresh");
+   assert.match(dir.innerHTML,/Refresh to try again/);
+   assert.match(screenRoot.innerHTML,/Learning is off/);
+   assert.doesNotMatch(screenRoot.innerHTML,/on this page/);
+ `,
+  );
+});
+test("leaving Lessons discards an unfinished directory before any inbox request", async (t) => {
+  await interact(
+    t,
+    `
+   await settle();
+   session.labels.saved="Chosen";
+   const pending=hold("projectDirectory");
+   const reading=visit("view",6);
+   await settle();
+   await visit("view",4);
+   pending.resolve({automatic:[{name:"Stale",value:{totals:{total:0}}}]});
+   await reading;
+   assert.equal($("lesson-directory").innerHTML,"");
+   assert.ok(!calls.some(c=>c.action==="lessonList"));
+   assert.match(screenRoot.innerHTML,/Connections/);
  `,
   );
 });

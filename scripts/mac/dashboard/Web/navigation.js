@@ -9,10 +9,10 @@ const side = $("side"),
   screenRoot = $("screen");
 document.querySelector(".brand").innerHTML =
   ico("mark") + "<b>Project Memory</b>";
-$("primary").innerHTML = [0, 4]
+$("primary").innerHTML = [0, 4, 6]
   .map((i) => btn(ico(screens[i][1]) + screens[i][0], i, "nav-item"))
   .join("");
-side.innerHTML = [5, 1, 6, 2]
+side.innerHTML = [5, 1, 2]
   .map((i) => btn(ico(screens[i][1]) + screens[i][0], i, "nav-item"))
   .join("");
 function picker() {
@@ -55,14 +55,22 @@ function begin(action, kind = "list", index) {
     reports: page === 6 && snapshot.lessonView?.kind === "reports",
   };
   const global = page === 0 || page === 4;
+  const inbox = page === 6 && !route.reports;
   $("rail").hidden = global;
+  $("lesson-directory").hidden = !inbox;
+  if (!inbox) {
+    $("lesson-directory").innerHTML = "";
+    directoryLoaded = false;
+  }
   $("workspace").setAttribute("data-layout", global ? "overview" : "detail");
   $("primary")
     .querySelectorAll("button")
     .forEach((b) => {
       const current =
-        Number(b.dataset.action) === (page === 4 || page === 2 ? 4 : 0);
-      if (current) b.setAttribute("aria-current", global ? "page" : "location");
+        Number(b.dataset.action) ===
+        (inbox ? 6 : page === 4 || page === 2 ? 4 : 0);
+      if (current)
+        b.setAttribute("aria-current", global || inbox ? "page" : "location");
       else b.removeAttribute("aria-current");
     });
   side.querySelectorAll("button").forEach((b) => {
@@ -160,6 +168,7 @@ function failed(error, outcome) {
 }
 async function visit(action, where = page, index, lessonTarget) {
   menu(false);
+  const fromLessons = page === 6 && snapshot.lessonView?.kind !== "reports";
   const was = page,
     oldLabels = labels;
   const id = ++epoch,
@@ -236,6 +245,15 @@ async function visit(action, where = page, index, lessonTarget) {
         snapshot = {};
         activity = initial();
         change = begin(action);
+      }
+      if (
+        page === 6 &&
+        !change.route.reports &&
+        (!fromLessons || action === "refresh" || !directoryLoaded)
+      ) {
+        startLoading(id, change.route);
+        await readDirectory(id);
+        if (epoch !== id) return;
       }
       if (page === 0 || page === 4) {
         startLoading(id, change.route);
@@ -316,7 +334,9 @@ async function visit(action, where = page, index, lessonTarget) {
         : page === 3
           ? setup()
           : !labels.project
-            ? welcome(page)
+            ? page === 6
+              ? lessonWelcome()
+              : welcome(page)
             : page === 1
               ? tasks(next, index)
               : page === 5
@@ -351,6 +371,7 @@ document.addEventListener("click", (e) => {
   ) {
     clientReturn = { key: a.slice(7), top: screenRoot.parentElement.scrollTop };
   }
+  if (a === "lesson-desktop") return toggleDesktop(b);
   if (a === "lesson-sources") return openSources(b);
   if (a === "lesson-reports" && page === 1)
     return visit("view", 6, undefined, { kind: "reports", page: 0 });

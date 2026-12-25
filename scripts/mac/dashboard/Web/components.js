@@ -1,5 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const paths = {
+  search: "M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
+  monitor: "M2 4h20v13H2zM12 17v4m-5 0h10",
   mark: "M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5",
   folder: "M2 6a2 2 0 012-2h5l2 3h9a2 2 0 012 2v10H2ZM2 10h20",
   down: "m7 10 5 5 5-5",

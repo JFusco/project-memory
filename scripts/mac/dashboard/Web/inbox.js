@@ -45,7 +45,7 @@ function inboxCard(item, index, pending) {
     )
       ? lessonLabel(symptom)
       : "Other symptom";
-  return `<article class="lesson-card inbox-card panel block" aria-labelledby="lesson-heading-${index}">
+  return `<article class="lesson-card inbox-card panel block" data-topic="${name}" aria-labelledby="lesson-heading-${index}">
     <div class="inbox-heading"><h2 id="lesson-heading-${index}">${name} · ${detail}</h2>
     <span class="inbox-flag">${pending ? "Unverified" : "Open to check"}</span></div>
     <p class="inbox-summary" id="lesson-summary-${index}"><bdi>${escapeText(problemPreview(problem))}</bdi></p>
@@ -145,6 +145,34 @@ function previousLessonPage(view, result) {
   );
 }
 
+function lessonHeader() {
+  return (
+    '<div class="row lesson-header"><div><h1 tabindex="-1">Lessons</h1><span>By project</span></div>' +
+    '<button id="desktop-drafts" class="btn" data-action="lesson-desktop" aria-pressed="false">' +
+    ico("monitor") +
+    "Desktop drafts</button>" +
+    "</div>"
+  );
+}
+
+function lessonWelcome() {
+  return (
+    lessonHeader() +
+    '<div class="lesson-welcome">' +
+    ico("book") +
+    "<h2>Open a project’s lessons</h2><p>Review suggestions or revisit a saved fix. Opening a project leaves capture and permissions unchanged.</p>" +
+    "<ol><li>Choose a Git folder</li><li>Choose its saved tasks folder</li></ol>" +
+    btn("Choose project", "project", "btn main") +
+    "</div>"
+  );
+}
+
+function pageCount(result) {
+  return result?.value && !result.state
+    ? result.value.items.length + " on this page"
+    : "";
+}
+
 function lessons(result, view) {
   const { kind } = view;
   const folder = sourceLabel("saved", "Saved tasks");
@@ -161,16 +189,27 @@ function lessons(result, view) {
       `<div class="lesson-source">${ico("folder")}<span>${folder}</span><span>${lessonViews.reports[2]}</span></div>` +
       lessonReports(result)
     );
-  const checkout = `${project}<span id="tree-label">${tag}</span>`;
+  const checkout =
+    "<bdi>" +
+    escapeText(labels.project) +
+    '</bdi><span id="tree-label">' +
+    tag +
+    "</span>";
   return (
-    title(
-      `<span class="lesson-checkout">${checkout}</span>`,
-      "Lessons",
-      "",
-      labels.saved
-        ? `<div class="inbox-folder">${ico("folder")}<span>${folder}</span></div>`
-        : "",
-    ) +
+    lessonHeader() +
+    '<div class="row lesson-current"><div><div class="eyebrow">Open checkout</div><h2 class="lesson-checkout">' +
+    checkout +
+    "</h2>" +
+    (labels.saved
+      ? '<div class="inbox-folder">' +
+        ico("folder") +
+        "<span>" +
+        folder +
+        "</span></div>"
+      : "") +
+    "</div>" +
+    btn(ico("folder") + "Change project", "project") +
+    "</div>" +
     '<div class="lesson-tools">' +
     segments(
       "lesson",
@@ -179,10 +218,12 @@ function lessons(result, view) {
       kind,
       "lesson-switch",
     ) +
-    `<span id="retention">${lessonViews[kind][2]}</span></div>
+    `<span id="page-count" role="status">${pageCount(result)}</span></div>
       <div id="lesson-panel" role="tabpanel" aria-labelledby="lesson-tab-${kind}" tabindex="0">` +
     lessonPane(result, view) +
-    "</div>"
+    '</div><p id="retention">' +
+    lessonViews[kind][2] +
+    "</p>"
   );
 }
 

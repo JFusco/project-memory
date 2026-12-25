@@ -139,7 +139,7 @@ test("cancelling project selection preserves client search and details", async (
     const window = {webkit:{messageHandlers:{dashboard:{postMessage}}}};
     ${source}
     ${readFileSync(web + "loading.js", "utf8")}
-    ${["lesson-section", "lesson-actions", "inbox", "navigation"].map((name) => readFileSync(web + name + ".js", "utf8")).join("\n")}
+    ${["lesson-directory", "lesson-section", "lesson-actions", "inbox", "navigation"].map((name) => readFileSync(web + name + ".js", "utf8")).join("\n")}
     async function cancelPicker() {
       const selecting = visit("project");
       tick(500);
