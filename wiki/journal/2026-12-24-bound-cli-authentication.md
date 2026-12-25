@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-24-keep-cli-proposals-available-during-identity-checks-dae45964ad.md]
-issue: 'https://github.com/JFusco/project-memory/issues/427'
+issue: 'https://github.com/jfusco/project-memory/issues/427'
+issues: ['https://github.com/jfusco/project-memory/issues/427']
 ---
 
 # Allow time for CLI identity checks before a write
