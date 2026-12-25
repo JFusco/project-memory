@@ -5,7 +5,13 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 const web = "scripts/mac/dashboard/Web/";
-const page = ["components", "pages", "clients", "installation"];
+const page = [
+  "components",
+  "pages",
+  "clients",
+  "connection-diagnostics",
+  "installation",
+];
 const source = [...page, "client-details", "add-client"]
   .map((name) => readFileSync(web + name + ".js", "utf8"))
   .join("\n");
@@ -55,7 +61,14 @@ test("the app chooser works without project reads or adding recipients", () => {
   });
   assert.match(selected, /data-action="add-client"/);
   assert.equal(selected.match(/data-action="3"/g)?.length, 1);
-  assert.doesNotMatch(selected, /Gemini|LM Studio|Connected|Online/);
+  assert.match(
+    selected,
+    /Choose a saved tasks folder to check lesson connections/,
+  );
+  assert.doesNotMatch(
+    selected,
+    /No pending draft|Not approved|Gemini|LM Studio|Connected|Online/,
+  );
 });
 test("each supported Terminal app shows its own sample and exit path", () => {
   const ui = sample();

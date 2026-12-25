@@ -255,7 +255,6 @@ try {
       ...[
         "Activity",
         "Bridge",
-        "ConnectionDiagnostics",
         "CodexDesktopInstallation",
         "CursorInstallation",
         "Dashboard",
@@ -315,6 +314,7 @@ try {
       "scripts/mac/DashboardBundle.swift",
       "tests/mac/DriverIdentity.swift",
       "tests/mac/WindowCheck.swift",
+      "tests/mac/ConnectionPanelCheck.swift",
       "tests/mac/GrokConfirmationCheck.swift",
       "tests/mac/GrokPreviewCheck.swift",
       "tests/mac/ProposalConfirmationCheck.swift",
@@ -365,7 +365,15 @@ try {
       timeout: 30000,
       killSignal: "SIGKILL",
     });
-  const focused = process.argv[4] === "--unassigned" || previewOnly;
+  const connectionsOnly = process.argv[4] === "--connections";
+  if (!process.argv[4] || connectionsOnly)
+    execFileSync(probe, [...args.slice(0, -1), "connections"], {
+      stdio: "inherit",
+      timeout: 60000,
+      killSignal: "SIGKILL",
+    });
+  const focused =
+    process.argv[4] === "--unassigned" || previewOnly || connectionsOnly;
   if (!focused) {
     execFileSync(probe, args, {
       stdio: "inherit",
@@ -373,7 +381,8 @@ try {
     });
     if (!deadline) await inventoryReader(example, relay, probe, args);
   }
-  if (!deadline && !previewOnly) unassignedDriver(f, probe, args);
+  if (!deadline && !previewOnly && !connectionsOnly)
+    unassignedDriver(f, probe, args);
   console.log("Synthetic window captures", shots);
 } finally {
   closeLesson?.();
