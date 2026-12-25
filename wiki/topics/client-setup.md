@@ -42,7 +42,7 @@ Use Git and the native Claude Code installation in `~/.local/bin/claude` (2.1.35
 
 ### Codex CLI
 
-Use Git and Codex CLI 0.177.3 installed through npm on an Apple silicon Mac. In **Connections → Add client → Codex CLI**, select the command, copy it and run it in Terminal. The [command](../../scripts/mac/dashboard/check-codex.command) checks the app and the native Codex executable. The test uses a temporary home and an empty project. It opens no chat and requests no model.
+Use Git and Codex CLI 0.177.3 or 0.180.0 installed through npm on an Apple silicon Mac. In **Connections → Add client → Codex CLI**, select the command, copy it and run it in Terminal. The [command](../../scripts/mac/dashboard/check-codex.command) checks the app and the native Codex executable. The test uses a temporary home and an empty project. It opens no chat and requests no model.
 
 Look for **Codex CLI found the sample tool and disconnected.** The test asks the [Codex app server](https://developers.openai.com/codex/app-server/) to list the tools that actually loaded. An enabled entry alone can hide a failed connection. The sample must offer only `baseline` and disappear on restart. Press Control-C to stop early. If the sample changed or remains in use, inspect the location printed in Terminal.
 

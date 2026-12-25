@@ -21,7 +21,7 @@ const checkCodex: (
   finished: (root: string) => Promise<boolean>,
 ) => Promise<void> = (await import(check)).checkCodex;
 
-function fixture(t: TestContext, scenario = "normal") {
+function fixture(t: TestContext, scenario = "normal", release = "0.177.3") {
   const parent = realpathSync(mkdtempSync(join(tmpdir(), "codex sample ")));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
   const fake = join(parent, "fake.cjs");
@@ -55,7 +55,7 @@ function fixture(t: TestContext, scenario = "normal") {
         setInterval(() => {}, 1000);
         return;
       }
-      console.log(test === "unsupported" ? "codex-cli 0.177.4" : "codex-cli 0.177.3");
+      console.log("codex-cli " + ${JSON.stringify(release)});
       process.exit(0);
     }
     assert.deepEqual(process.argv.slice(2),["app-server","--stdio"]);
@@ -111,11 +111,33 @@ test("discovery closes the first process and checks removal with a fresh one", a
   assert.deepEqual(readdirSync(parent).sort(), ["fake.cjs", "runs"]);
 });
 
-test("unsupported CLI starts no discovery session", async (t) => {
-  const { parent, run } = fixture(t, "unsupported");
-  await assert.rejects(run(), /0\.177\.3/);
-  assert.deepEqual(readdirSync(parent), ["fake.cjs"]);
+test("npm 0.180.0 completes both checks and matches the two Mac instructions", async (t) => {
+  const { run, runs } = fixture(t, "normal", "0.180.0");
+  await run();
+  assert.deepEqual(
+    runs().map((entry) => entry.first),
+    [true, false],
+  );
+  for (const file of ["check-codex.command", "Web/client-details.js"]) {
+    assert.match(
+      readFileSync(resolve("scripts/mac/dashboard", file), "utf8"),
+      /Codex CLI 0\.177\.3 or 0\.180\.0 installed with npm/,
+    );
+  }
 });
+
+for (const version of [
+  "0.177.4",
+  "0.180.0-alpha.5.1",
+  "0.180.0 extra",
+  "0.180.1",
+]) {
+  test("no discovery for an unsupported CLI " + version, async (t) => {
+    const { parent, run } = fixture(t, "normal", version);
+    await assert.rejects(run(), /0\.177\.3 or 0\.180\.0/);
+    assert.deepEqual(readdirSync(parent), ["fake.cjs"]);
+  });
+}
 
 test("interrupting the version probe reports cancellation and removal", async (t) => {
   const { parent } = fixture(t, "interrupt");

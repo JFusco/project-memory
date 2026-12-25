@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { offline, sample, stamp } from "./connection-sample.mjs";
 import { discover } from "./codex-discovery.mjs";
 
+const supported = ["0.177.3", "0.180.0"];
+
 function settings(server) {
   const base = [
     'cli_auth_credentials_store = "file"',
@@ -31,7 +33,7 @@ async function check(command, context) {
   const { cwd, config, server, signal, assertUnchanged, keep } = context;
   const env = { ...context.env, CODEX_HOME: config };
   const file = join(config, "config.toml");
-  let stage = "Use Codex CLI 0.177.3 installed with npm.";
+  let stage = `Use Codex CLI ${supported.join(" or ")} installed with npm.`;
   try {
     for (const present of [true, false]) {
       signal.throwIfAborted();
@@ -54,7 +56,8 @@ async function check(command, context) {
             timeout: 8000,
             killSignal: "SIGKILL",
           });
-          if (version.trim() !== "codex-cli 0.177.3") throw Error();
+          if (!supported.some((release) => version.trim() === "codex-cli " + release))
+            throw Error();
           stage = "Codex CLI could not verify the sample tool.";
           assertUnchanged();
           if (stamp(file) !== original) keep();
