@@ -1,7 +1,8 @@
 ---
 topics: [architecture, lessons]
 plans: [2026-12-24-confirm-a-grok-cli-suggestion-on-this-mac-6364d03f56.md]
-issue: 'https://github.com/JFusco/project-memory/issues/423'
+issue: 'https://github.com/jfusco/project-memory/issues/423'
+issues: ['https://github.com/jfusco/project-memory/issues/423']
 ---
 
 # Confirm a proposed Grok draft on this Mac
