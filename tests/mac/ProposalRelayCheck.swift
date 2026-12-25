@@ -1,9 +1,18 @@
 import Darwin
 import Foundation
+import Synchronization
 
 // Compiled solely into the disposable driver. The release uses the kernel
 // client checks instead. Never accept a destination through process input.
+enum DesktopDraftClient {
+  static func installedBuild() -> String? { build.withLock { $0 } }
+  static let build = Mutex<String?>(nil)
+}
+
 final class ProposalClient {
+  static func builds() -> [String: String] {
+    ["claude": String(repeating: "a", count: 64), "codex": String(repeating: "b", count: 64)]
+  }
   static func capture() -> Self? { nil }
   let agent: String
   var build: String { String(repeating: agent == "claude" ? "a" : "b", count: 64) }
@@ -67,6 +76,42 @@ final class ProposalClient {
         // The signed disposable driver's approvalDirectory is isolated from
         // the installation. Terminal grants must not enable Desktop drafts.
         let selection = DesktopEnrollment.Target(checkout: path, home: home, checkoutId: result.setupId)
+        if args[1] == "enroll" {
+          var selected = Selection(checkout: target, saved: try Folder(URL(fileURLWithPath: home)))
+          selected.checkoutID = result.setupId
+          selected.revisionID = Bundle.main.object(forInfoDictionaryKey: "DisposableRevision") as? String
+          let response = try await ConnectionDiagnostics.read(contents, selection: selected, current: { true })
+          guard var rows = response["value"] as? [[String: String]],
+            rows[0]["authority"] == "approved", rows[1]["authority"] == "approved",
+            rows[0]["delivery"] == "unconfirmed", rows[3]["authority"] == "unknown"
+          else { exit(10) }
+          DesktopDraftClient.build.withLock { $0 = String(repeating: "c", count: 64) }
+          let withBuild = try await ConnectionDiagnostics.read(contents, selection: selected, current: { true })
+          guard withBuild["value"] as? [[String: String]] == rows else { exit(14) }
+          rows[0]["text"] = "must not cross"
+          let invalid = try JSONSerialization.data(withJSONObject: rows)
+          guard (try? ConnectionDiagnostics.rows(invalid)) == nil else { exit(11) }
+          var checks = 0
+          do {
+            _ = try await ConnectionDiagnostics.read(contents, selection: selected, current: {
+              checks += 1
+              return checks < 5
+            })
+            exit(12)
+          } catch { guard checks == 5 else { exit(13) } }
+          let empty = URL(fileURLWithPath: home).deletingLastPathComponent()
+            .appendingPathComponent("missing-" + UUID().uuidString)
+          let files = FileManager.default
+          try files.createDirectory(at: empty, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+          let launchFailure = try await ConnectionDiagnostics.read(empty, selection: selected, current: { true })
+          guard launchFailure["state"] as? String == "unavailable", launchFailure.count == 1 else { exit(16) }
+          selected.saved = try Folder(empty)
+          let missing = try await ConnectionDiagnostics.read(contents, selection: selected, current: { true })
+          guard missing["state"] as? String == "unavailable", missing.count == 1,
+            try files.contentsOfDirectory(atPath: empty.path).isEmpty else { exit(15) }
+          try files.removeItem(at: empty)
+        }
         let desktop = try LessonChannel(contents: contents, opening: true, enrollment: .desktop)
         let status = try await DesktopEnrollment.request(desktop, target: selection,
           build: String(repeating: "c", count: 64), previous: nil, change: nil, current: { true }, maySend: { true })

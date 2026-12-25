@@ -255,6 +255,7 @@ try {
       ...[
         "Activity",
         "Bridge",
+        "ConnectionDiagnostics",
         "CodexDesktopInstallation",
         "CursorInstallation",
         "Dashboard",

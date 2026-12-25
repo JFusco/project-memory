@@ -5,9 +5,13 @@ import { test } from "node:test";
 import { isProposal } from "../../../server/agents/proposal-command.ts";
 
 const directory = "/disposable";
-test("only the exact private commands are recognized and neither runs from a checkout", () => {
+test("only the exact private commands are recognized and none run from a checkout", () => {
   const cli = fileURLToPath(new URL("../../../server/cli.ts", import.meta.url));
-  for (const action of ["desktop-enrollment", "desktop-drafts"]) {
+  for (const action of [
+    "desktop-enrollment",
+    "desktop-drafts",
+    "connection-diagnostics",
+  ]) {
     assert.equal(isProposal(action), true);
     assert.equal(isProposal("--" + action), false);
     assert.equal(isProposal(action + " "), false);
