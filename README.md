@@ -6,6 +6,27 @@ Pick up one task across coding agents on your Mac. Choose the repository, worktr
 
 A trusted local monitor can [count lesson changes](wiki/topics/architecture.md#monitor-lesson-changes) after separate approval for the checkout and saved folder. Activity continues independently.
 
+<!-- client-setup:start -->
+
+## Choose a client
+
+Check the [setup instructions and tested versions](wiki/topics/client-setup.md) for the app you use. A listed tool grants no access. Filtered events, task access and lesson drafts each need separate approval.
+
+| Client | Setup | Optional event hooks | Lesson draft tool |
+| --- | --- | --- | --- |
+| Claude Code | Terminal session | Yes | `suggest_lesson` |
+| Codex CLI | Terminal session | Yes | `suggest_lesson` |
+| Codex Desktop | Reviewed on Mac | Shared with Codex CLI | `prepare_lesson` |
+| Cursor | Local editor | Yes | None |
+| Grok CLI | Terminal session | Yes | `suggest_lesson` |
+| Grok Build Agents Window | Local editor | Yes | None |
+| Claude Desktop | Not qualified | None | None |
+| Grok chat desktop | Manual only | None | None |
+| Grok Bot | Disconnected | None | None |
+| Other MCP clients | Manual only | None | None |
+
+<!-- client-setup:end -->
+
 ## Start automatic capture
 
 [Set up local project hooks](wiki/topics/automatic.md) once per approved checkout. After the client accepts the hooks, the first interactive prompt starts a separate timeline. The Brain viewer can stay closed. Filtered capture saves topic words, tool names and turn endings. Use an explicit handoff for decisions, evidence and next steps.
