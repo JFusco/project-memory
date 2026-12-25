@@ -132,11 +132,12 @@ esac
   }
   precondition((try? a.request("explorer",["offset":3],stamp:"s"))==nil)
   let folder=try Folder(root)
-  func offer(_ items:[Object],_ kind:String="pending") throws -> LessonOffer {
-   let value:Object=["items":items,"more":false,"full":false,"withheld":1]
+  func offer(_ items:[Object],_ kind:String="pending",totals:Object?=nil,more:Bool=false,page:Int=0) throws -> LessonOffer {
+   let counts:Object=totals ?? ["pending":kind=="pending" ? items.count : 0,"saved":kind=="saved" ? items.count : 0]
+   let value:Object=["items":items,"more":more,"full":false,"withheld":1,"totals":counts]
    let data:Object=["value":value,"stamp":token,"checkoutId":token,"revisionId":token,
       "binding":token,"treeLabel":tag]
-   return try LessonOffer(data:data,kind:kind,page:0,folder:root.path,checkout:folder)
+   return try LessonOffer(data:data,kind:kind,page:page,folder:root.path,checkout:folder)
   }
   let blocked:Object=["ref":token,"operation":"test","symptom":"timeout","agents":["claude"],
     "sameRevision":true,"problem":"A test timed out","fix":"Split the test",
@@ -146,6 +147,16 @@ esac
   allowed["ref"]=other
   allowed["blocked"]=false
   let list=try offer([blocked,allowed])
+  precondition(list.value["totals"] as? [String:Int]==["pending":2,"saved":0])
+  let partial=try offer([allowed],totals:["pending":1,"saved":NSNull()])
+  precondition((partial.value["totals"] as? Object)?["saved"] is NSNull)
+  for invalid:Object in [[:],["pending":1],["pending":true,"saved":0],
+    ["pending":NSNull(),"saved":0],["pending":1,"saved":-1],["pending":2,"saved":0],
+    ["pending":1,"saved":0,"extra":0]] {
+    precondition((try? offer([allowed],totals:invalid))==nil)
+  }
+  precondition((try? offer([allowed],more:true))==nil)
+  _=try offer([allowed],totals:["pending":21,"saved":12345],page:1)
   let cards=list.value["items"] as! [Object]
   precondition(cards.count==2 && flag(cards[0]["blocked"])==true && flag(cards[1]["blocked"])==false)
   let publicFields:Set<String>=["operation","symptom","problem","agents","sameRevision","blocked"]
