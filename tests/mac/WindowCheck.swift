@@ -18,6 +18,10 @@ import WebKit
     }
     guard approvedInputs() else { exit(2) }
     let app = NSApplication.shared
+    if args[8] == "regular" {
+      GrokConfirmationCheck.check()
+      ProposalConfirmationCheck.check()
+    }
     app.setActivationPolicy(.regular)
     host.cursorInstallation = { [editor] in editor.check() }
     host.grokBuildInstallation = { [buildLauncher] in buildLauncher.check() }

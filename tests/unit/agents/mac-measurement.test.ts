@@ -28,7 +28,11 @@ const card = {
 const save = { action: "save", ...card, claim: inventoryClaim };
 const yes = () => true;
 
-async function pending(t: TestContext, changed = true) {
+async function pending(
+  t: TestContext,
+  changed = true,
+  writers = ["claude", "grok"],
+) {
   const f = enrollment(t);
   const {
     directory,
@@ -55,8 +59,9 @@ async function pending(t: TestContext, changed = true) {
   };
   commit(!changed);
   commit(true);
-  change("apply", ["claude", "grok"]);
-  for (const writer of ["claude", "grok"])
+  if (writers.includes("codex")) f.builds.codex = "c".repeat(64);
+  change("apply", writers);
+  for (const writer of writers)
     connect(writer)({ version: 1, ...card }, yes, yes);
   const open = async (kind = "saved", source = home) => {
     const list = { action: "list", kind, checkout: root, source, page: 0 };
@@ -172,11 +177,35 @@ test("a late authorization recheck cannot endorse the result", async (t) => {
   assert.equal(reads, 2);
 });
 
+for (const writers of [["grok"], ["claude", "codex", "grok"]]) {
+  test("no new automatic hint for " + writers.join(" and "), async (t) => {
+    const { request, read, stored } = await pending(t, true, writers);
+    const before = stored();
+    assert.equal(before.copies.length, writers.length);
+    assert.deepEqual(
+      await reviewOnMac(request, () => ({
+        ...save,
+        claim: inventoryHintClaim,
+      })),
+      { state: "invalid-edit" },
+    );
+    assert.deepEqual(stored(), before);
+    assert.deepEqual(await reviewOnMac(request, () => save), {
+      state: "saved",
+    });
+    assert.equal(await read(), "verified");
+  });
+}
+
 for (const claim of [inventoryClaim, inventoryHintClaim]) {
   test(
     "denial before display with both grant rows intact withholds " + claim,
     async (t) => {
-      const { request, open, read, directory, stored } = await pending(t);
+      const { request, open, read, directory, stored } = await pending(
+        t,
+        true,
+        ["claude", "codex"],
+      );
       assert.deepEqual(await reviewOnMac(request, () => ({ ...save, claim })), {
         state: "saved",
       });
@@ -226,7 +255,10 @@ test("a changed contributor cannot reinstate old evidence and selection never ac
 });
 
 test("the signed review can opt in to hints while retaining the ordinary on-open measurement", async (t) => {
-  const { request, read, commit, home, repo, open } = await pending(t);
+  const { request, read, commit, home, repo, open } = await pending(t, true, [
+    "claude",
+    "codex",
+  ]);
   const linked = { ...save, claim: inventoryHintClaim };
   assert.deepEqual(panelChoice(linked, "pending"), linked);
   assert.deepEqual(await reviewOnMac(request, () => linked), {

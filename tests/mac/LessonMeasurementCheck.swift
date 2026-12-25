@@ -86,7 +86,7 @@ enum LessonMeasurementCheck {
       try checkSave(view, linked: !dark)
     }
     for correction in [nil, LessonPanelInput.Correction.fix] {
-      let panel = open(card(correction: correction, agents: ["grok"]))
+      let panel = open(card(correction: correction, agents: ["claude"]))
       defer { panel.detach() }
       let view = panel.view
       guard view.claim.state == .off, view.claim.isEnabled == (correction == nil),
@@ -123,7 +123,10 @@ enum LessonMeasurementCheck {
       view.fields[2].text.string += " Changed without a notification."
       try checkSave(view, linked: false)
     }
-    for agents in [["cursor"], ["codex-desktop"], ["grok-build"], ["codex", "cursor"]] {
+    for agents in [
+      ["cursor"], ["codex-desktop"], ["grok-build"], ["codex", "cursor"],
+      ["grok"], ["grok", "claude", "codex"],
+    ] {
       let panel = open(card(agents: agents))
       defer { panel.detach() }
       let view = panel.view
@@ -135,11 +138,11 @@ enum LessonMeasurementCheck {
       try checkSave(view, linked: true)
     }
     for dark in [false, true] {
-      let panel = open(card(agents: ["grok", "claude", "codex"]), dark)
+      let panel = open(card(agents: ["claude", "codex"]), dark)
       defer { panel.detach() }
       let view = panel.view
       try optIn(view)
-      guard view.recall.title == "Let Claude Code, Codex CLI, Grok CLI request a prewritten hint automatically",
+      guard view.recall.title == "Let Claude Code, Codex CLI request a prewritten hint automatically",
         view.recall.accessibilityLabel() == view.recall.title,
         view.recall.accessibilityHelp()?.contains(view.disclosure.stringValue) == true,
         view.disclosure.stringValue.contains("later commit"), view.disclosure.stringValue.contains("saved match"),

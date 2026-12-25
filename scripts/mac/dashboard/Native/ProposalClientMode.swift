@@ -4,14 +4,22 @@ import Foundation
 // Negative signal only. Ask Darwin for matching PIDs, never command text.
 // A clean result cannot establish a human turn or authorize a writer.
 enum ProposalClientMode {
-  static func excluded(_ agent: String) -> String? {
+  static func excluded(_ agent: String, grokPreview: Bool = false) -> String? {
     var flags = "--headless|--non-interactive|--automation|--review"
-    let commands: String
+    var commands: String
     switch agent {
     case "codex":
       commands = "exec|e|review|exec-review|mcp-server|app-server|proto"
     case "grok":
       commands = "agent|exec|acp|mcp-server"
+      if grokPreview {
+        // Utility subcommands can run the signed binary in a terminal.
+        commands += "|agent-host|ah|leader|mcp|worker|persist|wrap|review|automations|team"
+          + "|about|bedrock|clone|cloud|completions|dashboard|doctor|du|disk-usage|env|export"
+          + "|generate-rule|help|inspect|login|logout|memory|models|plugin|sessions|setup"
+          + "|trace|update|usage|version|v|whoami|worktree"
+        flags += "|-h|--help|-v|--version|--memory-flush"
+      }
       flags += "|-p[^[:space:]]*|--single|--prompt-file|--prompt-json|--output-format|--print"
     case "claude":
       commands = "ultrareview"
@@ -48,8 +56,11 @@ enum ProposalClientMode {
     return true
   }
 
-  static func permits(_ client: ProposalProcess, agent: String) -> Bool {
-    guard let pattern = excluded(agent), client.parent > 1, client.current() else { return false }
+  static func permits(
+    _ client: ProposalProcess, agent: String, grokPreview: Bool = false
+  ) -> Bool {
+    guard let pattern = excluded(agent, grokPreview: grokPreview),
+      client.parent > 1, client.current() else { return false }
     let query = Process()
     let matches = Pipe()
     let errors = Pipe()

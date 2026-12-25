@@ -12,6 +12,12 @@ import { reviewTargets, type ReviewKind } from "./review.ts";
 import { alreadySaved, saveReviewed } from "./save.ts";
 import type { InboxScope } from "./scope.ts";
 
+// A Grok contribution can have an unverified source. Keep prior opt-ins
+// intact, but require every contributor to qualify for a new one.
+function hintRecipient(agent: string) {
+  return (agent === "claude" || agent === "codex") && supportedSender(agent);
+}
+
 export type LessonChoice =
   | {
       action: "save";
@@ -66,7 +72,7 @@ export function decideLesson(
     choice.claim !== undefined &&
     (!isInventoryClaim(choice.claim) ||
       (choice.claim === inventoryHintClaim &&
-        (!item.agents.length || !item.agents.every(supportedSender))) ||
+        (!item.agents.length || !item.agents.every(hintRecipient))) ||
       item.sameRevision !== true ||
       edited.card.operation !== "test" ||
       edited.card.symptom !== "incomplete-result")

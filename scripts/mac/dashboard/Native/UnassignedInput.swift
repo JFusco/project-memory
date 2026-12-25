@@ -39,7 +39,9 @@ extension LessonPanelInput {
       let note = sameRevision == false ? " since this draft arrived. Check the fix again." : ""
       return project + "  ·  " + revision + note
     }
-    let names = agents.compactMap { Self.clients[$0] }.sorted()
+    let names = agents.compactMap { agent in
+      agent == "grok" ? "Grok CLI (source unverified)" : Self.clients[agent]
+    }.sorted()
     return names.joined(separator: ", ") + "  ·  " + revision
   }
 

@@ -19,7 +19,7 @@ struct ProposalInstallation: Equatable, Sendable {
     "/.npm-global/lib/node_modules/@openai/codex/node_modules"
     + "/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex"
 
-  private static func accountHome() -> String? {
+  static func accountHome() -> String? {
     var entry = passwd()
     var result: UnsafeMutablePointer<passwd>?
     var bytes = [CChar](repeating: 0, count: 16_384)

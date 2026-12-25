@@ -50,11 +50,11 @@ test("only a pinned contributing route receives a single read-only answer for a 
 });
 
 test("opt-in on a search comparison cannot authorize a later hint for either contributor", (t) => {
-  const { git, repo, ask, commit, save } = recallFixture(t);
+  const { git, repo, ask, commit, historicalGrokHint } = recallFixture(t);
   // Both this commit and its parent find every file. A comparison here
   // does not establish a repair even after a real shallow omission.
   git("-C", repo.root, "commit", "--allow-empty", "-qm", "still recursive");
-  save(inventoryHintClaim, ["claude", "grok"]);
+  historicalGrokHint();
   commit(false);
   for (const agent of ["claude", "grok"])
     assert.equal(ask(agent)(yes, yes, deadline()), false);
@@ -104,9 +104,9 @@ test("earlier measurements, unlinked saves and changing the consent label cannot
   assert.equal(recall(yes, yes, deadline()), false);
 });
 
-test("grant loss for any contributor survives reapproval and a fresh connection", (t) => {
-  const { save, ask, change, commit } = recallFixture(t);
-  save(inventoryHintClaim, ["claude", "grok"]);
+test("a historical Grok hint survives until a contributor loses access and stays revoked after reapproval", (t) => {
+  const { historicalGrokHint, ask, change, commit } = recallFixture(t);
+  historicalGrokHint();
   commit(false);
   const recall = ask();
   const peer = ask("grok");

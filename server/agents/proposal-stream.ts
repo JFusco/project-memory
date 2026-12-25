@@ -1,3 +1,4 @@
+import { fstatSync, writeSync } from "node:fs";
 import { Socket } from "node:net";
 import { parentPort, workerData } from "node:worker_threads";
 import { draftWorkspace } from "./codex/draft-workspace.ts";
@@ -11,6 +12,8 @@ const output = new Socket({ fd: 1, readable: false, writable: true });
 const recallOnly = workerData === true;
 const desktop = workerData === "desktop";
 const timed = desktop || recallOnly;
+const confirmation = workerData === "grok-confirm";
+let retired = false;
 
 // A timed-out call releases its MCP request, but the synchronous host
 // still owns its acknowledgement. Dispatch the next call only after that
@@ -27,12 +30,23 @@ channel.on("message", (hit) => {
 });
 
 async function execute(raw: unknown, signal: AbortSignal, until?: number) {
-  if (signal.aborted || (timed && !Number.isFinite(until))) return false;
+  if (retired || signal.aborted || (timed && !Number.isFinite(until)))
+    return false;
   const deadline = timed ? until! : Infinity;
   const cancelled = new Int32Array(new SharedArrayBuffer(4));
   const result = Promise.withResolvers<boolean>();
   function cancel() {
     if (Atomics.exchange(cancelled, 0, 1)) return;
+    if (confirmation && !retired) {
+      retired = true;
+      // Wake the native preview even while the host is in a blocking read.
+      // The shared cancellation flag remains authoritative for the write.
+      try {
+        if (fstatSync(4).isFIFO()) writeSync(4, Buffer.of(1));
+      } catch {
+        // The native receiver may already be gone.
+      }
+    }
     // A legacy CLI writer still waits for the host to finish a reserved submission.
     if (timed) result.resolve(false);
   }
@@ -68,7 +82,7 @@ try {
     input,
     output,
     execute,
-    desktop ? draftWorkspace : recallOnly,
+    desktop ? draftWorkspace : confirmation ? "confirm" : recallOnly,
   );
 } finally {
   input.destroy();

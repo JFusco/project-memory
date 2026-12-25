@@ -2,10 +2,15 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
+import { inboxCard } from "../../../../server/lessons/inbox/card.ts";
 import { decideLesson } from "../../../../server/lessons/inbox/decide.ts";
-import type { InventoryClaim } from "../../../../server/lessons/inbox/provenance.ts";
+import {
+  inventoryHintClaim,
+  type InventoryClaim,
+} from "../../../../server/lessons/inbox/provenance.ts";
 import { connectInventoryRecall } from "../../../../server/lessons/inbox/recall.ts";
 import { reviewTargets } from "../../../../server/lessons/inbox/review.ts";
+import { saveReviewed } from "../../../../server/lessons/inbox/save.ts";
 import { identity } from "../../../../server/projects/identity.ts";
 import { access } from "../../../../server/store/access.ts";
 import { storeFile } from "../../../../server/store/file.ts";
@@ -46,6 +51,27 @@ export function recallFixture(t: TestContext) {
     connectInventoryRecall(directory, root, agent, build);
   const beforeEnrollment = ask();
   change("apply", ["claude", "grok"]);
+  // Seed a historical opt-in directly at the storage boundary. A new
+  // decision can no longer grant automatic hints to this mixed group.
+  function historicalGrokHint() {
+    const raw = { version: 1, ...card };
+    for (const writer of ["claude", "grok"]) connect(writer)(raw, yes, yes);
+    const { revision } = identity(root);
+    access(home, project, (s) => {
+      const [{ item, group }] = reviewTargets(
+        s,
+        origin,
+        revision,
+        "pending",
+        0,
+      )!.targets;
+      assert.deepEqual(item.agents, ["claude", "grok"]);
+      const draft = inboxCard({ ...origin, revision }, raw)!;
+      assert.ok(
+        saveReviewed(s, origin, group!, draft.card, inventoryHintClaim),
+      );
+    });
+  }
   function save(
     claim: InventoryClaim | undefined,
     writers = ["claude"],
@@ -91,5 +117,14 @@ export function recallFixture(t: TestContext) {
       );
     });
   }
-  return { ...f, file, commit, save, forget, ask, beforeEnrollment };
+  return {
+    ...f,
+    file,
+    commit,
+    save,
+    historicalGrokHint,
+    forget,
+    ask,
+    beforeEnrollment,
+  };
 }

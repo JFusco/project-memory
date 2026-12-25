@@ -1,3 +1,7 @@
+import {
+  confirmSubmission,
+  type SubmissionPreview,
+} from "./confirm-submission.ts";
 import { proposalSender } from "./sender.ts";
 import { membership } from "../../projects/proposal-membership.ts";
 import { members, present } from "../../projects/proposal-registry.ts";
@@ -18,7 +22,7 @@ function contention(error: unknown) {
 
 // Only the authenticated native host supplies these coordinates. Hold no
 // reservation over the lifetime of a client or while awaiting a protocol call.
-export function connectWriter(
+function writerConnection(
   directory: string,
   checkout: string,
   agent: string,
@@ -45,12 +49,13 @@ export function connectWriter(
     enrolled = bind();
   }
   const { binding } = enrolled;
-  return (
+  function deliver(
     raw: unknown,
     current: () => boolean,
     reserve: () => boolean,
     until?: number,
-  ): void => {
+    revision?: string,
+  ): void {
     const deadline = Math.min(until ?? Infinity, performance.now() + 2500);
     let acquired = false;
     if (!current()) throw Error("Client changed");
@@ -63,6 +68,8 @@ export function connectWriter(
           const live = select(lock, deadline);
           const { group, origin, scope, checkoutId } = live;
           if (binding !== live.binding) throw Error("Approval changed");
+          if (revision !== undefined && revision !== origin.revision)
+            throw Error("Revision changed");
           let initial = false;
           submitProposal(origin, raw, {
             checkoutId,
@@ -103,5 +110,42 @@ export function connectWriter(
       // distinct call to proceed on this same pinned connection.
       if (acquired || !contention(error)) throw error;
     }
+  }
+  return { sender, binding, deliver };
+}
+
+export function connectWriter(...args: Parameters<typeof writerConnection>) {
+  return writerConnection(...args).deliver;
+}
+
+// A confirmation connection never exposes the direct writer. Each decision
+// returns a single-use delivery for that exact draft, with a fresh budget.
+export function connectConfirmedWriter(
+  directory: string,
+  checkout: string,
+  agent: string,
+  build: string,
+) {
+  const { sender, binding, deliver } = writerConnection(
+    directory,
+    checkout,
+    agent,
+    build,
+  );
+  return (raw: unknown, confirm: (preview: SubmissionPreview) => boolean) => {
+    const accepted = confirmSubmission(
+      directory,
+      sender,
+      binding,
+      raw,
+      confirm,
+    );
+    if (!accepted) return;
+    let used = false;
+    return (current: () => boolean, reserve: () => boolean, until: number) => {
+      if (used) throw Error("Confirmation consumed");
+      used = true;
+      deliver(accepted.draft, current, reserve, until, accepted.revision);
+    };
   };
 }

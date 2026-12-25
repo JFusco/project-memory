@@ -226,6 +226,7 @@ enum ProposalClientCheck {
 
   static func main() throws {
     routes()
+    ProposalGrokCheck.run()
     loginFacts()
     modes()
     try processCheck()

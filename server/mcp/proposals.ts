@@ -21,15 +21,16 @@ export async function serveSuggestions(
     signal: AbortSignal,
     until?: number,
   ) => Promise<void | boolean>,
-  mode: ProposalMode = false,
+  mode: ProposalMode | "confirm" = false,
 ): Promise<void> {
-  const recallOnly = mode === true;
+  const confirming = mode === "confirm";
   const pending = new Map<string | number, Ticket>();
   const queue: Ticket[] = [];
   let closed = false,
     running = false;
   const done = Promise.withResolvers<void>();
-  let release: (() => void) | undefined;
+  const releases = new Set<() => void>();
+  let stopped = false;
 
   function disconnect() {
     if (closed) return;
@@ -39,7 +40,7 @@ export async function serveSuggestions(
     pending.clear();
     input.off("data", read);
     input.destroy();
-    release?.();
+    for (const release of releases) release();
     // Let a reserved submission finish even if its caller has gone away.
     if (!running) done.resolve();
   }
@@ -58,7 +59,7 @@ export async function serveSuggestions(
 
   function send({ id, result, error, until }: Ticket, match: boolean) {
     return new Promise<void>((resolve) => {
-      release = resolve;
+      releases.add(resolve);
       if (match && until !== undefined && performance.now() < until)
         result = { ...result, ...hintContent(true) };
       output.write(
@@ -66,7 +67,7 @@ export async function serveSuggestions(
         (failed) => {
           if (failed) disconnect();
           if (id !== null) pending.delete(id);
-          release = undefined;
+          releases.delete(resolve);
           resolve();
         },
       );
@@ -80,22 +81,15 @@ export async function serveSuggestions(
       while (queue.length && connected()) {
         const ticket = queue.shift()!;
         let match = false;
-        const lookup =
-          recallOnly &&
-          ticket.lookup &&
-          ticket.until !== undefined &&
-          performance.now() < ticket.until;
-        const proposal =
-          ticket.proposal &&
-          (ticket.until === undefined || performance.now() < ticket.until);
+        const { until } = ticket;
+        const timely = until !== undefined && performance.now() < until;
+        const lookup = mode === true && ticket.lookup && timely;
+        const proposal = ticket.proposal && (until === undefined || timely);
         if (!ticket.cancelled && (proposal || lookup)) {
           ticket.controller = new AbortController();
           try {
-            const hit = await execute(
-              ticket.proposal,
-              ticket.controller.signal,
-              ticket.until,
-            );
+            const { signal } = ticket.controller;
+            const hit = await execute(ticket.proposal, signal, until);
             match = lookup === true && hit === true;
           } catch {
             // Every outcome, including a lost commit acknowledgement, has
@@ -120,6 +114,7 @@ export async function serveSuggestions(
     (id) => {
       const ticket = pending.get(id);
       if (!ticket) return;
+      if (confirming && ticket.proposal) stopped = true;
       ticket.cancelled = true;
       ticket.controller?.abort();
       const index = queue.indexOf(ticket);
@@ -128,7 +123,7 @@ export async function serveSuggestions(
         pending.delete(id);
       }
     },
-    mode,
+    confirming ? false : mode,
   );
   // Admit frames as they arrive, even during an outstanding write. Reserve
   // IDs through the output callback and never enqueue raw messages.
@@ -137,11 +132,20 @@ export async function serveSuggestions(
     const ticket: Ticket | undefined = respond(message);
     if (!ticket) return;
     // Include time spent queued behind an earlier lookup or output write.
-    if (recallOnly && ticket.lookup) ticket.until = performance.now() + 2500;
+    if (mode === true && ticket.lookup) ticket.until = performance.now() + 2500;
     if (typeof mode === "function" && ticket.proposal)
       ticket.until = received + 2500;
-    if (queue.length >= 16) throw Error();
+    if (queue.length >= 16 || (confirming && pending.size > 16)) throw Error();
+    const overlap =
+      confirming &&
+      ticket.proposal &&
+      (stopped || [...pending.values()].some((p) => p.proposal));
     if (ticket.id !== null) pending.set(ticket.id, ticket);
+    // A second preview must never wait behind a human decision.
+    if (overlap) {
+      delete ticket.proposal;
+      return void send(ticket, false).catch(disconnect);
+    }
     queue.push(ticket);
     void drain();
   });
@@ -166,5 +170,5 @@ export async function serveSuggestions(
   output.off("close", disconnect);
   output.off("finish", disconnect);
   // A write already handed off may still emit an error after input EOF.
-  if (!release && !output.destroyed) output.off("error", disconnect);
+  if (!releases.size && !output.destroyed) output.off("error", disconnect);
 }

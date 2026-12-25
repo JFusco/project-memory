@@ -30,7 +30,7 @@ final class ProposalClient {
     if args[1] == "--check-lesson-host" { exit(LessonPeer.permitted() ? 0 : 1) }
     guard let path = Bundle.main.object(forInfoDictionaryKey: "DisposableCheckout") as? String,
       FileManager.default.currentDirectoryPath == path else { exit(2) }
-    if args[1] == "enroll" {
+    if args[1] == "enroll" || args[1] == "enroll-confirm" {
       guard ProposalLaunch.recallMode(["app", "--lesson-recall"]) == true,
         ProposalLaunch.recallMode(["app", "--lesson-proposals"]) == false,
         ProposalLaunch.recallMode(["app", "--lesson-recall", "extra"]) == nil,
@@ -46,8 +46,9 @@ final class ProposalClient {
         let target = try Folder(URL(fileURLWithPath: visible))
         guard ProposalLaunch.checkoutPath(target, expected: path) == path,
           ProposalLaunch.checkoutPath(target, expected: home) == nil else { exit(6) }
-        let builds = ["claude": String(repeating: "a", count: 64),
-          "codex": String(repeating: "b", count: 64)]
+        let builds = args[1] == "enroll-confirm"
+          ? ["grok": String(repeating: "d", count: 64)]
+          : ["claude": String(repeating: "a", count: 64), "codex": String(repeating: "b", count: 64)]
         func request(_ expected: String?) async throws -> ProposalEnrollment {
           let channel = try LessonChannel(contents: contents, opening: true, enrollment: .proposals)
           return try await ProposalEnrollment.request(channel, home: home, checkout: path,
@@ -69,6 +70,19 @@ final class ProposalClient {
           !status.clockBlocked, status.allows(.enable) else { exit(8) }
         exit(0)
       } catch { exit(5) }
+    }
+    if ["decline", "confirm"].contains(args[1]) {
+      guard let prompt = GrokPrompt() else { exit(9) }
+      let sender = ProposalExchange(
+        agent: "grok", build: String(repeating: "d", count: 64), mode: .confirmation,
+        stillRunning: { prompt.available() }, current: { true },
+        preview: { fields in
+          guard fields["checkout"] == path, fields["operation"] == "test" else { return false }
+          // Outlast the socket receive timeout before the write reservation.
+          Thread.sleep(forTimeInterval: 3.1)
+          return args[1] == "confirm"
+        })
+      exit(ProposalLaunch.relay(sender, directory: path, prompt: prompt) ? 0 : 1)
     }
     let recall = args[1].hasPrefix("recall-")
     let route = recall ? String(args[1].dropFirst(7)) : args[1]

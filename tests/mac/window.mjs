@@ -1,3 +1,4 @@
+import { confirmation } from "./confirmation.mjs";
 import { signDriver } from "./lesson-driver.mjs";
 import { unassignedDriver } from "./unassigned-driver.mjs";
 import { inventoryReader } from "./lesson-inventory.mjs";
@@ -34,6 +35,7 @@ if (!bundle || !destination || process.platform !== "darwin")
 const shots = realpathSync(mkdtempSync(resolve(destination) + "-"));
 await verifyLessonLocation();
 await verifyLessonChild(realpathSync(bundle));
+if (!process.argv[4]) await confirmation(bundle);
 let cleanup, closeLesson;
 const f = fixture(
   {
@@ -220,11 +222,12 @@ try {
       "-parse-as-library",
       "-target",
       "arm64-apple-macosx15.0",
-      ...["", "Installation", "Mode", "Process", "Signature"].map(
+      ...["", "Grok", "Installation", "Mode", "Process", "Signature"].map(
         (name) =>
           "scripts/mac/dashboard/Native/ProposalClient" + name + ".swift",
       ),
       "tests/mac/ProposalClientCheck.swift",
+      "tests/mac/ProposalGrokCheck.swift",
       "-o",
       clientCheck,
     ],
@@ -278,7 +281,10 @@ try {
         "LessonWorkspace",
         "LessonChannel",
         "LessonPeer",
+        "GrokConfirmation",
+        "GrokPrompt",
         "ProposalClient",
+        "ProposalClientGrok",
         "ProposalClientInstallation",
         "ProposalClientMode",
         "ProposalClientProcess",
@@ -303,6 +309,8 @@ try {
       "scripts/mac/DashboardBundle.swift",
       "tests/mac/DriverIdentity.swift",
       "tests/mac/WindowCheck.swift",
+      "tests/mac/GrokConfirmationCheck.swift",
+      "tests/mac/ProposalConfirmationCheck.swift",
       "tests/mac/UnassignedCheck.swift",
       "tests/mac/UnassignedConfirmationCheck.swift",
       "tests/mac/UnassignedInputCheck.swift",
