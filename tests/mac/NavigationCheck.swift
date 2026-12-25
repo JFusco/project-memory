@@ -122,6 +122,8 @@ extension Smoke {
     }
     try await verify("""
       !$('lesson-directory').hidden && $('lesson-directory').innerText.includes('Atlas') &&
+      !$('lesson-directory').querySelector('.mix') && !$('lesson-directory').innerText.includes('Events') &&
+      [...$('lesson-totals').querySelectorAll('strong')].map(n => n.textContent).join() === '—,—' &&
       !$('lesson-directory').querySelector('button') && !$('lesson-directory').innerText.includes('Paused') &&
       !$('workspace').hasAttribute('data-desktop-section') && !labels.project && !labels.saved
     """)
@@ -200,6 +202,7 @@ extension Smoke {
     try await verify("!JSON.stringify(snapshot).includes('binding') && !JSON.stringify(snapshot).includes('ref\"')")
     host.window.setContentSize(NSSize(width: 1190, height: 780))
     try await verify("$('page-count').textContent === '2 on this page' && $('lesson-directory').innerText.includes('Atlas')")
+    try await verify("$('lesson-totals').querySelector('.pending').textContent === '2' && $('lesson-totals').querySelector('.saved').textContent === '1'")
     try await capture("inbox-dark")
     try await reviewPreview("in-app-review-dark")
     host.window.setContentSize(NSSize(width: 880, height: 640))
@@ -207,6 +210,7 @@ extension Smoke {
     try await reviewPreview("in-app-review-dark-compact")
     try await rapidSegments(["lesson-pending", "lesson-saved"])
     try await expect("Keyboard focus went back")
+    try await verify("[...$('lesson-totals').querySelectorAll('strong')].map(n => n.textContent).join() === '2,1'")
     try await capture("saved-lessons-compact-dark")
     try await capture("saved-lessons-dark")
     try await decisionChecks()

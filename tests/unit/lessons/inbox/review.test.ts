@@ -6,7 +6,10 @@ import { join } from "node:path";
 import { inboxFixture } from "./fixture.ts";
 import { decideLesson } from "../../../../server/lessons/inbox/decide.ts";
 import { inboxCard } from "../../../../server/lessons/inbox/card.ts";
-import { reviewPage } from "../../../../server/lessons/inbox/review.ts";
+import {
+  reviewPage,
+  reviewTargets,
+} from "../../../../server/lessons/inbox/review.ts";
 import { submitProposal } from "../../../../server/lessons/inbox/submit.ts";
 import { identity } from "../../../../server/projects/identity.ts";
 import { setProposalWriter } from "../../../../server/projects/proposal-writers.ts";
@@ -69,6 +72,10 @@ test("page only displayable saves and reject decisions against stale or changed 
     project,
     (s) => {
       addDrafts(s, fixture, 23);
+      const totals = (kind: "pending" | "saved") =>
+        reviewTargets(s, origin, revision, kind, 1, true)?.totals;
+      for (const kind of ["pending", "saved"] as const)
+        assert.deepEqual(totals(kind), { pending: 24, saved: 0 });
       const first = reviewPage(s, origin, revision, "pending", 0);
       assert.equal(first.items.length, 20);
       assert.equal(first.more, true);
@@ -111,6 +118,8 @@ test("page only displayable saves and reject decisions against stale or changed 
         );
       }
       assert.deepEqual(reviewPage(s, origin, revision, "pending", 0), empty);
+      for (const kind of ["pending", "saved"] as const)
+        assert.deepEqual(totals(kind), { pending: 0, saved: 24 });
     },
     false,
     now,
@@ -147,6 +156,15 @@ test("page only displayable saves and reject decisions against stale or changed 
   const files = snapshot();
   const after = page(0);
   assert.equal(after.withheld, 3);
+  for (const kind of ["pending", "saved"] as const) {
+    const totals = read(
+      home,
+      project,
+      (s) => reviewTargets(s, origin, revision, kind, 1, true)?.totals,
+      now,
+    );
+    assert.deepEqual(totals, { pending: 0, saved: 21 });
+  }
   assert.equal(after.items.length, 20);
   assert.equal(after.more, true);
   const next = page(1);
@@ -368,6 +386,15 @@ test("a withheld copy blocks only its visible group without changing the referen
   assert.deepEqual(page(0), first);
   assert.deepEqual(page(1), blocked);
   const together = page(1, now + 1);
+  const pendingTotal = () =>
+    read(
+      home,
+      project,
+      (s) =>
+        reviewTargets(s, origin, revision, "saved", 0, true)?.totals?.pending,
+      now + 1,
+    );
+  assert.equal(pendingTotal(), 21);
   assert.equal(together.items.length, 1);
   assert.equal(together.more, false);
   assert.equal(together.items[0].blocked, false);
@@ -387,6 +414,7 @@ test("a withheld copy blocks only its visible group without changing the referen
   assert.deepEqual(page(0, now + 1), { ...first, withheld: 1 });
   assert.deepEqual(page(1, now + 1), { ...blocked, withheld: 1 });
   assert.equal(page(2, now + 1).items.length, 0);
+  assert.equal(pendingTotal(), 21);
   // A read sees expired rows until ordinary maintenance runs. It must neither
   // block a current copy nor itself delete a stale one.
   const expires = now + 1;
@@ -449,4 +477,19 @@ test("saving rolls back if an unreviewed token replaces a matching copy before d
     ),
     [],
   );
+});
+
+test("an invalid pending inbox leaves the saved page readable without fabricating a pending count", (t) => {
+  const f = inboxFixture(t);
+  const { home, origin, raw, host } = f;
+  assert.equal(submitProposal(origin, raw, host), "accepted");
+  access(home, origin.project, (s) => {
+    addDrafts(s, f, 200);
+    const view = reviewTargets(s, origin, origin.revision, "saved", 0, true);
+    assert.deepEqual(view?.totals, { pending: null, saved: 0 });
+    assert.throws(
+      () => reviewTargets(s, origin, origin.revision, "pending", 0, true),
+      /Invalid inbox/,
+    );
+  });
 });

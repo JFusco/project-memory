@@ -5,41 +5,26 @@ function directoryBody(data) {
   const rows = namedRows(data?.automatic ?? []);
   const partial = !Array.isArray(data?.automatic) || data.incomplete;
   const note = partial
-    ? "<p role='status'>Some activity couldn’t be read. Refresh to try again.</p>"
+    ? "<p role='status'>Some projects couldn’t be read. Refresh to try again.</p>"
     : "";
   if (!rows.length)
     return (
       note ||
       "<p>No projects with capture enabled in the default activity folder.</p>"
     );
-  const list = rows.map(({ name, value }) => {
-    const t = value.totals;
-    const detail = eventKinds
-      .map((key, i) => eventLabels[i] + " " + number(t[key]))
-      .join(", ");
-    return (
-      "<li><span>" +
-      ico("folder") +
-      "<bdi>" +
-      escapeText(name) +
-      '</bdi></span><div title="' +
-      detail +
-      '">' +
-      (t.total ? mix(t) : "") +
-      "</div><strong>" +
-      number(t.total) +
-      "</strong></li>"
-    );
-  });
+  const list = rows.map(
+    ({ name }) =>
+      "<li>" + ico("folder") + "<bdi>" + escapeText(name) + "</bdi></li>",
+  );
   return (
     "<label>" +
     ico("search") +
     '<input type="search" id="directory-filter" aria-label="Find a project" placeholder="Find a project" autocomplete="off" spellcheck="false"></label>' +
-    '<div class="row eyebrow">Project<span>Events</span></div><ul tabindex="0" aria-label="Events by project">' +
+    '<ul tabindex="0" aria-label="Capture-enabled projects">' +
     list.join("") +
     '</ul><p hidden id="no-project-match">No matching projects.</p>' +
     note +
-    "<p>Events include all worktrees. Lessons belong to the checkout you open.</p>"
+    "<p>Lesson totals apply only to the open checkout.</p>"
   );
 }
 
@@ -77,3 +62,23 @@ document.addEventListener("input", ({ target }) => {
   $("directory-count").textContent = number(visible);
   $("no-project-match").hidden = visible !== 0;
 });
+
+// Keep counts beside the checkout picker, separate from capture names.
+function showLessonTotals(inbox, result) {
+  const region = $("lesson-totals");
+  region.hidden = !inbox;
+  if (!inbox) {
+    region.innerHTML = "";
+    return;
+  }
+  const totals = !result?.state && result?.value?.totals;
+  function metric(kind, label) {
+    const count = totals?.[kind];
+    const value =
+      Number.isSafeInteger(count) && count >= 0
+        ? '<strong class="' + kind + '">' + number(count) + "</strong>"
+        : '<strong aria-label="Unavailable">—</strong>';
+    return "<div><span>" + label + "</span>" + value + "</div>";
+  }
+  region.innerHTML = metric("pending", "For review") + metric("saved", "Saved");
+}

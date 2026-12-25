@@ -49,6 +49,10 @@ test("only a local panel can edit and decide, even when a script holds a valid o
   const { request, page, submit, open, raw } = inbox(t);
   assert.deepEqual(await reviewOnMac(request), { state: "no-inbox" });
   assert.equal(submit(), "accepted");
+  assert.deepEqual((await page("saved")).value.totals, {
+    pending: 1,
+    saved: 0,
+  });
   const card = await open();
   let calls = 0;
   const refuse = () => {
@@ -135,6 +139,9 @@ test("only a local panel can edit and decide, even when a script holds a valid o
     sameRevision: true,
   });
   assert.equal((await page("saved")).value.items[0].fix, edit.fix);
+  const emptied = (await page()).value;
+  assert.deepEqual(emptied.totals, { pending: 0, saved: 1 });
+  assert.ok(!JSON.stringify(emptied).includes(edit.fix));
   assert.deepEqual(await reviewOnMac(card, refuse), { state: "stale" });
   assert.equal(calls, 0);
   assert.equal(submit(), "accepted");
@@ -152,6 +159,7 @@ test("only a local panel can edit and decide, even when a script holds a valid o
     { state: "dismissed" },
   );
   assert.equal((await page()).value.items.length, 0);
+  assert.deepEqual((await page()).value.totals, { pending: 0, saved: 0 });
 });
 
 test("policy changes while reading a card cannot be overwritten by a delayed click", async (t) => {

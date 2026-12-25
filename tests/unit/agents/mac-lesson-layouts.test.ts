@@ -52,6 +52,7 @@ for (const version of [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
         else
           assert.deepEqual(reply.data?.value, {
             items: [],
+            totals: { pending: 0, saved: 0 },
             more: false,
             withheld: 0,
             full: false,
