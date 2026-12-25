@@ -19,12 +19,6 @@ import AppKit
   static func request(_ values: [String: String], live: @escaping () -> Bool) -> Bool {
     guard let rows = fields(values), live() else { return false }
     let app = NSApplication.shared
-    if !launched {
-      guard app.setActivationPolicy(.accessory) else { return false }
-      app.disableRelaunchOnLogin()
-      app.finishLaunching()
-      launched = true
-    }
     guard let screen = NSScreen.main else { return false }
     let size = screen.visibleFrame.size
     let width = min(720, size.width - 40), height = min(670, size.height - 64)
@@ -34,8 +28,6 @@ import AppKit
     panel.configure(rows)
     return panel.ask(app, live: live)
   }
-
-  private static var launched = false
 }
 
 // A dedicated helper can request a single decision without activating the app

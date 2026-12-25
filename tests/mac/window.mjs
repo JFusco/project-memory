@@ -285,6 +285,7 @@ try {
         "LessonWorkspace",
         "LessonChannel",
         "LessonPeer",
+        "GrokApplication",
         "GrokConfirmation",
         "GrokPrompt",
         "ProposalClient",
@@ -314,6 +315,7 @@ try {
       "tests/mac/DriverIdentity.swift",
       "tests/mac/WindowCheck.swift",
       "tests/mac/GrokConfirmationCheck.swift",
+      "tests/mac/GrokPreviewCheck.swift",
       "tests/mac/ProposalConfirmationCheck.swift",
       "tests/mac/UnassignedCheck.swift",
       "tests/mac/UnassignedConfirmationCheck.swift",
@@ -355,7 +357,14 @@ try {
     deadline ? "timeout" : "regular",
   ];
   signDriver(app, args);
-  const focused = process.argv[4] === "--unassigned";
+  const previewOnly = process.argv[4] === "--grok-preview";
+  if (!process.argv[4] || previewOnly)
+    execFileSync(probe, [...args.slice(0, -1), "grok-preview"], {
+      stdio: "inherit",
+      timeout: 30000,
+      killSignal: "SIGKILL",
+    });
+  const focused = process.argv[4] === "--unassigned" || previewOnly;
   if (!focused) {
     execFileSync(probe, args, {
       stdio: "inherit",
@@ -363,7 +372,7 @@ try {
     });
     if (!deadline) await inventoryReader(example, relay, probe, args);
   }
-  if (!deadline) unassignedDriver(f, probe, args);
+  if (!deadline && !previewOnly) unassignedDriver(f, probe, args);
   console.log("Synthetic window captures", shots);
 } finally {
   closeLesson?.();
