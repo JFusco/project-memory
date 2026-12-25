@@ -17,6 +17,7 @@ import WebKit
       exit(LessonPeer.permitted() ? 0 : 1)
     }
     guard approvedInputs() else { exit(2) }
+    if args[8] == "grok-preview" { GrokPreviewCheck.run() }
     let app = NSApplication.shared
     if args[8] == "regular" {
       GrokConfirmationCheck.check()
