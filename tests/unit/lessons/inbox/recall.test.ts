@@ -10,6 +10,7 @@ import { connectInventoryRecall } from "../../../../server/lessons/inbox/recall.
 import { reviewTargets } from "../../../../server/lessons/inbox/review.ts";
 import { identity } from "../../../../server/projects/identity.ts";
 import { access } from "../../../../server/store/access.ts";
+import { encodeRoster } from "../../../../server/projects/proposal-registry.ts";
 import { withRoster } from "../../../../server/store/proposal-roster.ts";
 import { recallFixture } from "./recall-fixture.ts";
 
@@ -187,7 +188,7 @@ for (const change of ["forget", "deny", "forget newer duplicate"] as const) {
       // The second probe is outside both snapshots, before historical replay.
       if (++probes === 2) {
         if (change === "deny")
-          withRoster(directory, true, (lock) => lock.publish("[]"));
+          withRoster(directory, true, (lock) => lock.publish(encodeRoster([])));
         else forget();
         changed = true;
       }

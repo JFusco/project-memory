@@ -6,7 +6,7 @@ import { reviewedWording } from "../lessons/inbox/confirm.ts";
 import { sample } from "../lessons/inbox/scope.ts";
 import { cutoff } from "../retention/expire.ts";
 import { read } from "../store/read.ts";
-import { physicalFiles } from "../store/proposal-roster.ts";
+import { physicalFiles } from "../store/file.ts";
 import { saveUnassigned } from "./unassigned-save.ts";
 import { lessonDestination } from "./lesson-selection.ts";
 import { panelChoice, type PanelItem } from "./lesson-panel.ts";

@@ -22,6 +22,7 @@ import {
   inventoryHintClaim,
   recordProvenance,
 } from "../../../server/lessons/inbox/provenance.ts";
+import { encodeRoster } from "../../../server/projects/proposal-registry.ts";
 import { withRoster } from "../../../server/store/proposal-roster.ts";
 import { storeFile } from "../../../server/store/file.ts";
 import { enrollment } from "../projects/proposal-fixture.ts";
@@ -224,7 +225,7 @@ for (const claim of [inventoryClaim, inventoryHintClaim]) {
       let reads = 0;
       const outcome = await read(() => {
         if (++reads === 2)
-          withRoster(directory, true, (lock) => lock.publish("[]"));
+          withRoster(directory, true, (lock) => lock.publish(encodeRoster([])));
         return directory;
       });
       assert.equal(reads, 2);

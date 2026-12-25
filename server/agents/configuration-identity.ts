@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { dirname } from "node:path";
 import { safeDesktopPath } from "../projects/desktop-sources.ts";
-import { physicalFiles } from "../store/proposal-roster.ts";
+import { physicalFiles } from "../store/file.ts";
 
 function parent(folder: string) {
   if (

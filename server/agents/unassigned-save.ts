@@ -1,7 +1,8 @@
 import type { InboxScope } from "../lessons/inbox/scope.ts";
 import { confirmPrivateLesson } from "../lessons/inbox/confirm.ts";
 import { confirmedWriters } from "../projects/confirmed-writers.ts";
-import { physicalFiles, withRoster } from "../store/proposal-roster.ts";
+import { physicalFiles } from "../store/file.ts";
+import { withRoster } from "../store/proposal-roster.ts";
 import { lessonTransaction } from "../store/lesson-transaction.ts";
 import type { lessonDestination } from "./lesson-selection.ts";
 import { revalidate, type OfferedDraft } from "../lessons/desktop/preview.ts";

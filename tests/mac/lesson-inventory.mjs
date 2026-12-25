@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { encodeRoster } from "../../server/projects/proposal-registry.ts";
 import { withRoster } from "../../server/store/proposal-roster.ts";
 
 // The regular signed test already approved both senders for this private
@@ -72,7 +73,9 @@ export async function inventoryReader(
     }
   }
   // Simulate an interrupted removal before the project rows are updated.
-  withRoster(join(args[1], "Approvals"), true, (lock) => lock.publish("[]"));
+  withRoster(join(args[1], "Approvals"), true, (lock) =>
+    lock.publish(encodeRoster([])),
+  );
   execFileSync(probe, [...args.slice(0, -1), "denied"], {
     stdio: "inherit",
     timeout: 120000,

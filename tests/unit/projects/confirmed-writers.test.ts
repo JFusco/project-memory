@@ -5,6 +5,10 @@ import test from "node:test";
 import { confirmedWriters } from "../../../server/projects/confirmed-writers.ts";
 import { setProposalWriter } from "../../../server/projects/proposal-writers.ts";
 import { access } from "../../../server/store/access.ts";
+import {
+  registrations,
+  encodeRoster,
+} from "../../../server/projects/proposal-registry.ts";
 import { withRoster } from "../../../server/store/proposal-roster.ts";
 import { enrollment } from "./proposal-fixture.ts";
 
@@ -101,10 +105,10 @@ test("a registry entry cannot make Desktop a writer", (t) => {
   const { directory, home, repo, origin, change, stored } = enrollment(t);
   change("apply", ["claude"]);
   withRoster(directory, true, (lock) => {
-    const list = JSON.parse(lock.body);
+    const list = registrations(lock.body);
     list[0].active = ["codex-desktop"];
     list[0].writers[0].route = "codex-desktop";
-    lock.publish(JSON.stringify(list));
+    lock.publish(encodeRoster(list));
   });
   assert.throws(
     () =>

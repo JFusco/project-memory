@@ -6,7 +6,19 @@ import {
   journalRecovery,
   type JournalContext,
 } from "./lesson-journals.ts";
+import { digest } from "../projects/identity.ts";
 import { owned, storage } from "../privacy/storage.ts";
+
+export function physicalFiles(...paths: string[]) {
+  return digest(
+    JSON.stringify(
+      paths.map((path) => {
+        const { dev, ino, birthtimeNs } = lstatSync(path, { bigint: true });
+        return [path, String(dev), String(ino), String(birthtimeNs)];
+      }),
+    ),
+  );
+}
 
 // SQLite's default writable open could silently recreate a vanished file.
 export const existingFile = (path: string) =>

@@ -67,6 +67,14 @@ Run the [predecessor check](../../tests/mac/origin-predecessor.mjs) with Node an
 
 For rollback, revert the rehearsal and its notes together. It makes no change to the shipped schema, reader or grants. This same-run comparison requires intact synthetic sources and cannot recover a lost disk.
 
+## Installation roster compatibility
+
+The [installation roster](../../server/store/proposal-roster.ts) binds a checksum to the physical directory and file. [Registration validation](../../server/projects/proposal-registry.ts) accepts canonical legacy arrays and a version 1 object containing the same registrations. Status and inspection leave existing bytes unchanged. The [enrollment operation](../../server/projects/proposal-enrollment.ts) publishes version 1 under the installation reservation. A new empty roster uses the legacy empty array until publication. Unknown versions and extra fields stop the operation. A published roster cannot revert to an array.
+
+[Confirmed writers](../../server/projects/confirmed-writers.ts), the [sender](../../server/lessons/inbox/sender.ts) and [independent measurement](../../server/lessons/inbox/measurement.ts) use the same validated registrations. Reading either format grants no new access. A failed publication can leave an incomplete enrollment. Inspect and reconcile the affected writer before approving it again.
+
+Run the [older reader check](../../tests/mac/roster-predecessor.mjs) with Node and a verified predecessor app path. It checks a populated legacy roster and refusal of the versioned body on the same synthetic installation. Before a rollout, qualify every reader that shares the installation. Older readers lose access on the first versioned publication. To roll back, stop further publications and retain a compatible reader. Never rewrite the body manually or reinstate a withdrawn approval from a backup.
+
 ## Read data for the Mac app
 
 The local `dashboard` command reads one JSON request on standard input. For detail reads it checks the selected [checkout](../../server/projects/identity.ts) and enabled database on every read. Separate checkout and revision identifiers let the app reject mismatched results from different folders. A source-specific comparison protects detail reads. Errors contain no paths or stored text.

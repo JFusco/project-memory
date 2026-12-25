@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fields } from "../privacy/filter.ts";
 import { isolatedHome } from "../privacy/isolated.ts";
 import { owned } from "../privacy/storage.ts";
-import { physicalFiles } from "../store/proposal-roster.ts";
+import { physicalFiles } from "../store/file.ts";
 import { checkoutIdentity } from "./checkout.ts";
 import { safeDesktopPath } from "./desktop-sources.ts";
 
