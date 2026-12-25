@@ -1,0 +1,6 @@
+interface:
+  display_name: "Keep private progress drafts"
+  short_description: "Resume one task and draft updates for later review"
+  default_prompt: "Use $project-memory-progress to review a saved task and allow drafts."
+policy:
+  allow_implicit_invocation: false

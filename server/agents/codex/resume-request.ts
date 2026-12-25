@@ -11,6 +11,7 @@ const inputSchema = {
 type Frame = Record<string, unknown>;
 type Selection = {
   name: string;
+  prepare?: string;
   description: string;
   // Keep the reviewed text local until the transport is ready to write.
   review: (
@@ -28,7 +29,8 @@ export function address(frame: Frame, root: string) {
     model = record(meta?.["x-codex-turn-metadata"])?.model;
   if (!validTurn(chat) || !validTurn(model)) return;
   const turn = turnId(frame, root, chat, model, "user", "composer");
-  if (turn) return { chat, turn, key: JSON.stringify([chat, model, turn]) };
+  if (turn)
+    return { chat, turn, model, key: JSON.stringify([chat, model, turn]) };
 }
 
 // One instance per stdio connection. Never route a reply by the active window.
@@ -39,7 +41,7 @@ export function resumeRequest(
 ) {
   const catalog = [
     {
-      name: "prepare_resume",
+      name: selection.prepare ?? "prepare_resume",
       description:
         "Only on explicit request. Show the returned number in this chat before opening the Mac window.",
       inputSchema,
@@ -88,7 +90,7 @@ export function resumeRequest(
       Object.keys(args.arguments ?? {}).length
     )
       return refuse();
-    if (!offer && args.name === "prepare_resume") {
+    if (!offer && args.name === catalog[0].name) {
       const number = String(randomInt(100000, 1000000));
       offer = { address: target.key, id, number, at: clock() };
       timer = setTimeout(close, 120000).unref();

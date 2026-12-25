@@ -1,4 +1,5 @@
 import { pendingReview, consume, type Header } from "./pending.ts";
+import { progressWriter } from "./progress.ts";
 import { randomUUID } from "node:crypto";
 import { identity, type Identity } from "../projects/identity.ts";
 import { access, type Store } from "../store/access.ts";
@@ -155,6 +156,8 @@ export function localReview(home: string, repo: Identity, clock: () => number) {
       finish,
       save,
       canCreate,
+      progress: (active: () => boolean) =>
+        progressWriter(home, owner, verify, read.result.version, active),
       pending: pendingReview(home, repo, verify, label),
     };
   }

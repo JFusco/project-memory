@@ -34,7 +34,7 @@ test("the bundled server must be a direct child of the Mac Desktop helper", () =
   );
 });
 
-test("only the explicit skill names the two review tools and an ordinary CLI cannot start a review", () => {
+test("Desktop review skills require explicit invocation and an ordinary CLI cannot start a review", () => {
   const dir = "skills/project-memory-resume/";
   assert.match(
     readFileSync(dir + "agents/openai.yaml", "utf8"),
@@ -63,7 +63,21 @@ test("only the explicit skill names the two review tools and an ordinary CLI can
     instructions,
     /choose_task|list_tasks|resume_saved|autosave|pbpaste|pbcopy/,
   );
-  for (const action of ["desktop-resume", "desktop-save"])
+  const progress = "skills/project-memory-progress/";
+  assert.match(
+    readFileSync(progress + "agents/openai.yaml", "utf8"),
+    /^  allow_implicit_invocation: false$/m,
+  );
+  const progressInstructions = readFileSync(progress + "SKILL.md", "utf8");
+  assert.match(
+    progressInstructions,
+    /prepare_progress[\s\S]*start_progress[\s\S]*draft_progress[\s\S]*stop_progress/,
+  );
+  assert.doesNotMatch(
+    progressInstructions,
+    /choose_task|list_tasks|resume_saved|autosave|pbpaste|pbcopy/,
+  );
+  for (const action of ["desktop-resume", "desktop-save", "desktop-progress"])
     for (const args of [[], ["--isolated"], ["--isolated", "yes"]]) {
       const child = spawnSync(
         process.execPath,

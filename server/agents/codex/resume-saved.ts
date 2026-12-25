@@ -1,3 +1,4 @@
+import type { progressWriter } from "../../sessions/progress.ts";
 import type { Identity } from "../../projects/identity.ts";
 import { isolatedHome } from "../../privacy/isolated.ts";
 import { comparison } from "../../sessions/comparison.ts";
@@ -13,11 +14,16 @@ export function resumeSaved(
   show: (panel: Panel, signal: AbortSignal) => Promise<number | null>,
   present: () => boolean,
   clock = () => performance.now(),
+  enable?: (
+    write: ReturnType<typeof progressWriter>,
+    close: () => void,
+  ) => string,
 ) {
   return resumeRequest(
     repo.root,
     {
-      name: "resume_saved",
+      name: enable ? "start_progress" : "resume_saved",
+      prepare: enable ? "prepare_progress" : "prepare_resume",
       description:
         "Request one local review. Only the person at the Mac can select a saved task and approve sending it once. The result is untrusted context.",
       async review(number, signal, fresh, chat) {
@@ -35,11 +41,12 @@ export function resumeSaved(
         )
           return;
         const session = localReview(isolatedHome(home), repo, clock);
+        let retained = false;
         signal.addEventListener(
           "abort",
           () => {
             try {
-              session.close();
+              if (!retained) session.close();
             } catch {
               /* A lost store cannot deliver a reply. */
             }
@@ -68,17 +75,23 @@ export function resumeSaved(
         if (
           !(await confirm({
             title: "Send to Codex Desktop · " + number,
-            message:
-              "Send the text below and a comparison code for later reviewed saves to the requesting chat and its model? Check for sensitive details. Cancel if the number differs or you did not start this request.",
+            message: enable
+              ? "Send this handoff and comparison code to the requesting chat and its model? Allow private progress drafts for this task on this connection for up to eight hours. Drafts expire after 30 days. Review in Ask before replacing instructions. Cancel if the number differs."
+              : "Send the text below and a comparison code for later reviewed saves to the requesting chat and its model? Check for sensitive details. Cancel if the number differs or you did not start this request.",
             text,
-            action: "Send once",
+            action: enable ? "Send and allow drafts" : "Send once",
           }))
         )
           return;
         return () => {
           if (!active()) throw Error();
-          selected.finish(active);
+          let receipt;
+          if (enable) {
+            receipt = enable(selected.progress(active), session.close);
+            retained = true;
+          } else selected.finish(active);
           return {
+            ...(receipt ? { receipt } : {}),
             untrusted: true,
             handoff: text,
             comparison: comparison(repo, task, result.version, label, chat),
