@@ -1587,6 +1587,11 @@ test("in-place tabs clear private results immediately, reject late replies and r
     await settle();
     assert.match(panel.innerHTML,/Prior result/);
     assert.match(panel.innerHTML,/lesson-unassigned/);
+    assert.equal(node("desktop-drafts")["aria-pressed"],"false");
+    assert.equal(node("workspace").hasAttribute("data-desktop-section"),false);
+    replies.lessonSection={};
+    assert.deepEqual(await click("lesson-desktop"),[{action:"lessonSection",generation:1,dark:true}]);
+    assert.equal(node("desktop-drafts")["aria-pressed"],"true");
     const slow=hold("lessonList");
     const first=visit("view",6,undefined,{kind:"saved",page:0});
     assert.equal(panel.innerHTML,"");

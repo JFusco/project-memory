@@ -13,6 +13,7 @@ function toggleDesktop(button) {
   )
     return;
   const view = snapshot.lessonView;
+  screenRoot.querySelector("#desktop-fallback")?.remove();
   desktopExpanded = !desktopExpanded || view?.kind === "saved";
   if (!desktopExpanded)
     return visit(
@@ -41,13 +42,17 @@ function showDesktopSection(id) {
   const dark = true;
   Promise.resolve(post("lessonSection", { generation, dark })).catch(() => {
     if (epoch !== id || sectionRequest !== request) return;
+    desktopExpanded = false;
+    $("desktop-drafts")?.setAttribute("aria-pressed", "false");
     workspace.removeAttribute("data-desktop-section");
     if (!screenRoot.querySelector('[data-action="lesson-unassigned"]'))
       (
         screenRoot.querySelector("#lesson-panel") ?? screenRoot
       ).insertAdjacentHTML(
         "beforeend",
-        btn("Open Desktop drafts", "lesson-unassigned"),
+        '<div id="desktop-fallback">' +
+          btn("Open Desktop drafts", "lesson-unassigned") +
+          "</div>",
       );
   });
 }

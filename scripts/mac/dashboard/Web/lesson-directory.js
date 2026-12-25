@@ -57,8 +57,8 @@ async function readDirectory(id) {
   directoryLoaded = true;
   const count = data?.automatic?.length ?? 0;
   directory.innerHTML =
-    '<div class="row"><h2>Capture enabled</h2><small id="directory-count" role="status">' +
-    (count ? number(count) + " shown" : "") +
+    '<div class="row"><h2>Capture enabled</h2><small id="directory-count" role="status" aria-label="Projects shown">' +
+    (count ? number(count) : "") +
     "</small></div>" +
     directoryBody(data);
 }
@@ -74,6 +74,6 @@ document.addEventListener("input", ({ target }) => {
       .includes(filter);
     if (!row.hidden) visible++;
   }
-  $("directory-count").textContent = number(visible) + " shown";
+  $("directory-count").textContent = number(visible);
   $("no-project-match").hidden = visible !== 0;
 });

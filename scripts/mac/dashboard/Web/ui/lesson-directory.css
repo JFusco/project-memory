@@ -1,15 +1,12 @@
-.container:has(#lesson-directory:not([hidden])) {
-  grid-template-columns: clamp(260px, 30vw, 390px) minmax(0, 1fr);
-}
+/* Keep the same edge as the native review and source panels at every width. */
 #rail:has(#lesson-directory:not([hidden])) {
   background: var(--color-canvas);
-  padding-inline: clamp(16px, 2vw, 28px);
 }
 #lesson-directory {
   margin: 20px 0 0;
 }
 #lesson-directory h2 {
-  font-size: 17px;
+  font-size: 15px;
 }
 #lesson-directory label {
   display: flex;
@@ -54,8 +51,8 @@
 #lesson-directory li:not([hidden]) {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) 22% minmax(55px, max-content);
-  gap: 9px;
+  grid-template-columns: minmax(0, 1fr) fit-content(64%);
+  gap: 6px;
   min-height: 43px;
   padding: 6px 0;
   border-bottom: 1px solid var(--color-line);
@@ -67,19 +64,29 @@
   gap: 8px;
   overflow-wrap: anywhere;
 }
+#lesson-directory li > div {
+  grid-column: 1/-1;
+  grid-row: 2;
+}
+#lesson-directory .row {
+  gap: 5px;
+}
 #lesson-directory strong {
-  font: 500 13px var(--font-mono);
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
   color: var(--color-support);
   text-align: right;
 }
 #lesson-directory .mix {
   mask-image: none;
-  height: 6px;
+  height: 4px;
   gap: 2px;
 }
 #lesson-directory p {
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.45;
   margin-top: 12px;
 }
 #lesson-directory p[role="status"] {
@@ -100,7 +107,6 @@
 }
 @media (max-width: 960px) {
   #lesson-directory li:not([hidden]) {
-    gap: 6px;
     font-size: 13px;
   }
   #lesson-directory strong {
@@ -117,7 +123,7 @@
 #lesson-directory:not([hidden]) {
   display: flex;
   flex-direction: column;
-  min-height: 160px;
+  min-height: 220px;
 }
 #lesson-directory ul {
   min-height: 45px;
@@ -131,9 +137,6 @@
 .lesson-current .eyebrow {
   font-family: var(--font-sans);
   font-size: 12px;
-}
-#rail:has(+ #workspace[data-desktop-section]) {
-  margin-bottom: 186px;
 }
 #rail:has(#lesson-directory:not([hidden])) #side {
   flex: none;

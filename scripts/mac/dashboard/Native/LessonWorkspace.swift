@@ -136,7 +136,7 @@ import AppKit
     let content = NSRect(x: rail, y: 0, width: max(0, bounds.width - rail), height: bounds.height)
     // Keep this reservation constant, including when the private list is empty.
     if let view = unassignedView {
-      view.frame = view.inline ? NSRect(x: 0, y: 0, width: bounds.width, height: 186) : content
+      view.frame = view.inline ? NSRect(x: rail, y: 0, width: content.width, height: 186) : content
     }
     editor?.view.frame = content
     shield.frame = bounds
