@@ -2,7 +2,7 @@ import { lessonCommand } from "./agents/lesson-command.ts";
 import { isProposal, proposalCommand } from "./agents/proposal-command.ts";
 import { dashboard } from "./viewer/dashboard.ts";
 import { isolatedHome } from "./privacy/isolated.ts";
-import { desktopReview } from "./agents/codex/desktop-resume.ts";
+import { desktopReview, isReview } from "./agents/codex/desktop-resume.ts";
 import { ask } from "./agents/ask/review.ts";
 import { macPanel } from "./agents/ask/mac.ts";
 import { manual } from "./agents/manual.ts";
@@ -58,7 +58,7 @@ async function run() {
     process.stdout.write(JSON.stringify(dashboard(input)));
     return;
   }
-  if (action === "desktop-resume" || action === "desktop-save") {
+  if (isReview(action)) {
     if (
       key !== "--isolated" ||
       process.argv.length !== 4 ||

@@ -46,6 +46,7 @@ The **Model Context Protocol (MCP)** carries tool requests and replies between a
 | `handoff-mcp --isolated` | [Supervised resume and save](../../server/agents/manual.ts) require a separate operator terminal. |
 | `desktop-resume --isolated` | [Manual Desktop export](#review-one-saved-handoff-in-codex-desktop) offers only `prepare_resume` and `resume_saved`. The list and preview stay on the Mac. |
 | `desktop-save --isolated` | [Explicit Desktop save](#save-a-handoff-in-codex-desktop) offers only `prepare_save` and `propose_save`. The Mac operator selects the task and approves one complete update. |
+| `desktop-progress --isolated` | [Private Desktop progress](#draft-progress-during-ordinary-desktop-work) offers only `prepare_progress`, `start_progress`, `draft_progress` and `stop_progress`. One local approval allows private drafts on that connection and grants no further read, claim or replacement access. |
 | Internal verified connection | The [host](../../server/agents/connection.ts) uses the same MCP responder with `list_tasks`, `choose_task`, `autosave` and `close_memory`. Only eligible connections can add [lesson tools](../../server/mcp/lessons.ts). |
 | Shared desktop signal | [This responder](../../server/agents/cursor/signal.ts) exposes only `list_tasks` and returns an incomplete result. It has no store. |
 
@@ -170,6 +171,20 @@ The [launcher](../../server/agents/codex/desktop-resume.ts) checks for the [loca
 The [request](../../server/agents/codex/resume-request.ts) pins the two calls to the same connection, checkout, chat, model and turn. After local consent, the [Mac review](../../server/agents/codex/resume-saved.ts) opens a temporary manual session and reads only the selected handoff. The [session](../../server/sessions/local-review.ts) rechecks the checkout, revision, enabled project, selection version, title and content at delivery and retires the reservation. A cancelled, stale or competing request returns no handoff. Already written bytes cannot be recalled. A shared connection can refuse a second request.
 
 The [Mac presenter](../../scripts/mac/Review.swift) keeps each pending review above ordinary windows on the same desktop. You can click back into the chat to compare the request and type there. The same behavior applies to the local save review. Cancel before switching to unrelated work or sharing your screen if the preview includes sensitive information.
+
+## Draft progress during ordinary Desktop work
+
+This opt-in mode is separate from the one-time resume. In a fresh primary Codex Desktop project chat, explicitly invoke [`$project-memory-progress`](../../skills/project-memory-progress/SKILL.md). Compare the six digits, verify the checkout, select one existing task and review its text. **Send and allow drafts** sends the handoff to that chat and its model and allows private drafts for up to eight hours on this connection. Cancel on any mismatch. There is no supervised terminal or background review window.
+
+On meaningful progress the agent submits a short, complete proposal through [the progress tools](../../server/agents/codex/progress-tools.ts). This depends on agent tool calls. Work since the last acknowledged draft may be lost. The [connection](../../server/agents/codex/progress.ts) requires a rotating receipt and rejects mismatched chats, models, workspaces and non-user turns. Metadata alone cannot authorize access. The [local writer](../../server/sessions/progress.ts) rechecks the checkout, task version and active local session. Later commits may produce new drafts. There is no permission to read again, claim, replace, publish or report a lesson.
+
+Open Ask and choose **Drafts** for the task to review, dismiss or approve. A fresh reader sees the approved version. Stop drafting on a task change. A closed connection, missing receipt, conflict or expiry needs a fresh explicit start. Stopping leaves already committed drafts available locally for up to 30 days. Disabling the project removes them. A [partial index](../../server/store/drafts.ts) prevents earlier engines from misclassifying and deleting locally authorized drafts.
+
+### Optional setup and rollback
+
+Only use compatible engines with the same isolated private directory, outside the checkout. For a separately approved setup, expose the [explicit skill](../../skills/project-memory-progress/SKILL.md) and register a dedicated stdio server named `project_memory_progress` in the approved checkout. Use the same trusted Node binary, checkout working directory and `PROJECT_MEMORY_HOME` as the reviewed Desktop setup. Build the [Mac review window](#opt-in-test-setup-and-removal) in the same trusted source checkout used by the progress server. Pass the absolute path to this build's `server/cli.ts`, then `desktop-progress` and `--isolated`. Set `tool_timeout_sec` to 180 so `start_progress` has time for the two-minute local review. Restrict the server to `prepare_progress`, `start_progress`, `draft_progress` and `stop_progress`. Use a trusted host whose tool permissions support quiet submissions. A client can still impose its own confirmations. The regular resume and save servers remain unchanged.
+
+To roll back, close the progress connection and remove that optional registration and skill. Review or dismiss pending proposals with a compatible build before switching engines. The local index disappears after the last Desktop proposal is removed. The [draft table](#follow-one-automatic-handoff) disappears when no proposals remain.
 
 ## Save a handoff in Codex Desktop
 

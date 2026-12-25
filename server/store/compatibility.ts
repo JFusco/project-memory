@@ -1,4 +1,4 @@
-import { initializeDrafts } from "./drafts.ts";
+import { enableLocalDrafts, initializeDrafts } from "./drafts.ts";
 import { initializeShares } from "./sharing.ts";
 import { initializeProofs } from "./proof.ts";
 import { initializeLearning } from "./learning.ts";
@@ -42,6 +42,8 @@ function supportedLayouts() {
       if (version >= 4) {
         reference.exec("SAVEPOINT drafts");
         initializeDrafts(reference);
+        allowed.add(JSON.stringify(catalog(reference)));
+        enableLocalDrafts(reference);
         allowed.add(JSON.stringify(catalog(reference)));
         reference.exec("ROLLBACK TO drafts; RELEASE drafts");
       }

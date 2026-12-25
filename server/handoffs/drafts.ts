@@ -4,7 +4,11 @@ import { permission } from "../projects/grants.ts";
 import type { Identity } from "../projects/identity.ts";
 import { requireConnection, type Connection } from "../sessions/connection.ts";
 import type { Store } from "../store/access.ts";
-import { hasDrafts, initializeDrafts } from "../store/drafts.ts";
+import {
+  hasDrafts,
+  initializeDrafts,
+  enableLocalDrafts,
+} from "../store/drafts.ts";
 import { selection } from "../store/selection.ts";
 
 // The caller has already authorized the live writer and checked its receipt.
@@ -15,9 +19,14 @@ export function stageDraft(
   task: string,
   version: number,
   input: unknown,
+  source: "verified" | "local" = "verified",
 ) {
   requireConnection(s, writer, task);
-  const stamp = permission(s, writer);
+  const local =
+    source === "local" &&
+    writer.agent === "manual" &&
+    writer.provider === "local";
+  const stamp = local ? writer.id : permission(s, writer);
   const { db } = s;
   const { tree, root, revision } = repo;
   const head = selection(db, { tree, task });
@@ -55,13 +64,14 @@ export function stageDraft(
       .get(...key)
   )
     return false;
+  if (local) enableLocalDrafts(db);
   db.prepare("INSERT INTO handoff_drafts VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").run(
     randomUUID(),
     ...key,
     head.checkpoint,
     version,
     writer.id,
-    writer.agent,
+    local ? "desktop-progress" : writer.agent,
     stamp,
     revision,
     s.now,
