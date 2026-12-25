@@ -6,6 +6,21 @@ import { read } from "../store/read.ts";
 import { projectKeys } from "./projects.ts";
 import { eventCounts } from "./event-counts.ts";
 
+// SQLite can hold text in an integer column. Reject a damaged projection
+// inside that project's read, before any field reaches the host.
+function count(value: unknown) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+    throw Error("Invalid activity");
+  return value;
+}
+
+function projectCounts(s: Store) {
+  const { totals, skipped } = eventCounts(s, true);
+  if (!totals) throw Error("Missing totals");
+  for (const value of Object.values(totals)) count(value);
+  return { totals: { ...totals }, skipped: count(skipped) };
+}
+
 // No checkout has been selected. Group the retained events across the same
 // worktrees as the Projects row, without reading task titles or event bodies.
 function clientCounts({ db, now }: Store) {
@@ -21,7 +36,8 @@ function clientCounts({ db, now }: Store) {
     .filter((agent) => agent !== "codex-desktop")
     .map((agent) => {
       const item = rows.find((row) => row.agent === agent);
-      return { agent, total: item?.total ?? 0, latest: item?.latest ?? null };
+      if (!item) return { agent, total: 0, latest: null };
+      return { agent, total: count(item.total), latest: count(item.latest) };
     });
 }
 
@@ -44,7 +60,7 @@ export function captureOverview(
           if (/[\\/]/u.test(name)) throw Error("Invalid project name");
           return {
             name,
-            value: clients ? clientCounts(s) : eventCounts(s, true),
+            value: clients ? clientCounts(s) : projectCounts(s),
           };
         },
         now,

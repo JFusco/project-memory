@@ -110,21 +110,18 @@ test("one project spans worktrees, with client recency limited to retained captu
   });
   const file = join(home, repo.project + ".sqlite");
   const before = readFileSync(file);
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(captureOverview(home, false, now))),
-    {
-      incomplete: false,
-      rows: [
-        {
-          name: "demo",
-          value: {
-            totals: { ...empty.totals, total: 2, prompt: 1, checkpoint: 1 },
-            skipped: 0,
-          },
+  assert.deepEqual(captureOverview(home, false, now), {
+    incomplete: false,
+    rows: [
+      {
+        name: "demo",
+        value: {
+          totals: { ...empty.totals, total: 2, prompt: 1, checkpoint: 1 },
+          skipped: 0,
         },
-      ],
-    },
-  );
+      },
+    ],
+  });
   assert.deepEqual(captureOverview(home, true, now), {
     incomplete: false,
     rows: [
@@ -142,4 +139,24 @@ test("one project spans worktrees, with client recency limited to retained captu
     ],
   });
   assert.deepEqual(readFileSync(file), before);
+});
+
+test("invalid numeric fields cannot leak text or hide other projects", (t) => {
+  const { home, init, repo, key } = fixture(t);
+  configure(home, init("Atlas"), true);
+  access(home, repo.project, ({ db }) => {
+    db.prepare("UPDATE sessions SET skipped=-1 WHERE id=?").run(key);
+    db.prepare(
+      "INSERT INTO records(id,session,kind,created) VALUES('bad',?,'prompt','unexpected text')",
+    ).run(key);
+  });
+  for (const clients of [true, false]) {
+    const result = captureOverview(home, clients);
+    assert.equal(result.incomplete, true);
+    assert.deepEqual(
+      result.rows.map((r) => r.name),
+      ["Atlas"],
+    );
+    assert(!JSON.stringify(result).includes("unexpected text"));
+  }
 });
