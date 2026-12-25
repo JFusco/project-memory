@@ -101,6 +101,10 @@ struct Selection {
       guard let folder = key == "saved" ? saved : activity, folder.current else { return false }
       directory = URL(fileURLWithPath: folder.path)
     }
+    return Self.nonlocalDirectory(directory)
+  }
+
+  static func nonlocalDirectory(_ directory: URL) -> Bool {
     let url = directory.resolvingSymlinksInPath()
     guard FileManager.default.fileExists(atPath: url.path) else { return false }
     let flags = try? url.resourceValues(forKeys: [.volumeIsLocalKey, .isUbiquitousItemKey])

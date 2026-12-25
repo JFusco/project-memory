@@ -1,6 +1,6 @@
 import { lessonCommand } from "./agents/lesson-command.ts";
 import { isProposal, proposalCommand } from "./agents/proposal-command.ts";
-import { dashboard } from "./viewer/dashboard.ts";
+import { dashboardReply } from "./viewer/dashboard.ts";
 import { isolatedHome } from "./privacy/isolated.ts";
 import { desktopReview, isReview } from "./agents/codex/desktop-resume.ts";
 import { ask } from "./agents/ask/review.ts";
@@ -55,7 +55,7 @@ async function run() {
     } catch {
       /* A malformed request gets the same closed refusal. */
     }
-    process.stdout.write(JSON.stringify(dashboard(input)));
+    process.stdout.write(JSON.stringify(dashboardReply(input)));
     return;
   }
   if (isReview(action)) {

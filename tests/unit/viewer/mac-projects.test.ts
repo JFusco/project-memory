@@ -9,13 +9,21 @@ const source = ["components", "pages", "clients", "projects", "matrix"]
   )
   .join("\n");
 const now = Date.UTC(2026, 10, 4, 15);
-function view(value: object[], clientView = false, groupedView = false) {
+function view(
+  value: object[],
+  clientView = false,
+  groupedView = false,
+  automatic: object[] = [],
+  incomplete = false,
+) {
   return String(
     runInNewContext(
       source +
-        "\nbyClient=groupedView; comparison({projects:{value},asOf:now},clientView)",
+        "\nbyClient=groupedView; comparison({projects:{value,automatic,incomplete},asOf:now},clientView)",
       {
         value,
+        automatic,
+        incomplete,
         clientView,
         groupedView,
         now,
@@ -98,5 +106,28 @@ test("quiet starts at 24 hours per checkout, with an exact time for focus and co
     view([{ name: "None", state: "missing" }], true, true),
     /Unavailable/,
   );
-  assert.match(view([], true), /No projects open/);
+  assert.match(view([], true), /No capture-enabled projects/);
+});
+
+test("automatic activity stays visible alongside custom folders and partial results", () => {
+  const auto = [
+    { name: "Atlas", value: [{ agent: "codex", total: 45, latest: now }] },
+  ];
+  const html = view(
+    [{ name: "Calendar", value: [{ agent: "codex", total: 8, latest: now }] }],
+    true,
+    false,
+    auto,
+  );
+  assert.match(
+    html,
+    /1 project with capture enabled.*Atlas.*Custom folders.*Selected checkouts only.*Calendar/s,
+  );
+  assert.equal(html.match(/By client/g)?.length, 1);
+  const partial = view([], true, false, auto, true);
+  assert.match(partial, /may be incomplete.*Atlas/s);
+  assert.doesNotMatch(
+    view([], false, false, [], true),
+    /No capture-enabled projects/,
+  );
 });

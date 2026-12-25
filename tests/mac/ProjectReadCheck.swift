@@ -47,10 +47,11 @@ extension Smoke {
     try await press("4")
     try await verify("""
       snapshot.projects.value[0].value.length === 5 && !JSON.stringify(snapshot).includes('codex-desktop')
-      && document.querySelectorAll('tbody tr').length === 1
+      && snapshot.projects.automatic[0].value.length === 5
+      && document.querySelectorAll('tbody tr').length === 2
     """)
     try await press("by-client")
-    try await verify("document.querySelectorAll('tbody tr').length === 5")
+    try await verify("document.querySelectorAll('tbody tr').length === 10")
     try await press("by-project")
     try await click("#screen [data-action='2']")
     try await verify("labels.saved === 'Saved' && labels.activity === 'Activity'")
@@ -59,7 +60,7 @@ extension Smoke {
   }
 
   private static func checkWindowFolders() async throws {
-    let list = WindowProjects()
+    let list = WindowProjects(home: root.appendingPathComponent("EmptyHome").path)
     let source = try Folder(root.appendingPathComponent("Activity"))
     let contents = URL(fileURLWithPath: args[1])
     func rows() async throws -> [Object] {

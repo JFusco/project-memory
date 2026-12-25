@@ -8,7 +8,7 @@ final class Reader: @unchecked Sendable {
   private let child = Process()
   private let deadline: TimeInterval
 
-  init(contents: URL, deadline: TimeInterval = 60) {
+  init(contents: URL, deadline: TimeInterval = 60, home: String = NSHomeDirectory()) {
     self.deadline = deadline
     child.executableURL = contents.appendingPathComponent("Helpers/node")
     child.arguments = [
@@ -16,7 +16,7 @@ final class Reader: @unchecked Sendable {
       contents.appendingPathComponent("Resources/engine/server/cli.ts").path, "dashboard",
     ]
     child.currentDirectoryURL = URL(fileURLWithPath: "/")
-    child.environment = ["PATH": "/usr/bin:/bin", "HOME": NSHomeDirectory()]
+    child.environment = ["PATH": "/usr/bin:/bin", "HOME": home]
   }
 
   func cancel() {

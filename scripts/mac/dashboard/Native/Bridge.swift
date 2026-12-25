@@ -9,7 +9,7 @@ final class Bridge: NSObject {
   private let installationChecks: [String: @Sendable () -> String]
   let review: LessonReview
   private var checkingInstallation = false, readingConnectionDiagnostics = false
-  private let projects = WindowProjects()
+  private let projects: WindowProjects
   private var selection = Selection()
   private var mayEnroll: Bool { !review.presenting && !review.receipt.nativeBusy }
   var enrollmentSelection: Selection? { mayEnroll ? selection.enrollment : nil }
@@ -19,9 +19,10 @@ final class Bridge: NSObject {
   private var jobs = [String: Reader]()
 
   init(
-    contents: URL, choose: @escaping @MainActor (String) -> URL?, receipt: LessonReceipt,
+    contents: URL, choose: @escaping @MainActor (String) -> URL?, receipt: LessonReceipt, overviewHome: String,
     installationChecks: [String: @Sendable () -> String]
   ) {
+    projects = WindowProjects(home: overviewHome)
     self.contents = contents
     review = LessonReview(receipt)
     self.choose = choose

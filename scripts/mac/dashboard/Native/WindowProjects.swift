@@ -6,6 +6,13 @@ import Foundation
 final class WindowProjects {
   private var folders = [String: Selection]()
   private var reader: Reader?
+  private let home: String
+  private let activityURL: URL
+
+  init(home: String) {
+    self.home = home
+    activityURL = URL(fileURLWithPath: home).appendingPathComponent("Library/Application Support/Project Memory")
+  }
 
   func cancel() {
     reader?.cancel()
@@ -20,7 +27,9 @@ final class WindowProjects {
   func remember(_ selection: Selection, closing: Bool = false) {
     guard let checkout = selection.checkout else { return }
     let key = checkout.physicalPath ?? checkout.path
-    if closing {
+    // Default activity is already represented once per project, across worktrees.
+    let isDefault = Folder.resolve(activityURL.path).map { selection.activity?.physicalPath == $0 } ?? false
+    if closing || selection.useDefault || selection.activity == nil || isDefault {
       folders[key] = nil
       return
     }
@@ -64,6 +73,7 @@ final class WindowProjects {
       row["state"] = nil
       row["value"] = try Self.summary(data, command)
     }
+    let automatic = try await overview(action, contents: contents, current: current)
     // A folder may have been replaced while a subsequent row was reading.
     for (i, key) in keys.enumerated() where rows[i]["value"] != nil {
       guard let item = folders[key], item.checkout?.current == true,
@@ -73,10 +83,35 @@ final class WindowProjects {
         continue
       }
     }
-    return ["value": rows]
+    return ["value": rows, "automatic": automatic.rows, "incomplete": automatic.incomplete]
   }
 
-  static func summary(_ data: Object, _ command: String) throws -> Any {
+  // Refresh reads the current capture policy. It cannot set a selected checkout.
+  private func overview(_ action: String, contents: URL, current: () -> Bool) async throws -> CaptureOverview {
+    let url = activityURL
+    let path = url.standardizedFileURL.path
+    guard let folder = try? Folder(url), folder.path == path, !Selection.nonlocalDirectory(url) else {
+      do { _ = try FileManager.default.attributesOfItem(atPath: path) }
+      catch CocoaError.fileReadNoSuchFile { return CaptureOverview() }
+      catch { return CaptureOverview(incomplete: true) }
+      return CaptureOverview(incomplete: true)
+    }
+    let clients = action == "projectClients"
+    let bytes = try JSONSerialization.data(withJSONObject: ["action": clients ? "captureClients" : "captureTotals"])
+    let job = Reader(contents: contents, deadline: 20, home: home)
+    reader = job
+    let raw = await job.read(bytes)
+    guard reader === job else { throw Refusal.invalid }
+    reader = nil
+    guard current() else { throw Refusal.invalid }
+    guard folder.current, !Selection.nonlocalDirectory(url), let raw,
+      let result = try? CaptureOverview(raw, clients: clients) else {
+      return CaptureOverview(incomplete: true)
+    }
+    return result
+  }
+
+  nonisolated static func summary(_ data: Object, _ command: String) throws -> Any {
     if command == "explorer", let value = data["value"] as? Object,
       let totals = value["totals"] as? Object, let skipped = integer(value["skipped"]) {
       return ["totals": totals.filter { ["prompt", "tool", "stop", "checkpoint", "total"].contains($0.key) },
