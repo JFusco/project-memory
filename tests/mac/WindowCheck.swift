@@ -186,6 +186,7 @@ import WebKit
     try await changeProjectFromClients()
     try await expect("Choose project")
     try await boundaries()
+    try await openLessonsFromHome()
     try await click("#picker")
     try await screen("Lessons")
     try await compactSidebar()
@@ -460,7 +461,9 @@ import WebKit
     host.webViewWebContentProcessDidTerminate(old)
     try await pause()
     try await ready()
-    try await expect("Choose project")
+    try await screen("All projects", selected: "")
+    try await expect("No projects open")
+    try await verify("snapshot.projects.value.length === 0 && !labels.project && !labels.activity && !labels.saved")
     guard host.web !== old else { throw Refusal.invalid }
     let clean = try await js("!document.body.innerText.includes('Calendar')")
     guard clean == "true" else { throw Refusal.invalid }
