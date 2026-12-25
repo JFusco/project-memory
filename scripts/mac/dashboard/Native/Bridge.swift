@@ -10,6 +10,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   private let installationChecks: [String: @Sendable () -> String]
   let review: LessonReview
   private var checkingInstallation = false
+  private var readingConnectionDiagnostics = false
   private var selection = Selection()
   private var mayEnroll: Bool { !review.presenting && !review.receipt.nativeBusy }
   var enrollmentSelection: Selection? { mayEnroll ? selection.enrollment : nil }
@@ -35,7 +36,6 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     for job in jobs.values { job.cancel() }
     jobs.removeAll()
   }
-
   func close() {
     invalidate()
     selection = Selection()
@@ -116,6 +116,18 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       guard owner != nil, token == generation else { throw Refusal.invalid }
       return ["state": ["verified", "missing"].contains(result) ? result : "unverified"]
     }
+    if action == "connectionDiagnostics" {
+      guard input.count == 2, !readingConnectionDiagnostics else { throw Refusal.invalid }
+      readingConnectionDiagnostics = true
+      defer { readingConnectionDiagnostics = false }
+      func current() -> Bool {
+        owner?.superview === pane && pane.sourceView == nil && token == generation
+          && pane.unassignedView == nil && pane.editor == nil
+      }
+      let reply = try await ConnectionDiagnostics.read(contents, selection: selection, current: current)
+      guard current() else { throw Refusal.invalid }
+      return reply
+    }
     let key = ["permissions", "catalog", "handoff", "lessons"].contains(action) ? "saved" : "activity"
     var request: Object = ["action": action]
     switch action {
@@ -131,7 +143,6 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       request["stamp"] = stamp
     default: request = try timeline.request(action, input, stamp: selection.stamps[key])
     }
-
     guard let checkout = selection.checkout, checkout.current else { return changed() }
     if selection.nonlocalSource(key) { return ["state": "local-only"] }
     guard let source = selection.source(key) else { return ["state": "unavailable"] }

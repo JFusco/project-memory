@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { checkoutIdentity } from "../../server/projects/checkout.ts";
 import { read } from "../../server/store/read.ts";
 import { hasInbox } from "../../server/store/inbox.ts";
 import { call, draft, meta, request, wire } from "../unit/mcp/proposal-pipe.ts";
@@ -81,6 +82,7 @@ export async function proposalDriver(
         "ProposalEnrollment",
         "DesktopEnrollment",
         "LessonChannel",
+        "ConnectionDiagnostics",
         "Reply",
         "Activity",
         "Lessons",
@@ -95,6 +97,7 @@ export async function proposalDriver(
   for (const [key, value] of [
     ["DisposableCheckout", cwd],
     ["DisposableHome", home],
+    ["DisposableRevision", checkoutIdentity(cwd).revisionId],
     [
       "ProjectMemoryBuildPathSHA256",
       createHash("sha256").update(realpathSync.native(app)).digest("hex"),

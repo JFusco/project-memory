@@ -8,6 +8,7 @@ import {
   type EnrollmentRequest,
 } from "../projects/proposal-enrollment.ts";
 import { connectDesktop } from "../lessons/desktop/admit.ts";
+import { connectionDiagnostics } from "../projects/connection-diagnostics.ts";
 import { manageDesktop } from "../projects/desktop-enrollment.ts";
 import { authorizedLessonHost } from "./lesson-peer.ts";
 
@@ -46,6 +47,7 @@ const actions = [
   "lesson-enrollment",
   "desktop-drafts",
   "desktop-enrollment",
+  "connection-diagnostics",
 ] as const;
 type Action = (typeof actions)[number];
 export function isProposal(action: unknown): action is Action {
@@ -67,16 +69,24 @@ export async function proposalExchange(action: Action, directory: string) {
     return !!live && live.equals(host);
   };
 
-  if (action === "lesson-enrollment" || action === "desktop-enrollment") {
+  if (
+    action === "lesson-enrollment" ||
+    action === "desktop-enrollment" ||
+    action === "connection-diagnostics"
+  ) {
     const challenge = randomUUID();
     const reply = exchange({ version: 1, challenge }, 65536);
     if (reply?.challenge !== challenge || reply.version !== 1 || !current())
       throw Error("Missing decision");
     const live = () => process.ppid === parent;
     const view =
-      action === "desktop-enrollment"
-        ? manageDesktop(directory, reply.request, live)
-        : manageWriters(directory, reply.request as EnrollmentRequest, live);
+      action === "connection-diagnostics"
+        ? connectionDiagnostics(directory, reply.request)
+        : action === "desktop-enrollment"
+          ? manageDesktop(directory, reply.request, live)
+          : manageWriters(directory, reply.request as EnrollmentRequest, live);
+    if (action === "connection-diagnostics" && (!live() || !current()))
+      throw Error("Missing host");
     const data = Buffer.from(JSON.stringify(view) + "\n");
     if (data.length > 65536 || writeSync(0, data) !== data.length)
       throw Error();

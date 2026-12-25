@@ -15,10 +15,11 @@ final class LessonChannel: @unchecked Sendable {
   enum Enrollment: String {
     case proposals = "lesson-enrollment"
     case desktop = "desktop-enrollment"
+    case diagnostics = "connection-diagnostics"
   }
 
   init(contents: URL, opening: Bool, enrollment: Enrollment? = nil) throws {
-    guard opening || enrollment == nil else { throw Refusal.invalid }
+    guard enrollment == nil || opening == (enrollment != .diagnostics) else { throw Refusal.invalid }
     end = ProcessInfo.processInfo.systemUptime + (opening ? 660 : 60)
     interactive = opening
     var pair = [Int32](repeating: -1, count: 2)
