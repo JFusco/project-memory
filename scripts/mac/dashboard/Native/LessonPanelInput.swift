@@ -9,6 +9,7 @@ struct LessonPanelInput: Decodable {
   let correction: Correction?
   let measurement: LessonMeasurement?
   let hintOptIn: Bool?
+  var reportReceipt: String?
   var canSave: Bool?
   var canConfirm: Bool?
   var savePair: String?
@@ -38,18 +39,6 @@ struct LessonPanelInput: Decodable {
 
   static let titles = ["Problem", "Fix", "Reported check"]
   var original: [String] { [problem, fix, check] }
-
-  var guidance: String {
-    pending
-      ? "Saving keeps this lesson private. It doesn’t verify or share it."
-      : "This private lesson stays until you forget it, withdraw learning permission or disable the project."
-  }
-
-  var policy: String {
-    pending
-      ? "Dismiss discards edits and hides matching originals from currently approved writers for 30 days."
-      : "Forget removes this checkout’s save. It can be suggested again when any dismissals expire."
-  }
 
   func changed(_ text: [String], _ task: String?, _ issue: String?) -> Bool {
     pending && (text != original || correction != nil || task != operation || issue != symptom)
@@ -110,13 +99,19 @@ struct LessonPanelInput: Decodable {
   }
   var category: String { Self.label(operation) + " · " + Self.label(symptom) }
 
+  private static func validReceipt(_ text: String) -> Bool {
+    text.utf8.count == 64 && text.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+  }
+
   static func parse(_ data: Data, listing: Bool = false) -> Self? {
     guard data.count <= 65536,
       let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
       let input = try? JSONDecoder().decode(Self.self, from: data),
       object["sameRevision"] != nil, object["canSave"] == nil, object["canConfirm"] == nil, object["savePair"] == nil,
       object.count == (input.measurement == nil && input.correction == nil ? 11 : 12)
-        + (input.hintOptIn == true ? 1 : 0),
+        + (input.hintOptIn == true ? 1 : 0) + (input.reportReceipt == nil ? 0 : 1),
+      object["reportReceipt"] == nil || (input.measurement != nil && input.hintOptIn == nil
+        && input.reportReceipt.map(validReceipt) == true),
       object["hintOptIn"] == nil || (input.hintOptIn == true && input.measurement != nil
         && input.measurement != .unassociated && LessonMeasurement.applies(input.operation, input.symptom)),
       input.correction == nil || (input.pending && !listing),

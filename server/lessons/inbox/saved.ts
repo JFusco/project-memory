@@ -1,10 +1,11 @@
 import type { Store } from "../../store/access.ts";
-import { canonicalCard, uuid } from "./card.ts";
+import { originReader } from "./origin.ts";
+import { canonicalCard, savedId, uuid } from "./card.ts";
 import { inventoryHintClaim } from "./provenance.ts";
 import { savedToken } from "./save.ts";
 import type { InboxScope } from "./scope.ts";
 
-// Both projections validate the exact reviewed card and save token. Recall
+// Both projections validate the exact private card and save token. Recall
 // reads only the newest 64 opted-in rows and never returns their text.
 function* saves(
   { db, now }: Store,
@@ -34,6 +35,7 @@ function* saves(
    FROM ${source} ORDER BY recent.saved DESC,id`,
     )
     .iterate(epoch, tree, root, ...(hints ? [inventoryHintClaim] : []));
+  const receiptFor = originReader({ db, now });
   for (const row of rows) {
     const { id, token, saved } = row;
     const result = canonicalCard({ ...scope, revision }, row);
@@ -45,13 +47,29 @@ function* saves(
       token.length !== 101 ||
       !uuid.test(token.slice(0, 36)) ||
       typeof saved !== "number" ||
-      saved > now ||
-      token !== savedToken(scope, id, saved, result.card, token.slice(0, 36))
+      saved > now
     ) {
       yield null;
       continue;
     }
-    yield { key: id, token, card: result.card };
+    const receipt = receiptFor(id, token);
+    if (
+      receipt === null ||
+      (receipt && (hints || id !== savedId(scope, result.key))) ||
+      token !==
+        savedToken(
+          scope,
+          id,
+          saved,
+          result.card,
+          token.slice(0, 36),
+          receipt ? "reported" : "reviewed",
+        )
+    ) {
+      yield null;
+      continue;
+    }
+    yield { key: id, token, card: result.card, receipt };
   }
 }
 

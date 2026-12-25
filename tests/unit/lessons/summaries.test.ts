@@ -310,6 +310,8 @@ test("malformed or unsafe prose contributes only to the withheld count", (t) => 
     for (const text of [
       "file/path",
       "password: sample",
+      "Resetting a password failed",
+      "API token expired",
       "multiple\nlines",
       "Read \ud800 pages",
       "x".repeat(241),

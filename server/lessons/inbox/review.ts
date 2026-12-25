@@ -134,7 +134,8 @@ export function reviewTargets(
       agents,
       sameRevision,
     };
-    return { item, key, token, group };
+    const receipt = "receipt" in entry ? entry.receipt : undefined;
+    return { item, key, token, group, receipt };
   });
   return { targets, withheld, full: inboxFull(s.db, s.now), more };
 }

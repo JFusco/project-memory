@@ -1,7 +1,7 @@
 import type { SQLOutputValue } from "node:sqlite";
 import { digest } from "../../projects/identity.ts";
 import { validRecipient } from "../../projects/proposal-recipient.ts";
-import { lessonDraft, type DraftScope } from "../draft.ts";
+import { lessonDraft, type DraftScope, type LessonDraft } from "../draft.ts";
 import { canonicalText } from "../narrative.ts";
 import type { InboxScope } from "./scope.ts";
 
@@ -14,7 +14,11 @@ export function inboxCard(
   const draft = lessonDraft({ project, tree, revision, epoch }, raw);
   if (!draft) return;
   const { card } = draft;
-  const key = digest(
+  return { card, key: cardKey(card) };
+}
+
+export function cardKey(card: LessonDraft["card"]) {
+  return digest(
     JSON.stringify([
       "inbox",
       card.version,
@@ -23,7 +27,6 @@ export function inboxCard(
       ...[card.problem, card.fix, card.check].map(canonicalText),
     ]),
   );
-  return { card, key };
 }
 
 // Suppress only the submitted original, even after edits. The suppression key

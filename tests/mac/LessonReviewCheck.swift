@@ -98,7 +98,7 @@ extension Smoke {
     try await press("lesson-pending")
     let first = try await openDraft()
     let original = first.view.fields[1].text.string
-    let edit = "Omit the password label"
+    let edit = "password=synthetic"
     first.view.fields[1].text.string = edit
     first.view.fields[1].text.didChangeText()
     try await guardUnsavedEdit(first.view)

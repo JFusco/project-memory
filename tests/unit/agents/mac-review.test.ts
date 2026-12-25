@@ -284,7 +284,7 @@ test("a privacy filter rejection stays in the native form, with no writes", asyn
     operation: raw.operation,
     symptom: raw.symptom,
     problem: raw.problem,
-    fix: "Omit the password label",
+    fix: "password=synthetic",
     check: raw.check,
   };
   let attempts = 0;

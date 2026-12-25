@@ -50,7 +50,7 @@ export async function reviewOnMac(
       readTime,
       installation,
     );
-    const { epoch, proof, ...snapshot } = inspect();
+    const { epoch, proof, reportReceipt, ...snapshot } = inspect();
     if (!ref) return { data: snapshot };
     const found = snapshot.value.items.find((item) => item.ref === ref);
     if (!found) return { state: "stale" };
@@ -71,6 +71,7 @@ export async function reviewOnMac(
       sameRevision,
     };
     if (kind === "saved") {
+      if (reportReceipt) item.reportReceipt = reportReceipt;
       // A later commit can show consent without replaying a historical
       // check. If a comparison runs, keep only a revalidated permission.
       let confirmed = proof?.binding === null;
@@ -86,7 +87,8 @@ export async function reviewOnMac(
           return fresh?.binding;
         },
       );
-      if (proof?.hintOptIn && confirmed) item.hintOptIn = true;
+      if (!reportReceipt && proof?.hintOptIn && confirmed)
+        item.hintOptIn = true;
     }
     let choice;
     for (;;) {

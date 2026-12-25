@@ -33,6 +33,32 @@ enum LessonPanelCheck {
       try parse("correction", NSNull()) == nil,
       try parse("correction", saved ? "fix" : "bad") == nil
     else { throw Failure.input }
+    let receipt = String(repeating: "a1", count: 32)
+    guard try parse("reportReceipt", "bad") == nil, try parse("reportReceipt", NSNull()) == nil,
+      (try parse("reportReceipt", receipt) != nil) == saved
+    else { throw Failure.input }
+    var listing = data
+    listing.removeValue(forKey: "measurement")
+    listing.removeValue(forKey: "correction")
+    guard LessonPanelInput.parse(try JSONSerialization.data(withJSONObject: listing), listing: true) != nil
+    else { throw Failure.input }
+    listing["reportReceipt"] = receipt
+    guard LessonPanelInput.parse(try JSONSerialization.data(withJSONObject: listing), listing: true) == nil
+    else { throw Failure.input }
+    if saved {
+      guard input.guidance.hasPrefix("Reviewed"), !input.policy.contains("fingerprint")
+      else { throw Failure.input }
+      data["measurement"] = "unavailable"
+      guard try parse("reportReceipt", receipt)?.measurement == .unavailable
+      else { throw Failure.input }
+      data["operation"] = "test"
+      data["measurement"] = "verified"
+      guard try parse("reportReceipt", receipt)?.measurement == .verified
+      else { throw Failure.input }
+      guard try parse("hintOptIn", true)?.hintOptIn == true else { throw Failure.input }
+      data["hintOptIn"] = true
+      guard try parse("reportReceipt", receipt) == nil else { throw Failure.input }
+    }
     return input
   }
 
@@ -177,7 +203,8 @@ enum LessonPanelCheck {
       for dark in [false, true] {
         window.setContentSize(
           dark ? NSSize(width: 978, height: 780) : NSSize(width: 692, height: 640))
-        let input = try card(saved)
+        var input = try card(saved)
+        if saved && !dark { input.reportReceipt = String(repeating: "a1", count: 32) }
         let editor = open(input, dark: dark)
         defer { editor.detach() }
         let (view, field) = (editor.view, editor.view.fields[1].text)
@@ -203,6 +230,13 @@ enum LessonPanelCheck {
         let file = (saved ? "lesson-saved-" : "lesson-review-") + (dark ? "dark" : "light")
         try await capture(window, shots.appendingPathComponent(file + ".png"))
         if saved {
+          if let receipt = input.reportReceipt {
+            guard view.guide.stringValue.hasPrefix("Reported automatically"),
+              view.guide.toolTip == receipt, view.badge.stringValue == "No independent check",
+              view.policy.stringValue.contains("30 days"),
+              [view.guide, view.policy].allSatisfy({ $0.intrinsicContentSize.width <= $0.bounds.width })
+            else { throw Failure.display }
+          }
           try LessonPresentationCheck.reader(view)
           view.primary.performClick(nil)
           try await Task.sleep(for: .milliseconds(350))

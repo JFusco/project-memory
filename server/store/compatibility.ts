@@ -2,7 +2,8 @@ import { enableLocalDrafts, initializeDrafts } from "./drafts.ts";
 import { initializeShares } from "./sharing.ts";
 import { initializeProofs } from "./proof.ts";
 import { initializeLearning } from "./learning.ts";
-import { initializeInbox } from "./inbox.ts";
+import { hasInbox, initializeInbox } from "./inbox.ts";
+import { initializeOrigin } from "./origin.ts";
 import { initializeProvenance } from "./provenance.ts";
 import { initializeDiscovery } from "./discovery.ts";
 import { DatabaseSync } from "node:sqlite";
@@ -38,14 +39,23 @@ function supportedLayouts() {
     }
     const versions = new Map<number, Set<string>>();
     const remember = (version: number) => {
-      const allowed = new Set([JSON.stringify(catalog(reference))]);
-      if (version >= 4) {
+      const allowed = new Set<string>();
+      function draftVariants() {
+        allowed.add(JSON.stringify(catalog(reference)));
+        if (version < 4) return;
         reference.exec("SAVEPOINT drafts");
         initializeDrafts(reference);
         allowed.add(JSON.stringify(catalog(reference)));
         enableLocalDrafts(reference);
         allowed.add(JSON.stringify(catalog(reference)));
         reference.exec("ROLLBACK TO drafts; RELEASE drafts");
+      }
+      draftVariants();
+      if (hasInbox(reference)) {
+        reference.exec("SAVEPOINT origin");
+        initializeOrigin(reference);
+        draftVariants();
+        reference.exec("ROLLBACK TO origin; RELEASE origin");
       }
       versions.set(version, allowed);
     };

@@ -1,4 +1,4 @@
-import { lessonText } from "../privacy/lesson.ts";
+import { privateLessonText } from "../privacy/lesson.ts";
 
 // Refuse controls, hidden characters and line breaks before whitespace cleanup.
 const hidden =
@@ -39,8 +39,8 @@ export function displayText(value: string, limit: number) {
     .normalize("NFC");
   if (text !== text.normalize("NFKC")) return null;
   // Check dash-separated labels while preserving punctuation in display text.
-  return lessonText(text, limit) &&
-    lessonText(text.replace(/\p{Dash}/gu, "-"), limit)
+  return privateLessonText(text, limit) &&
+    privateLessonText(text.replace(/\p{Dash}/gu, "-"), limit)
     ? text
     : null;
 }
