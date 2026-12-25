@@ -1,16 +1,15 @@
-import AppKit
 import WebKit
 
 @MainActor
-final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
+final class Bridge: NSObject {
   weak var owner: WKWebView?
   weak var dashboard: Dashboard?
   private let contents: URL
   private let choose: @MainActor (String) -> URL?
   private let installationChecks: [String: @Sendable () -> String]
   let review: LessonReview
-  private var checkingInstallation = false
-  private var readingConnectionDiagnostics = false
+  private var checkingInstallation = false, readingConnectionDiagnostics = false
+  private let projects = WindowProjects()
   private var selection = Selection()
   private var mayEnroll: Bool { !review.presenting && !review.receipt.nativeBusy }
   var enrollmentSelection: Selection? { mayEnroll ? selection.enrollment : nil }
@@ -30,6 +29,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   }
 
   func invalidate() {
+    projects.cancel()
     review.clear()
     timeline = Activity()
     generation += 1
@@ -39,24 +39,8 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
   func close() {
     invalidate()
     selection = Selection()
+    projects.clear()
     owner = nil
-  }
-
-  func userContentController(
-    _ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
-    replyHandler: @escaping @MainActor (Any?, String?) -> Void
-  ) {
-    guard let web = owner, message.webView === web, message.frameInfo.isMainFrame,
-      message.frameInfo.request.url == LocalAssets.entry, web.url == LocalAssets.entry,
-      message.name == "dashboard", let input = message.body as? Object
-    else {
-      replyHandler(nil, "Unavailable")
-      return
-    }
-    Task {
-      guard self.owner === web else { return replyHandler(nil, "Unavailable") }
-      do { replyHandler(try await handle(input), nil) } catch { replyHandler(nil, "Unavailable") }
-    }
   }
 
   func handle(_ input: Object) async throws -> Object {
@@ -66,19 +50,18 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       guard input.count == 1, !pane.keepEditing() else { throw Refusal.invalid }
       invalidate()
       let token = generation
+      if action == "project" || action == "close" { projects.remember(selection, closing: action == "close") }
       var cancelled = false
       if ["project", "saved", "activity"].contains(action) {
         let url = choose(action)
         guard generation == token else { throw Refusal.invalid }
-        if let url {
-          try selection.select(action, folder: Folder(url))
-        } else {
-          cancelled = true
-        }
+        cancelled = url == nil
+        if let url { try selection.select(action, folder: Folder(url)) }
       } else if action != "view" {
         try selection.select(action)
       }
       selection.resetDetails()
+      projects.remember(selection)
       return ["generation": generation, "labels": selection.labels, "cancelled": cancelled]
     }
 
@@ -108,6 +91,14 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       return result
     }
     guard pane.unassignedView == nil, pane.editor == nil else { throw Refusal.invalid }
+    func current() -> Bool {
+      owner?.superview === pane && pane.sourceView == nil && token == generation
+        && pane.unassignedView == nil && pane.editor == nil
+    }
+    if ["projectTotals", "projectClients"].contains(action) {
+      guard input.count == 2 else { throw Refusal.invalid }
+      return try await projects.compare(action, contents: contents, current: current)
+    }
     if let check = installationChecks[action] {
       guard input.count == 2, !checkingInstallation else { throw Refusal.invalid }
       checkingInstallation = true
@@ -120,10 +111,6 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
       guard input.count == 2, !readingConnectionDiagnostics else { throw Refusal.invalid }
       readingConnectionDiagnostics = true
       defer { readingConnectionDiagnostics = false }
-      func current() -> Bool {
-        owner?.superview === pane && pane.sourceView == nil && token == generation
-          && pane.unassignedView == nil && pane.editor == nil
-      }
       let reply = try await ConnectionDiagnostics.read(contents, selection: selection, current: current)
       guard current() else { throw Refusal.invalid }
       return reply

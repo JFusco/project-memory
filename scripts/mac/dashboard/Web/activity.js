@@ -63,24 +63,11 @@ function pageControls(offset, size, more, key) {
     "</div>"
   );
 }
-function totals({ totals: t, skipped }) {
-  const cell = (n, label) =>
-    "<div><strong>" + n + "</strong><small>" + label + "</small></div>";
-  return (
-    '<div class="panel counts">' +
-    cell(t.prompt, "Prompts") +
-    cell(t.tool, "Tool calls") +
-    cell(t.stop, "Turn ends") +
-    cell(t.checkpoint, "Checkpoints") +
-    cell(skipped, "Skipped · all time") +
-    "</div>"
-  );
-}
 function dashboard(data) {
   const top = heading(
-    "Activity",
+    "Capture",
     distinctFolder("activity", "Activity"),
-    link("Connections", "2"),
+    link("Client access", "2"),
   );
   if (!labels.activity)
     return (

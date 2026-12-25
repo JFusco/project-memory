@@ -15,10 +15,13 @@
 @import "./ui/compact.css" layer(components);
 @import "./ui/details.css" layer(components);
 @import "./ui/tasks.css" layer(components);
-@import "./ui/light.css" layer(components);
 @import "./ui/activity.css" layer(components);
 @import "./ui/clients.css" layer(components);
 @import "./ui/lessons.css" layer(components);
 @import "./ui/inbox.css" layer(components);
 @import "./ui/segments.css" layer(components);
 @import "./ui/controls.css" layer(components);
+@import "./ui/dashboard.css" layer(components);
+@import "./ui/recency.css" layer(components);
+@import "./ui/comparison.css" layer(components);
+@import "./ui/composition.css" layer(components);

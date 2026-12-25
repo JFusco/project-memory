@@ -32,8 +32,8 @@ extension Smoke {
 
   static func unassignedConfirmSave() async throws {
     try await ready()
+    try await openLessonsFromHome()
     try await screen("Lessons")
-    if try await js("!document.body.classList.contains('light')") == "true" { try await press("theme") }
     host.window.setContentSize(NSSize(width: 880, height: 640))
     _ = try await draftList(1)
     let observer = try UnassignedBridgeCheck(host.bridge)
@@ -41,12 +41,12 @@ extension Smoke {
     try await press("6")
     let token = try await observer.sectionToken(draftList(1)).0
     let preview = try await openUnassigned("last appointment", count: 1, allowed: false)
-    guard let first = activeEditor, !preview.colors.dark, preview.primary.alphaValue == 1,
+    guard let first = activeEditor, preview.colors.dark, preview.primary.alphaValue == 1,
       preview.primary.attributedTitle.size().width < preview.primary.bounds.width,
       preview.primary.disabledInk == preview.colors.muted, preview.primary.layer?.borderWidth == 1
     else { throw Refusal.invalid }
     try checkSections(preview)
-    try await capture("unassigned-confirm-light-compact")
+    try await capture("unassigned-confirm-dark-compact")
     preview.confirmProject.performClick(nil)
     let editor = try await waitForEditor(replacing: first).view
     try await observer.checkNoProject(token, editor: editor)
@@ -55,7 +55,7 @@ extension Smoke {
       host.window.makeFirstResponder(field) else { throw Refusal.invalid }
     field.string = "Check the final appointment before closing the calendar."
     field.didChangeText()
-    try await capture("unassigned-confirmed-light-compact")
+    try await capture("unassigned-confirmed-dark-compact")
     editor.primary.performClick(nil)
     let empty = try await draftList(0)
     guard empty.status.stringValue.contains("Saved privately") else { throw Refusal.invalid }

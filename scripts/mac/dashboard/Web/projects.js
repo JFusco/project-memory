@@ -1,0 +1,141 @@
+const digits = new Intl.NumberFormat("en-US");
+const number = (n) => digits.format(n);
+const eventKinds = ["prompt", "tool", "stop", "checkpoint"];
+const eventLabels = ["Prompts", "Tool calls", "Turn ends", "Checkpoints"];
+function mix(t) {
+  if (!t.total) return "<small>No events</small>";
+  return (
+    '<span class="mix" aria-hidden="true">' +
+    eventKinds
+      .map((k) => '<i class="' + k + '" style="flex-grow:' + t[k] + '"></i>')
+      .join("") +
+    "</span>"
+  );
+}
+function totals({ totals: t, skipped }) {
+  const cells = eventKinds.map((k, i) => {
+    const share = t.total ? (t[k] / t.total) * 100 : 0;
+    const percent = share && share < 0.1 ? "&lt;0.1" : Number(share.toFixed(1));
+    return `<span class="${k}" tabindex="0"><small>${eventLabels[i]}</small><strong>${number(t[k])}</strong><em>${percent}%</em></span>`;
+  });
+  return `<section class="composition"><div class="row"><h2>${number(t.total)} on file</h2>
+    <small>${number(skipped)} skipped · all time</small></div>
+    <div class="legend">${cells.join("")}</div>${mix(t)}</section>`;
+}
+function folderName(name) {
+  return '<th scope="row">' + ico("folder") + escapeText(name) + "</th>";
+}
+function tableOf(caption, headers, body, foot = "") {
+  return `<div class="comparison" tabindex="0" role="region" aria-label="${caption}">
+    <table aria-label="${caption}"><thead><tr>${headers
+      .map((label) => '<th scope="col">' + label + "</th>")
+      .join("")}</tr></thead>
+    <tbody>${body}</tbody>${foot ? "<tfoot>" + foot + "</tfoot>" : ""}</table></div>`;
+}
+function unavailable(row, count) {
+  const summary = {
+    missing: "Choose activity folder",
+    "checkout-changed": "Folder changed",
+    "local-only": "Local folder required",
+    disabled: "Access off",
+    busy: "Busy",
+    "wrong-project": "Wrong project",
+  };
+  return (
+    '<td class="unread" colspan="' +
+    count +
+    '">' +
+    (summary[row.state] || "Unavailable") +
+    '</td><td aria-label="Unavailable">—</td>'
+  );
+}
+function projectList(rows) {
+  const header = [
+    "Project",
+    "Event mix",
+    ...eventLabels.map(
+      (name, i) => '<span class="' + eventKinds[i] + '">' + name + "</span>",
+    ),
+    "On file",
+    "Skipped",
+  ];
+  const body = rows
+    .map((row) => {
+      const key = "<tr>" + folderName(row.name);
+      if (!row.value) return key + unavailable(row, 6) + "</tr>";
+      const { totals: t, skipped } = row.value;
+      return (
+        key +
+        '<td class="distribution">' +
+        mix(t) +
+        "</td>" +
+        eventKinds
+          .map((k) => '<td class="' + k + '">' + number(t[k]) + "</td>")
+          .join("") +
+        "<td><b>" +
+        number(t.total) +
+        "</b></td><td><small>" +
+        number(skipped) +
+        "</small></td></tr>"
+      );
+    })
+    .join("");
+  return (
+    tableOf("Recorded events by project", header, body) +
+    '<div class="row key"><small>Each bar shows the event mix across all worktrees. Worktrees can share totals.</small><small>All-time skips are excluded from events on file.</small></div>'
+  );
+}
+function comparison(data, connectionsPage) {
+  const rows = data.projects.value
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const counts = new Map();
+  for (const row of rows) counts.set(row.name, (counts.get(row.name) || 0) + 1);
+  const seen = new Map();
+  const named = rows.map((row) => {
+    if (counts.get(row.name) === 1) return row;
+    seen.set(row.name, (seen.get(row.name) || 0) + 1);
+    return { ...row, name: row.name + " · " + seen.get(row.name) };
+  });
+  const choose = btn(ico("folder") + "Choose folder…", "project", "btn");
+  const available = rows.filter((row) => row.value).length;
+  const count = rows.length === 1 ? "1 project" : rows.length + " projects";
+  const hint =
+    count +
+    " in this window" +
+    (rows.length > available
+      ? " · " + (rows.length - available) + " unavailable"
+      : "");
+  const top = title(
+    "",
+    connectionsPage ? "Connections" : "All projects",
+    hint +
+      (connectionsPage ? " · Checkout events only, excluding checkpoints" : ""),
+    connectionsPage ? connectionActions() : choose,
+  );
+  const empty = panel(
+    "No projects open",
+    connectionsPage ? choose : "",
+    "<p>Choose a Git folder and its activity folder to compare recorded events here. Opening a folder won’t turn on recording.</p>",
+  );
+  return (
+    top +
+    (!rows.length
+      ? empty
+      : connectionsPage
+        ? matrix(named, data.asOf)
+        : projectList(named)) +
+    '<div class="row key">' +
+    (labels.project
+      ? link(
+          escapeText(labels.project) +
+            (connectionsPage ? " · Client access" : " · Capture"),
+          connectionsPage ? "2" : "5",
+        )
+      : link("Saved tasks", "1")) +
+    (connectionsPage
+      ? "<small>Past events don’t confirm a live connection.</small>"
+      : link("Lessons", "6")) +
+    "</div>"
+  );
+}

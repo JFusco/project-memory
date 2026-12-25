@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm";
 
 const web = "scripts/mac/dashboard/Web/";
 const screens =
-  "components pages clients connection-diagnostics tasks activity timeline"
+  "components pages clients connection-diagnostics tasks activity timeline projects matrix"
     .split(" ")
     .map((part) => readFileSync(web + part + ".js", "utf8"))
     .join("\n");
@@ -284,9 +284,9 @@ const node = id => nodes[id] ??= { id, parentElement: {}, value: "", textContent
   replaceChildren() { this.innerHTML = ""; },
   hasAttribute(k){return this[k] !== undefined;},
   contains: button => !button.detached, querySelectorAll: () => [], querySelector: () => null };
-let light=false;
+
 const document = { getElementById: node, querySelector: node,
-  body:{classList:{contains:key=>key==="light"&&light,toggle:()=>light=!light}},
+
   addEventListener(type, listener) { (listeners[type] ??= []).push(listener); } };
 const writes = [], alarms = [];
 function setTimeout(callback, ms) {
@@ -329,7 +329,7 @@ const oldRecord = { kind: "checkpoint", agent: "codex", task: "focus", worktree:
   created: 1000, revision: "abcdef", details: { summary: "Old preview", decision: "Old detail" } };
 const late = Promise.withResolvers();
 const session = { labels: { project: "Calendar", activity: "Collected" }, generation: 1 };
-const replies = { view: session, refresh: { ...session, generation: 2 },
+const replies = { projectTotals:{value:[]},projectClients:{value:[]},view: session, refresh: { ...session, generation: 2 },
   clientActivity: {value:[]}, explorer: { state: "unavailable" }, record: late.promise,
   records: { value: { items: [oldRecord], more: false } } };
 function hold(action) {
@@ -515,17 +515,17 @@ test("startup and its data reads share one deadline while quick changes stay sil
     t,
     `
   session.labels.saved="Approved";
-  const data = hold("lessonList");
+  const data = hold("projectTotals");
   assert.deepEqual(calls, [{action:"view"}]);
   checkScreen(true);
   tick(100);
   await settle();
-  assert.equal(calls.at(-1).action, "lessonList");
+  assert.equal(calls.at(-1).action, "projectTotals");
   tick(79);
   checkScreen(true);
   assert.deepEqual(writes, []);
   tick(1);
-  const caption = "Loading lessons…";
+  const caption = "Loading projects…";
   checkScreen(true, caption);
   tick(500);
   assert.equal(alarms.length, 1);
@@ -534,7 +534,7 @@ test("startup and its data reads share one deadline while quick changes stay sil
   data.resolve({value:[]});
   await settle();
   checkScreen(false);
-  assert.match(screenRoot.innerHTML, /Lessons/);
+  assert.match(screenRoot.innerHTML, /All projects/);
   const quick = visit("view", 3);
   assert.equal(screenRoot.innerHTML, "");
   assert.deepEqual(calls.at(-1), {action:"view"});
@@ -557,9 +557,9 @@ test("screen and Activity waits name the destination without exposing private da
   const empty = {labels:{}, generation:2};
   replies.daily = replies.baseline = {value:[]};
   for (const [target, caption, tab] of [
-    [1, "Loading saved tasks…"], [2, "Loading connections…"], [3, "Loading project settings…"],
-    [6, "Loading lessons…"], [5, "Loading activity…"],
-    [5, "Loading activity…", 0], [5, "Loading timeline…", 1],
+    [1, "Loading saved tasks…"], [2, "Loading client access…"], [3, "Loading project settings…"],
+    [6, "Loading lessons…"], [5, "Loading capture…"],
+    [5, "Loading capture…", 0], [5, "Loading timeline…", 1],
     [5, "Loading daily counts…", 2], [5, "Loading project facts…", 3]
   ]) {
     activity.tab = tab ?? 3;
@@ -892,8 +892,6 @@ test("lesson navigation requests one list at a time and never submits card data 
   await dispatch("click",{closest:()=>review});
   assert.equal(review.disabled,true);
   assert.equal(review.textContent,"Opening…");
-  const theme=document.querySelector('[data-action="theme"]');
-  assert.equal(theme.disabled,true);
   await click("lesson-open-0");
   assert.deepEqual(calls.slice(start),[{action:"lessonOpen",generation:3,index:0,dark:true}]);
   replies.lessonList={treeLabel:"123456789abc",value:{items:[],more:false,withheld:0,full:false}};
@@ -903,9 +901,6 @@ test("lesson navigation requests one list at a time and never submits card data 
   assert.deepEqual(calls.slice(start+1),[{action:"view"},{action:"lessonList",generation:4,kind:"pending",page:0},{action:"lessonSection",generation:4,dark:true}]);
   assert.match(screenRoot.innerHTML,/Lesson saved privately/);
   assert.doesNotMatch(screenRoot.innerHTML,/Stopped/);
-  assert.equal(theme.disabled,false);
-  await dispatch("click",{closest:()=>Object.assign(theme,{dataset:{action:"theme"}})});
-  assert.equal(light,true);
   replies.lessonList={treeLabel:"123456789abc",value:{items:[{...draft,agents:[],sameRevision:null}],more:false,withheld:0,full:false}};
   session.generation=5;
   await click("lesson-saved");
@@ -920,7 +915,7 @@ test("lesson navigation requests one list at a time and never submits card data 
   assert.match(screenRoot.innerHTML,/Result unknown. Refresh and check both For review and Saved/);
   assert.doesNotMatch(screenRoot.innerHTML,/Private failure/);
   assert.equal(calls.filter(c=>c.action==="lessonOpen").length,2);
-  assert.deepEqual(calls.filter(c=>c.action==="lessonOpen").at(-1),{action:"lessonOpen",generation:5,index:0,dark:false});
+  assert.deepEqual(calls.filter(c=>c.action==="lessonOpen").at(-1),{action:"lessonOpen",generation:5,index:0,dark:true});
   assert.deepEqual(calls.at(-1),{action:"lessonList",generation:6,kind:"saved",page:0});
   replies.lessons={value:{learning:true,items:[],withheld:0}};
   session.generation=7;
@@ -968,7 +963,6 @@ test("late lists and decisions cannot repopulate a replaced Lessons view", async
   await settle();
   assert.equal(calls.length,count);
   assert.equal(page,6);
-  assert.equal(document.querySelector('[data-action="theme"]').disabled,false);
   assert.doesNotMatch(screenRoot.innerHTML,/Old problem|Lesson saved privately|Approved/);
   `,
   );
@@ -1561,6 +1555,7 @@ test("in-place tabs clear private results immediately, reject late replies and r
       {problem,operation:"test",symptom:"timeout",sameRevision:true,agents:["codex"],blocked:false}
     ],more:false,full:false,withheld:0}});
     replies.lessonList=list("Prior result");
+    await visit("view",6);
     const panel=node("lesson-panel");
     const marker={getBoundingClientRect:()=>({}),getAnimations:()=>[]};
     const bar={querySelector:()=>marker,querySelectorAll:()=>[pending,saved]};
@@ -1601,5 +1596,30 @@ test("in-place tabs clear private results immediately, reject late replies and r
     assert.equal(panel.innerHTML,current);
     assert.equal(focused,pending);
   `,
+  );
+});
+
+test("comparison reads are scoped to a generation and cannot populate another page", async (t) => {
+  await interact(
+    t,
+    `
+ await settle();
+ assert.deepEqual(calls,[{action:"view"},{action:"projectTotals",generation:1}]);
+ const slow=hold("projectClients");
+ const opening=visit("view",4);
+ await settle();
+ assert.deepEqual(calls.at(-1),{action:"projectClients",generation:1});
+ delayed("Loading connections…");
+ await visit("view",0);
+ slow.resolve({value:[{name:"Late",state:"missing"}]});
+ await opening;
+ assert.match(screenRoot.innerHTML,/All projects/);
+ assert.doesNotMatch(screenRoot.innerHTML,/Late/);
+ replies.project={generation:2,labels:{project:"Selected"}};
+ await visit("project");
+ assert.equal(page,3);
+ assert.match(screenRoot.innerHTML,/Selected/);
+ assert.deepEqual(calls.map(c=>c.action),["view","projectTotals","view","projectClients","view","projectTotals","project"]);
+ `,
   );
 });

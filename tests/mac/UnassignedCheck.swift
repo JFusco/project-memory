@@ -62,10 +62,10 @@ extension Smoke {
   static func unassignedCheck() async throws {
     try unassignedInputCheck()
     try await ready()
+    try await openLessonsFromHome()
     try await screen("Lessons")
     try await verify("!labels.project && !labels.saved")
     host.window.setContentSize(NSSize(width: 1190, height: 780))
-    if try await js("document.body.classList.contains('light')") == "true" { try await press("theme") }
     _ = try await draftList(2)
     let observer = try UnassignedBridgeCheck(host.bridge)
     defer { observer.detach() }
@@ -98,6 +98,7 @@ extension Smoke {
 
   static func unassignedSaveCheck() async throws {
     try await ready()
+    try await openLessonsFromHome()
     try await screen("Lessons")
     try await checkDesktopRevocation()
     let observer = try UnassignedBridgeCheck(host.bridge)
@@ -105,11 +106,10 @@ extension Smoke {
     try await press("6")
     _ = try await draftList(2)
     try await observer.verify(["view", "lessonSection"])
-    if try await js("document.body.classList.contains('light')") != "true" { try await press("theme") }
     host.window.setContentSize(NSSize(width: 880, height: 640))
     try await chooseProject("Imports", observer: observer)
     try await checkDraftTabs(draftList(2))
-    try await capture("unassigned-list-light-compact")
+    try await capture("unassigned-list-dark-compact")
     _ = try await openUnassigned("last appointment", allowed: true)
     try await checkDraftExitFocus()
     _ = try await draftList(2)
@@ -117,16 +117,13 @@ extension Smoke {
       "view", "lessonList", "lessonSection"])
     observer.reset()
     let stale = try await openUnassigned("last appointment", allowed: true)
-    guard !stale.colors.dark, stale.source.stringValue.contains("Different commit") else { throw Refusal.invalid }
-    try await press("theme")
+    guard stale.colors.dark, stale.source.stringValue.contains("Different commit") else { throw Refusal.invalid }
     try await verify("!document.body.classList.contains('light')")
-    try await observer.verify(["lessonSection"])
+    try await observer.verify([])
     guard activeEditor?.view === stale else { throw Refusal.invalid }
     stale.cancel.performClick(nil)
     try await checkReturnFocus()
     try await capture("unassigned-return-dark-compact")
-    try await press("theme")
-    try await verify("document.body.classList.contains('light')")
     let view = try await openUnassigned("last appointment", allowed: true)
     stale.primary.performClick(nil)
     guard activeEditor?.view === view, view.fields[1].text.isEditable,
@@ -147,7 +144,7 @@ extension Smoke {
     guard activeEditor?.view === corrected, corrected.primary.isEnabled,
       corrected.guide.isHidden, !corrected.hint.isHidden
     else { throw Refusal.invalid }
-    try await capture("unassigned-review-light-compact")
+    try await capture("unassigned-review-dark-compact")
     corrected.primary.performClick(nil)
     let afterSave = try await draftList(1)
     guard afterSave.status.stringValue.contains("Saved privately") else { throw Refusal.invalid }
@@ -158,7 +155,8 @@ extension Smoke {
       !empty.intro.isHidden, empty.intro.stringValue.contains("No unassigned drafts")
     else { throw Refusal.invalid }
     try await capture("unassigned-empty")
-    try await observer.verify(["lessonSection", "lessonSection"])
+    // With no appearance switch the entire native review stays off the web bridge.
+    try await observer.verify([])
 
     observer.reset()
     try await press("6")

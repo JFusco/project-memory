@@ -113,7 +113,7 @@ async function lessonAction(button) {
     const current = epoch;
     openingEpoch = current;
     // The native pane owns all results, including empty and failed checks.
-    const dark = !document.body.classList.contains("light");
+    const dark = true;
     try {
       // A changed checkout retires the previous generation.
       const token = snapshot.failed
@@ -148,13 +148,12 @@ async function lessonAction(button) {
   const top = screenRoot.parentElement.scrollTop;
   const position = { index, top, offset: button.offsetTop };
   openingEpoch = request;
-  document.querySelector('[data-action="theme"]').disabled = true;
   button.disabled = true;
   button.textContent = "Opening…";
   let outcome = "uncertain";
   try {
     // Native code owns the choice, any edits, and the one-use offer.
-    const dark = !document.body.classList.contains("light");
+    const dark = true;
     const reply = await post("lessonOpen", { generation, index, dark });
     const state =
       reply && Object.getOwnPropertyDescriptor(reply, "state")?.value;

@@ -15,6 +15,9 @@ const source = [
   "inbox",
   "lesson-actions",
   "lesson-section",
+  "clients",
+  "projects",
+  "matrix",
   "navigation",
 ]
   .map((part) => readFileSync(web + part + ".js", "utf8"))
@@ -72,6 +75,7 @@ async function dashboard() {
       querySelector:selector=>selector===".brand"?new Element():selector==="#workspace > .departure"?layer():null,
       getElementById:id=>nodes[id]??=new Element(), addEventListener(name, fn){callbacks[name]=fn}};
     const window = {webkit:{messageHandlers:{dashboard:{postMessage({action}){
+      if(action==="projectTotals" || action==="projectClients") return {value:[]};
       if(action==="lessonSection") return {};
       const response=Promise.withResolvers();
       replies.push(response);
@@ -96,152 +100,55 @@ async function dashboard() {
   return app;
 }
 
-const y = (px: number) => "translateY(" + px + "px)";
-
-test("a delayed page cannot move the highlight or reverse the last visible direction", async () => {
+test("startup and interrupted navigation fade in place and discard stale content", async () => {
   const app = await dashboard();
-  const slow = app.open(2);
-  assert.equal(app.current(), "2");
-  assert.equal(app.root.firstElementChild, null);
-  const first = app.marker();
-  assert.equal(first.frames.transform[0], "translateY(-80px)");
-  // Reverse while the glide is between rows, 52px below Lessons.
-  first.el.shift = -28;
-  const departure = app.exit();
-  departure.el.shift = 185;
-  const fast = app.open(1);
-  const second = app.marker();
+  const first = app.entry();
+  assert.deepEqual([...first.frames.opacity], [0, 1]);
+  assert.equal(first.frames.transform, undefined);
+  const slow = app.open(6);
   assert.equal(first.cancelled, true);
-  assert.equal(second.el, first.el);
-  assert.equal(second.frames.transform[0], "translateY(12px)");
-  assert.equal(app.current(), "1");
-  const exit = app.exit();
-  await assert.rejects(departure.finished);
-  assert.equal(app.layers().length, 1);
-  assert.equal(exit.el, departure.el);
-  assert.deepEqual([...exit.frames.transform], [y(185), y(640)]);
-  app.finish(2);
-  await fast;
-  const sheet = app.root.firstElementChild;
-  assert.equal(app.entry().frames.transform[0], "translateY(-640px)");
-  const count = app.motions.length;
-  app.finish(1);
-  await slow;
-  assert.equal(app.current(), "1");
-  assert.equal(app.root.firstElementChild, sheet);
-  assert.equal(app.motions.length, count);
-  assert.equal(app.layers().length, 1);
-  exit.end();
-  await exit.finished;
-  assert.equal(app.layer(), undefined);
-});
-
-test("returning to the displayed page reverses a pending departure", async () => {
-  const app = await dashboard();
-  const slow = app.open(1);
   assert.equal(app.root.firstElementChild, null);
-  const departure = app.exit();
-  departure.el.shift = 245;
-  const back = app.open(6);
-  const exit = app.exit();
-  await assert.rejects(departure.finished);
-  assert.equal(app.layers().length, 1);
-  assert.equal(exit.el, departure.el);
-  assert.deepEqual([...exit.frames.transform], [y(245), y(0)]);
+  assert.equal(app.current(), "6");
+  const last = app.open(1);
   app.finish(2);
-  await back;
-  const sheet = app.root.firstElementChild;
+  await last;
+  const latest = app.entry();
   app.finish(1);
   await slow;
-  assert.equal(app.current(), "6");
-  assert.equal(app.root.firstElementChild, sheet);
-  assert.equal(app.layers().length, 1);
-  exit.end();
-  await exit.finished;
-  assert.equal(app.layer(), undefined);
-});
-
-test("main screens travel one viewport in sidebar order, including a mid-slide reversal", async () => {
-  const app = await dashboard();
-  for (const [i, id, distance, from] of [
-    [1, 2, 640, 0],
-    [2, 6, -640, -185],
-    [3, 1, 640, 0],
-    [4, 6, -640, 0],
-    [5, 1, 640, 0],
-    [6, 2, 640, 0],
-  ]) {
-    app.root.firstElementChild.shift = from;
-    const pending = app.open(id);
-    const exit = app.exit();
-    assert.deepEqual([...exit.frames.transform], [y(from), y(distance)]);
-    assert.deepEqual([...exit.frames.opacity], [1, 0.8]);
-    app.finish(i);
-    await pending;
-    const entry = app.entry();
-    assert.deepEqual([...entry.frames.transform], [y(-distance), y(0)]);
-    assert.deepEqual([...entry.frames.opacity], [0.8, 1]);
-    for (const { options } of [entry, exit]) {
-      assert.equal(options.duration, 260);
-      const curve = options.easing.replaceAll(" ", "");
-      assert.equal(curve, "cubic-bezier(0.25,0.75,0.3,1)");
-    }
-    exit.end();
-    await exit.finished;
-    assert.equal(app.layer(), undefined);
-  }
-});
-
-test("first load, choosing a project and closing it use short entries without exits", async () => {
-  const app = await dashboard();
-  function short(page: string, start: number) {
-    assert.equal(app.current(), page);
-    assert.equal(app.entry().frames.transform[0], y(start));
-    assert.equal(app.entry().options.duration, 200);
-    assert.deepEqual([...app.entry().frames.opacity], [0.5, 1]);
-    assert.equal(app.layer(), undefined);
-  }
-  short("6", -12);
-  const choose = app.visit("project");
-  app.finish(1, { project: "Calendar" });
-  await choose;
-  assert.match(app.root.firstElementChild.html, /Calendar/);
-  short("6", -12);
-  const close = app.visit("close", 6);
-  app.finish(2);
-  await close;
-  short("6", -12);
+  assert.equal(app.entry(), latest);
+  assert.equal(app.current(), "1");
   assert.equal(app.hadExit(), false);
+  assert.match(app.root.firstElementChild.html, /Saved tasks/);
+  assert.equal(latest.frames.transform, undefined);
 });
 
-for (const reason of ["rejected read", "reduced motion"]) {
-  test(reason + " stops motion without a new entry", async () => {
-    const app = await dashboard();
-    const slow = app.open(2);
-    const departure = app.exit();
-    departure.el.shift = 185;
-    const pending = app.open(1);
-    const marker = app.marker(),
-      exit = app.exit();
-    await assert.rejects(departure.finished);
-    assert.equal(app.layers().length, 1);
-    const count = app.motions.length;
-    if (reason === "rejected read") app.reject(2);
-    else {
-      app.reduce();
-      assert.equal(app.layer(), undefined);
-      app.finish(2);
-    }
+test("reduced motion cancels a running intro and skips subsequent entries", async () => {
+  const app = await dashboard();
+  const first = app.entry();
+  app.reduce();
+  assert.equal(first.cancelled, true);
+  const next = app.open(2);
+  app.finish(1);
+  await next;
+  assert.match(app.root.firstElementChild.html, /Client access/);
+  assert.equal(app.entry(), undefined);
+});
+
+test("pick, close and failure discard outgoing private text and introduce the new view", async () => {
+  const app = await dashboard();
+  for (const [action, expected] of [
+    ["project", "Calendar"],
+    ["close", "Lessons"],
+    ["refresh", "Couldn’t load this view"],
+  ]) {
+    const index = app.motions.length;
+    const pending = app.visit(action, 6);
+    assert.equal(app.root.firstElementChild, null);
+    if (action === "refresh") app.reject(index);
+    else app.finish(index, action === "project" ? { project: "Calendar" } : {});
     await pending;
-    app.finish(1);
-    await slow;
-    assert.equal(exit.cancelled, true);
-    assert.equal(marker.cancelled, true);
-    assert.equal(app.current(), "1");
+    assert.match(app.root.firstElementChild.html, new RegExp(expected));
+    assert.deepEqual([...app.entry().frames.opacity], [0, 1]);
     assert.equal(app.layer(), undefined);
-    assert.equal(app.motions.length, count);
-    const message =
-      reason === "rejected read" ? /Couldn’t load this view/ : /Open a project/;
-    assert.match(app.root.firstElementChild.html, message);
-  });
-}
+  }
+});

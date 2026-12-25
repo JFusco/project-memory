@@ -1,0 +1,78 @@
+.switcher {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.switcher button {
+  padding: 0 0 9px;
+  margin-right: 22px;
+  color: var(--color-muted);
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+}
+.switcher button[aria-pressed="true"] {
+  color: var(--color-accent);
+  border-color: currentColor;
+}
+.quiet {
+  color: var(--color-warning);
+  margin-left: auto;
+}
+.quiet .ico {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.sample {
+  padding: 2px 8px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-right: 2px solid;
+  font-weight: 650;
+}
+.sample time {
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: help;
+}
+.sample time:not(.quiet) {
+  color: var(--color-muted);
+}
+.sample time span {
+  display: none;
+}
+.sample time:is(:hover, :focus) span {
+  display: block;
+  position: fixed;
+  right: 15px;
+  bottom: 4px;
+  z-index: 6;
+  padding: 5px 10px;
+  color: var(--color-ink);
+  border-radius: 5px;
+  background: var(--color-field);
+  font-size: 14px;
+}
+.comparison .zero {
+  padding-right: 10px;
+  color: var(--color-section);
+}
+.pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 6px;
+}
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.pair .sample {
+  white-space: nowrap;
+}

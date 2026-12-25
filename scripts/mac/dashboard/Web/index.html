@@ -12,8 +12,17 @@
   </head>
   <body>
     <div class="container">
-      <aside class="sidebar" aria-label="Project and navigation">
-        <div class="brand">Memory</div>
+      <header id="mast">
+        <div class="brand">Project Memory</div>
+        <nav id="primary" aria-label="Overview"></nav>
+        <button class="link" data-action="refresh">Refresh</button>
+      </header>
+      <aside
+        id="rail"
+        class="sidebar"
+        aria-label="Project and navigation"
+        hidden
+      >
         <div class="selector">
           <button
             id="picker"
@@ -25,15 +34,11 @@
         </div>
         <div class="section">On this Mac</div>
         <div id="side" role="navigation" aria-label="Screens"></div>
-        <div class="foot">
-          <button data-action="theme">Light mode</button>
-        </div>
       </aside>
       <div id="workspace">
         <div class="notice">
           <span><i class="dot"></i> <b id="mode">Local only</b></span
-          ><span id="privacy" role="status">Read only</span
-          ><button class="link" data-action="refresh">Refresh</button>
+          ><span id="privacy" role="status">Read only</span>
         </div>
         <div class="scroll" tabindex="-1">
           <div id="screen" role="main" class="body"></div>
@@ -76,6 +81,8 @@
     <script src="lesson-actions.js"></script>
     <script src="lesson-section.js"></script>
     <script src="segments.js"></script>
+    <script src="projects.js"></script>
+    <script src="matrix.js"></script>
     <script src="navigation.js"></script>
   </body>
 </html>

@@ -18,7 +18,7 @@ extension Smoke {
 
   static func installationsBeforeProject() async throws {
     try await click("#screen [data-action=add-client]")
-    try await screen("Add client", selected: "Connections")
+    try await screen("Add client", selected: "Client access")
     try await searchClients("ChatGPT", matches: ["codex-desktop"])
     try await searchClients("Reviewed saves", matches: ["codex-desktop"])
     for card in installationCards {
@@ -55,7 +55,7 @@ extension Smoke {
 
       try await startInstallationCheck(card)
       try await clientEscape()
-      try await screen("Add client", selected: "Connections")
+      try await screen("Add client", selected: "Client access")
       try await verify("$('client-search').value === '\(card.name)'")
       try await verify("document.activeElement.dataset.action === 'client-\(card.id)'")
       try await press("client-" + card.id)
@@ -81,7 +81,7 @@ extension Smoke {
     try await startInstallationCheck(desktop)
     try await press("client-back")
     try await press("client-codex")
-    try await screen("Codex CLI", selected: "Connections")
+    try await screen("Codex CLI", selected: "Client access")
     desktop.fixture.release()
     try await pause()
     try await verify(
@@ -97,7 +97,7 @@ extension Smoke {
     try await startInstallationCheck(old)
     try await press("client-back")
     try await press("client-" + next.id)
-    try await screen(next.name, selected: "Connections")
+    try await screen(next.name, selected: "Client access")
     try await installationStatus(next, next.initial)
     try await checkRejected(next, "generation")
     old.fixture.release()
@@ -120,7 +120,7 @@ extension Smoke {
     try await verifyInstallation(card, captureAs: card.id)
     try await click("#picker")
     try await cancelPicker("#projects [data-action=project]")
-    try await screen(card.name, selected: "Connections")
+    try await screen(card.name, selected: "Client access")
     try await installationStatus(card, card.found)
   }
 
@@ -132,7 +132,7 @@ extension Smoke {
       try await installationStatus(card, card.initial)
       try await verifyInstallation(card, captureAs: card.id + "-" + suffix)
       try await press("client-done")
-      try await screen("Connections")
+      try await screen("Client access")
       try await verify(
         "!$('\(card.id)-result') && document.activeElement.dataset.action === 'add-client'")
     }

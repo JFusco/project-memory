@@ -4,7 +4,7 @@ function loadingCaption({ action, page, tab, reports }) {
   if (action === "record") return "Loading event…";
   if (page === 5 && labels.project) {
     return [
-      "Loading activity…",
+      "Loading capture…",
       "Loading timeline…",
       "Loading daily counts…",
       "Loading project facts…",

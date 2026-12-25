@@ -1,34 +1,34 @@
 @theme static {
   --color-line: #243546;
   --color-edge: #a0b6c6;
-  --color-accent: #80e7c6;
+  --color-accent: #9deaca;
   --color-field: #0f2131;
-  --color-ink: #eaf4fb;
-  --color-muted: #a9c1d1;
-  --color-warning: #ffcb86;
-  --color-canvas: #08131f;
-  --color-bar: #0b1927;
+  --color-ink: #dbf5ff;
+  --color-muted: #a5bdcc;
+  --color-warning: #ffd590;
+  --color-canvas: #02050c;
+  --color-bar: #060e19;
   --color-divider: #283f51;
   --color-badge: #1f3040;
   --color-badge-text: #c5d6e2;
   --color-on-accent: #09231f;
   --color-error: #ffb5a4;
   --color-focus: #98e6ff;
-  --color-panel: #0d1f2e;
+  --color-panel: #06101d;
   --color-menu: #102333;
   --color-client: #112334;
   --color-hover: #183447;
   --color-command: #081824;
   --color-flag: #1e3040;
   --color-flag-text: #c2d3df;
-  --color-body: #eaf4fb;
-  --color-panel-text: #eaf4fb;
+  --color-body: #dbf5ff;
+  --color-panel-text: #dbf5ff;
   --color-selected-text: #dcf7ff;
   --color-selected-edge: #345060;
   --color-selected: #15364b;
   --color-primary: #063328;
   --color-caution: #3e3023;
-  --color-caution-text: #ffcb86;
+  --color-caution-text: #ffd590;
   --color-notice-edge: #223b49;
   --color-panel-edge: #273e4e;
   --color-menu-edge: #335163;
@@ -78,7 +78,7 @@
   --color-glow: #0d2432;
 }
 
-/* The app switch owns appearance, including when macOS uses a different theme. */
+/* The signed AppKit palette still requires both sets of input tokens. */
 body.light {
   --color-line: #cbdde3;
   --color-edge: #496274;

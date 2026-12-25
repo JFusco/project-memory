@@ -13,7 +13,7 @@ function showDesktopSection(id) {
     return;
   }
   workspace.setAttribute("data-desktop-section", "");
-  const dark = !document.body.classList.contains("light");
+  const dark = true;
   Promise.resolve(post("lessonSection", { generation, dark })).catch(() => {
     if (epoch !== id || sectionRequest !== request) return;
     workspace.removeAttribute("data-desktop-section");
@@ -28,13 +28,14 @@ function showDesktopSection(id) {
 }
 
 async function openSources(button) {
-  if (page !== 2 || button.disabled || !screenRoot.contains(button)) return;
+  if (![2, 4].includes(page) || button.disabled || !screenRoot.contains(button))
+    return;
   const id = epoch;
   button.disabled = true;
   try {
     await post("lessonSources", {
       generation,
-      dark: !document.body.classList.contains("light"),
+      dark: true,
     });
   } catch {
     if (id === epoch && screenRoot.contains(button))

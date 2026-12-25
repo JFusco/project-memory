@@ -107,7 +107,7 @@ extension Smoke {
     guard view.status.stringValue.hasPrefix("Change confirmed."), let current = approved.entries.last, page.choice?.stamp == current.stamp,
       page.choice?.action == .revoke, view.primary.title == "Turn off Desktop drafts…",
       view.manage.isEnabled, view.target.isHidden else { throw Refusal.invalid }
-    if compact { try await capture("desktop-drafts-compact-light") }
+    if compact { try await capture("desktop-drafts-compact-dark") }
     page.toggleApprovals()
     guard view.target.isEnabled, view.target.numberOfItems == 2, page.choice == nil,
       view.target.lastItem?.representedObject as? String == DesktopEnrollmentCheck.stamp

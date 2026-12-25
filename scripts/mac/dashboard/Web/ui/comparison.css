@@ -1,0 +1,126 @@
+.prompt,
+.cursor {
+  color: #7bd8ff;
+}
+.tool,
+.codex {
+  color: var(--color-accent);
+}
+.stop,
+.grok {
+  color: #cf9cf2;
+}
+.claude {
+  color: #ffbe9b;
+}
+.grok-build,
+.checkpoint {
+  color: var(--color-ink);
+}
+.comparison {
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+.comparison table {
+  table-layout: auto;
+  font-size: 16px;
+  line-height: 1.2;
+}
+.comparison :is(th, td) {
+  position: static;
+  padding: 4px 5px;
+  height: 44px;
+  text-align: right;
+  font-weight: 560;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.comparison th:first-child {
+  text-align: left;
+  padding-left: 0;
+  max-width: 19ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.comparison th .ico {
+  margin-right: 9px;
+  color: var(--color-edge);
+  width: 16px;
+  vertical-align: middle;
+}
+.comparison th[scope="col"] {
+  font-size: 13px;
+  font-weight: 600;
+}
+.comparison :is(td, th):last-child {
+  padding-right: 0;
+}
+.comparison tr {
+  border-bottom: 1px solid var(--color-line);
+}
+.comparison tbody tr:hover,
+.comparison tbody tr:focus-within {
+  background: var(--color-panel);
+}
+.comparison tfoot :is(th, td) {
+  font-weight: 700;
+}
+.comparison small {
+  display: block;
+  font-weight: 450;
+  font-size: 13px;
+}
+.comparison .unread {
+  text-align: left;
+  color: var(--color-warning);
+  font-size: 13px;
+}
+.distribution {
+  width: 16%;
+}
+.key {
+  font-size: 13px;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+:is(.comparison, time, .legend span):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+@media (max-width: 1000px) {
+  .comparison table {
+    font-size: 14px;
+  }
+  .comparison :is(th, td) {
+    padding-inline: 3px;
+  }
+  .comparison th[scope="col"] {
+    font-size: 12px;
+  }
+  .comparison th:first-child {
+    max-width: 16ch;
+  }
+  .sample {
+    padding-inline: 5px;
+  }
+  .switcher button {
+    margin-right: 12px;
+  }
+}
+.comparison .ico,
+.switcher .ico {
+  display: inline-block;
+}
+.comparison th:first-child {
+  min-width: 14ch;
+}
+.comparison :is(td, th) {
+  padding-block: 2px;
+}
+.comparison tr:has(.distribution) th:first-child {
+  min-width: 15ch;
+}
+#workspace[data-layout="overview"] .sheet > .row:first-child {
+  margin-bottom: 12px;
+}
