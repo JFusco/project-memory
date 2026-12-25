@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-24-separate-connection-evidence-6ead746520.md]
-issue: 'https://github.com/JFusco/project-memory/issues/433'
+issue: 'https://github.com/jfusco/project-memory/issues/433'
+issues: ['https://github.com/jfusco/project-memory/issues/433']
 ---
 
 # Keep connection evidence separate
