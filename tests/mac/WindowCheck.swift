@@ -42,7 +42,8 @@ import WebKit
     app.delegate = host
     Task {
       do {
-        if args[8] == "timeout" { try await deadlineCheck() }
+        if args[8] == "connections" { try await connectionPanelCheck() }
+        else if args[8] == "timeout" { try await deadlineCheck() }
         else if args[8] == "unassigned" { try await unassignedCheck() }
         else if args[8] == "unassigned-confirm" { try await unassignedConfirmSave() }
         else if args[8] == "unassigned-save" { try await unassignedSaveCheck() }

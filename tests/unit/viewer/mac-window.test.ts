@@ -5,10 +5,11 @@ import { setImmediate as settle } from "node:timers/promises";
 import { runInNewContext } from "node:vm";
 
 const web = "scripts/mac/dashboard/Web/";
-const screens = "components pages clients tasks activity timeline"
-  .split(" ")
-  .map((part) => readFileSync(web + part + ".js", "utf8"))
-  .join("\n");
+const screens =
+  "components pages clients connection-diagnostics tasks activity timeline"
+    .split(" ")
+    .map((part) => readFileSync(web + part + ".js", "utf8"))
+    .join("\n");
 function render(call: string, data: object, saved = "Approved") {
   const labels = { project: "Calendar", saved, activity: "Collected" };
   return String(runInNewContext(screens + "\n" + call, { labels, data }));
@@ -24,6 +25,27 @@ const sources = {
     { agent: "codex-desktop", approved: 2 },
   ),
 };
+function diagnostic(
+  route: string,
+  authority: string,
+  delivery: string,
+  pending: string,
+) {
+  return {
+    route,
+    registration: "unknown",
+    reachability: "unknown",
+    authority,
+    delivery,
+    pending,
+  };
+}
+const lessonConnections = rows(
+  diagnostic("claude", "approved", "unconfirmed", "present"),
+  diagnostic("codex", "renew", "unconfirmed", "none"),
+  diagnostic("grok", "unapproved", "unconfirmed", "none"),
+  diagnostic("codex-desktop", "unknown", "unknown", "unknown"),
+);
 test("connections show separate sources and exact grants but only one shared Codex observation", () => {
   const html = render("connections(data)", sources);
   assert.match(html, /Saved access from Approved/);
@@ -35,6 +57,94 @@ test("connections show separate sources and exact grants but only one shared Cod
   assert.equal(html.split("<details")[0].match(/<th scope="row">/g)?.length, 6);
   assert.match(html, /No events recorded/);
   assert.doesNotMatch(html, /Connected|Online/);
+});
+test("lesson connections keep shared activity, saved access and draft presence separate from live delivery", () => {
+  const html = render("connections(data)", {
+    ...sources,
+    connectionDiagnostics: lessonConnections,
+  });
+  const panel = html
+    .split("<h2>Lesson connections</h2>")[1]
+    ?.split("</section>")[0];
+  assert.ok(panel);
+  assert.match(panel, /Registration unknown/);
+  assert.match(panel, /Reachability unknown/);
+  const clients = panel.split("<h3>").slice(1);
+  assert.equal(clients.length, 5);
+  function line(name: string) {
+    const item = clients.find((entry) => entry.startsWith(name + "</h3>"));
+    assert.ok(item, name);
+    return item;
+  }
+  assert.match(
+    line("Claude Code"),
+    /Delivery unconfirmed.*Draft present.*Approved/,
+  );
+  assert.match(
+    line("Codex CLI"),
+    /Delivery unconfirmed.*No pending draft.*Renew approval/,
+  );
+  assert.match(
+    line("Grok CLI"),
+    /Delivery unconfirmed.*No pending draft.*Not approved/,
+  );
+  assert.match(
+    line("Codex Desktop"),
+    /Delivery unknown.*Draft status unknown.*Approval unknown/,
+  );
+  assert.match(line("Claude Code"), /Lessons → For review/);
+  assert.match(line("Codex CLI"), /Renew updated client/);
+  assert.match(line("Grok CLI"), /Allow suggestions/);
+  assert.match(line("Codex Desktop"), /Lesson Sources.*Refresh/);
+  assert.match(line("Claude Desktop"), /Shared Claude settings.*Not qualified/);
+  assert.doesNotMatch(
+    line("Claude Desktop"),
+    /Approved|Draft present|Delivery unconfirmed/,
+  );
+  assert.doesNotMatch(
+    panel,
+    /Connected|Online|Delivery confirmed|2 recipients|No saved access/,
+  );
+});
+test("empty inboxes point to the correct tools without claiming delivery", () => {
+  const connectionDiagnostics = rows(
+    ...["claude", "codex", "grok", "codex-desktop"].map((route) =>
+      diagnostic(route, "approved", "unconfirmed", "none"),
+    ),
+  );
+  const html = render("connections(data)", {
+    permissions: sources.permissions,
+    clientActivity: { state: "missing" },
+    connectionDiagnostics,
+  });
+  assert.equal(html.match(/Delivery unconfirmed/g)?.length, 4);
+  assert.equal(html.match(/No pending draft/g)?.length, 4);
+  assert.equal(html.match(/suggest_lesson/g)?.length, 3);
+  assert.match(html, /<h3>Codex Desktop<\/h3>.*?prepare_lesson/);
+  assert.doesNotMatch(
+    html,
+    /Lesson connections unavailable|Delivery confirmed/,
+  );
+});
+test("sample success and malformed diagnostics cannot supply live evidence", () => {
+  const [claude, ...others] = lessonConnections.value;
+  for (const connectionDiagnostics of [
+    { ...lessonConnections, sample: "success" },
+    rows({ ...claude, delivery: "confirmed" }, ...others),
+    rows({ ...claude, text: "Private draft" }, ...others),
+    rows(...others),
+    rows({ ...claude, route: "claude-desktop" }, ...others),
+  ]) {
+    const html = render("connections(data)", {
+      ...sources,
+      connectionDiagnostics,
+    });
+    assert.match(html, /Lesson connections unavailable/);
+    assert.doesNotMatch(
+      html,
+      /Private draft|Delivery confirmed|Draft present|No pending draft/,
+    );
+  }
 });
 test("setup appears once and folder labels do not echo the default heading", () => {
   const screen = (call: string, saved: string, activity = "") =>
@@ -210,9 +320,9 @@ async function dispatch(type, target, extra = {}) {
   await settle();
   return calls.slice(start);
 }
-function click(action) {
-  assert.ok(screenRoot.innerHTML.includes('data-action="' + action + '"'), action);
-  return dispatch("click", { closest: () => ({ dataset: { action } }) });
+function click(action, container = screenRoot) {
+  assert.ok(container.innerHTML.includes('data-action="' + action + '"'), action);
+  return dispatch("click", { closest: () => ({ dataset: { action }, classList: {contains:()=>false} }) });
 }
 const takePosition = () => null, showMotion = () => {}, stopMotion = () => {};
 const oldRecord = { kind: "checkpoint", agent: "codex", task: "focus", worktree: "Calendar",
@@ -230,6 +340,7 @@ function hold(action) {
 const calls = [];
 const postMessage = input => { calls.push(input); return replies[input.action]; };
 const window = { webkit: { messageHandlers: { dashboard: { postMessage } } } };
+${readFileSync(web + "add-client.js", "utf8")}
 ${readFileSync(web + "filters.js", "utf8")}
 ${readFileSync(web + "loading.js", "utf8")}
 ${readFileSync(web + "lesson-patterns.js", "utf8")}
@@ -252,6 +363,88 @@ ${readFileSync(web + "navigation.js", "utf8")}
     },
   );
 }
+test("Connections reads lesson diagnostics only after saved permissions succeed", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved = "Saved";
+    const permissions = hold("permissions");
+    replies.connectionDiagnostics = {state:"unavailable"};
+    const reading = visit("view", 2);
+    await settle();
+    assert.equal(calls.some(c => c.action === "connectionDiagnostics"), false);
+    permissions.resolve({value:[{agent:"codex-desktop", approved:2}]});
+    await reading;
+    assert.deepEqual(calls.filter(c => c.action === "connectionDiagnostics"),
+      [{action:"connectionDiagnostics", generation:1}]);
+    assert.match(screenRoot.innerHTML, /2 recipients/);
+    assert.match(screenRoot.innerHTML, /id="client-health"/);
+    assert.match(screenRoot.innerHTML, /id="lesson-connections"/);
+    const panel = $("lesson-connections");
+    assert.match(panel.innerHTML, /Lesson connections unavailable/);
+    assert.match(panel.innerHTML, />Refresh</);
+    assert.doesNotMatch(panel.innerHTML, /No pending draft|Not approved/);
+    replies.connectionDiagnostics = ${JSON.stringify(lessonConnections)};
+    const retry = await click("refresh", panel);
+    assert.deepEqual(retry.filter(c => c.action === "connectionDiagnostics"),
+      [{action:"connectionDiagnostics", generation:2}]);
+    assert.match($("lesson-connections").innerHTML, /Draft present/);
+    assert.doesNotMatch($("lesson-connections").innerHTML, /Lesson connections unavailable/);
+    `,
+  );
+});
+
+test("Connections skips diagnostics when saved access is missing, busy or stale", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    await visit("view", 2);
+    assert.equal(screenRoot.innerHTML.match(/data-action="3"/g)?.length, 1);
+    session.labels.saved = "Saved";
+    for (const state of ["busy", "unavailable", "unsupported", "checkout-changed"]) {
+      replies.permissions = {state};
+      await visit("view", 2);
+      if (state === "checkout-changed") assert.match(screenRoot.innerHTML, /project changed/);
+      else assert.match(screenRoot.innerHTML, /id="client-health"/);
+    }
+    assert.equal(calls.some(c => c.action === "connectionDiagnostics"), false);
+    `,
+  );
+});
+
+test("a late diagnostic cannot replace a new checkout's result", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved = "Saved";
+    replies.permissions = {value:[{agent:"codex", approved:1}]};
+    const stale = hold("connectionDiagnostics");
+    const first = visit("view", 2);
+    await settle();
+    assert.ok(calls.some(c => c.action === "connectionDiagnostics" && c.generation === 1));
+    assert.match(screenRoot.innerHTML, /1 recipient/);
+    assert.match(screenRoot.innerHTML, /Checking lesson connections/);
+    checkScreen(false);
+    replies.refresh = {labels:{project:"Other",saved:"Other saved"}, generation:2};
+    replies.connectionDiagnostics = {state:"unavailable"};
+    await visit("refresh");
+    const current = $("lesson-connections").innerHTML;
+    assert.match(current, /Lesson connections unavailable/);
+    assert.match(screenRoot.innerHTML, /Other saved/);
+    const selected = snapshot.connectionDiagnostics;
+    assert.equal(selected.state, "unavailable");
+    stale.resolve(${JSON.stringify(lessonConnections)});
+    await first;
+    assert.equal(snapshot.connectionDiagnostics, selected);
+    assert.equal($("lesson-connections").innerHTML, current);
+    assert.doesNotMatch(screenRoot.innerHTML, /Calendar|Draft present/);
+    `,
+  );
+});
+
 test("lesson reads require the saved source and drop replies across folder changes and close", async (t) => {
   await interact(
     t,

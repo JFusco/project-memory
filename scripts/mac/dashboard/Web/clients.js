@@ -70,7 +70,7 @@ function clientHealth(activity) {
   );
 }
 
-function connections({ permissions, clientActivity }) {
+function connections({ permissions, clientActivity, connectionDiagnostics }) {
   const missingSaved = permissions.state === "missing";
   const missingActivity = clientActivity.state === "missing";
   const missing =
@@ -112,10 +112,19 @@ function connections({ permissions, clientActivity }) {
           ? clientHealth(clientActivity.value)
           : missingActivity
             ? ""
-            : issue(clientActivity)),
+            : issue(clientActivity)) +
+        note(
+          "Past activity can’t confirm installation, a live connection or a saved lesson.",
+        ),
     ) +
-    note(
-      "Past activity can’t confirm installation, a live connection or a saved lesson.",
+    panel(
+      "Lesson connections",
+      "",
+      '<div id="lesson-connections" class="flow" aria-live="polite">' +
+        connectionStatusBody(
+          missingSaved ? permissions : connectionDiagnostics,
+        ) +
+        "</div>",
     )
   );
 }

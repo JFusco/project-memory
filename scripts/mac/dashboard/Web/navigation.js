@@ -273,6 +273,14 @@ async function visit(action, where = page, index, lessonTarget) {
         position: { index: 19, previous: true },
       });
     }
+    // The permissions read binds the revision after Refresh. Activity alone
+    // cannot establish that the selected saved tasks folder was readable.
+    if (
+      page === 2 &&
+      !next.permissions?.state &&
+      Array.isArray(next.permissions?.value)
+    )
+      next.connectionDiagnostics = { state: "checking", epoch: id };
     snapshot = next;
     $("privacy").textContent =
       next.lessons?.value &&
@@ -301,6 +309,10 @@ async function visit(action, where = page, index, lessonTarget) {
     const restoreTab = lessonTarget && next.lessonView?.kind !== "reports";
     render(html, epoch > 1 && !restoreTab, change);
     showDesktopSection(id);
+    if (next.connectionDiagnostics) {
+      stopLoading();
+      await readConnections(next, id);
+    }
     if (restoreTab && next.lessonView)
       restoreLesson(next.lessonView, next.lessons);
     if (returning) restoreRecord(returning, next.records);
