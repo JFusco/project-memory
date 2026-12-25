@@ -26,6 +26,7 @@ import {
   cpSync,
   unlinkSync,
   writeFileSync,
+  mkdirSync,
   mkdtempSync,
   realpathSync,
 } from "node:fs";
@@ -83,6 +84,15 @@ try {
     throw Error("Synthetic repeat unavailable");
   const relay = await proposalDriver(bundle, f.root, example);
   await seedReview(example, relay.submit);
+  const support = join(
+    f.root,
+    "OverviewHome",
+    "Library",
+    "Application Support",
+  );
+  mkdirSync(support, { recursive: true });
+  configure(join(support, "Project Memory"), f.init("Atlas"), true);
+  configure(join(support, "Project Memory"), f.init("Paused"), false);
   const project = f.init("Calendar");
   writeFileSync(
     join(project.root, "README.md"),
@@ -304,6 +314,7 @@ try {
         "ProposalSettingsView",
         "Selection",
         "WindowProjects",
+        "CaptureOverview",
         "SignedInstallation",
         "UnassignedReview",
         "UnassignedView",

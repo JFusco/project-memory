@@ -1,3 +1,5 @@
+import { defaultHome } from "../privacy/storage.ts";
+import { captureOverview } from "./capture-overview.ts";
 import { lessonChanges } from "../lessons/changes.ts";
 import { lessonSummaries } from "../lessons/summaries.ts";
 import { permissionSummary } from "../projects/grants.ts";
@@ -143,4 +145,26 @@ export function dashboard(data: unknown, now?: number): Reply {
   } catch (error) {
     return { ok: false, state: failure(error) };
   }
+}
+
+// The Mac host supplies only the operation. No path, project identifier,
+// checkout or grant can be specified for the automatic overview.
+export function dashboardReply(input: unknown) {
+  if (
+    input &&
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    Object.hasOwn(input, "action") &&
+    Reflect.ownKeys(input).length === 1
+  ) {
+    const { action } = input as { action: unknown };
+    if (action === "captureTotals" || action === "captureClients") {
+      try {
+        return captureOverview(defaultHome(), action === "captureClients");
+      } catch {
+        return { rows: [], incomplete: true };
+      }
+    }
+  }
+  return dashboard(input);
 }

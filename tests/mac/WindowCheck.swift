@@ -24,6 +24,7 @@ import WebKit
       ProposalConfirmationCheck.check()
     }
     app.setActivationPolicy(.regular)
+    host.overviewHome = root.appendingPathComponent("OverviewHome").path
     host.cursorInstallation = { [editor] in editor.check() }
     host.grokBuildInstallation = { [buildLauncher] in buildLauncher.check() }
     host.codexDesktopInstallation = { [codexDesktop] in codexDesktop.check() }
@@ -112,7 +113,8 @@ import WebKit
     try await verify("!document.querySelector('[data-action=theme]') && !labels.project")
     try await click("#primary [data-action='4']")
     try await screen("Connections", selected: "")
-    try await expect("No projects open")
+    try await expect("Atlas")
+    try await verify("snapshot.projects.automatic.length === 1 && !snapshot.projects.incomplete")
     try await click("#primary [data-action='0']")
     try await openLessonsFromHome()
     try await screen("Lessons")
@@ -462,7 +464,8 @@ import WebKit
     try await pause()
     try await ready()
     try await screen("All projects", selected: "")
-    try await expect("No projects open")
+    try await expect("Atlas")
+    try await verify("snapshot.projects.automatic.length === 1 && !snapshot.projects.incomplete")
     try await verify("snapshot.projects.value.length === 0 && !labels.project && !labels.activity && !labels.saved")
     guard host.web !== old else { throw Refusal.invalid }
     let clean = try await js("!document.body.innerText.includes('Calendar')")

@@ -85,46 +85,64 @@ function projectList(rows) {
     '<div class="row key"><small>Each bar shows the event mix across all worktrees. Worktrees can share totals.</small><small>All-time skips are excluded from events on file.</small></div>'
   );
 }
-function comparison(data, connectionsPage) {
-  const rows = data.projects.value
-    .slice()
-    .sort((a, b) => a.name.localeCompare(b.name));
+function namedRows(items) {
+  const rows = items.slice().sort((a, b) => a.name.localeCompare(b.name));
   const counts = new Map();
   for (const row of rows) counts.set(row.name, (counts.get(row.name) || 0) + 1);
   const seen = new Map();
-  const named = rows.map((row) => {
+  return rows.map((row) => {
     if (counts.get(row.name) === 1) return row;
     seen.set(row.name, (seen.get(row.name) || 0) + 1);
     return { ...row, name: row.name + " · " + seen.get(row.name) };
   });
+}
+
+function comparison(data, connectionsPage) {
+  const { automatic = [], value, incomplete } = data.projects;
+  const enabled = namedRows(automatic);
+  const custom = namedRows(value);
   const choose = btn(ico("folder") + "Choose folder…", "project", "btn");
-  const available = rows.filter((row) => row.value).length;
-  const count = rows.length === 1 ? "1 project" : rows.length + " projects";
-  const hint =
-    count +
-    " in this window" +
-    (rows.length > available
-      ? " · " + (rows.length - available) + " unavailable"
-      : "");
+  const count =
+    enabled.length === 1 ? "1 project" : enabled.length + " projects";
   const top = title(
     "",
     connectionsPage ? "Connections" : "All projects",
-    hint +
-      (connectionsPage ? " · Checkout events only, excluding checkpoints" : ""),
+    (incomplete ? count + " loaded" : count + " with capture enabled") +
+      " · Across all worktrees" +
+      (connectionsPage ? " · Excludes checkpoints" : ""),
     connectionsPage ? connectionActions() : choose,
   );
-  const empty = panel(
-    "No projects open",
-    connectionsPage ? choose : "",
-    "<p>Choose a Git folder and its activity folder to compare recorded events here. Opening a folder won’t turn on recording.</p>",
-  );
+  const message = incomplete
+    ? panel(
+        "Some activity couldn’t be read",
+        "",
+        "<p>The project list may be incomplete. Refresh to try again.</p>",
+      )
+    : !enabled.length && !custom.length
+      ? panel(
+          "No capture-enabled projects",
+          connectionsPage ? choose : "",
+          "<p>Projects appear automatically when capture is enabled in the default activity folder. Choose a folder to view a custom source.</p>",
+        )
+      : "";
+  const render = (rows) =>
+    connectionsPage ? matrix(rows, data.asOf) : projectList(rows);
+  const controls =
+    connectionsPage && (enabled.length || custom.length)
+      ? matrixControls([...enabled, ...custom], data.asOf)
+      : "";
+  const extra = custom.length
+    ? "<h2>Custom folders</h2><p class='key'>Open in this window" +
+      (connectionsPage ? " · Selected checkouts only" : "") +
+      "</p>" +
+      render(custom)
+    : "";
   return (
     top +
-    (!rows.length
-      ? empty
-      : connectionsPage
-        ? matrix(named, data.asOf)
-        : projectList(named)) +
+    message +
+    controls +
+    (enabled.length ? render(enabled) : "") +
+    extra +
     '<div class="row key">' +
     (labels.project
       ? link(

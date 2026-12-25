@@ -1,3 +1,4 @@
+import { eventCounts } from "./event-counts.ts";
 import { eligible, visible } from "../retrieval/visible.ts";
 import { basename } from "node:path";
 import { reasons } from "../capture/policy.ts";
@@ -15,15 +16,7 @@ export function explorer(
   if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0)
     throw Error();
   const include = dashboard ? visible(now) : eligible;
-  const totals = db
-    .prepare(
-      `SELECT count(*) total,
- count(*) FILTER(WHERE kind='prompt') prompt,
- count(*) FILTER(WHERE kind='tool') tool,
- count(*) FILTER(WHERE kind='stop') stop,
- count(*) FILTER(WHERE kind='checkpoint') checkpoint FROM records r JOIN sessions s ON s.id=r.session WHERE ${include}`,
-    )
-    .get();
+  const { totals, skipped } = eventCounts({ db, now }, !!dashboard);
   const groups = db
     .prepare(
       `WITH links AS (
@@ -71,11 +64,6 @@ export function explorer(
         topics: preview.get(tree, task)?.topics ?? null,
       }),
     );
-  const skipped = db
-    .prepare(
-      `SELECT coalesce(sum(skipped),0) n FROM sessions s ${dashboard ? "WHERE " + eligible : ""}`,
-    )
-    .get()?.n;
   const counts =
     dashboard && !dashboard.reasons
       ? []

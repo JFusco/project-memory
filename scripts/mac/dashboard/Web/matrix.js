@@ -46,7 +46,7 @@ function observation(item, now) {
     "</div>"
   );
 }
-function matrix(rows, now) {
+function matrixControls(rows, now) {
   const read = rows.filter((row) => row.value);
   const entries = read.flatMap((row) => row.value);
   const quiet = entries.filter(
@@ -55,11 +55,9 @@ function matrix(rows, now) {
       Number.isFinite(item.latest) &&
       now - item.latest >= 86400000,
   ).length;
-  const sum = (items) =>
-    items.length ? number(items.reduce((n, item) => n + item.total, 0)) : "—";
   const toggle = (label, key, selected) =>
     `<button aria-pressed="${selected}" data-action="${key}">${label}</button>`;
-  const bar =
+  return (
     '<div class="row switcher"><div>' +
     toggle("By project", "by-project", !byClient) +
     toggle("By client", "by-client", byClient) +
@@ -68,7 +66,15 @@ function matrix(rows, now) {
     quiet +
     " quiet for 24h+</small><small>As of " +
     when(now) +
-    "</small></div>";
+    "</small></div>"
+  );
+}
+
+function matrix(rows, now) {
+  const read = rows.filter((row) => row.value);
+  const entries = read.flatMap((row) => row.value);
+  const sum = (items) =>
+    items.length ? number(items.reduce((n, item) => n + item.total, 0)) : "—";
   const totals = (id) => entries.filter((item) => item.agent === id);
   const body = rows
     .map(
@@ -127,7 +133,6 @@ function matrix(rows, now) {
     })
     .join("");
   return (
-    bar +
     (byClient
       ? tableOf(
           "Projects by client",

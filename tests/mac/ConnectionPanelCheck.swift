@@ -23,6 +23,18 @@ enum ConnectionDiagnostics {
 extension Smoke {
   static func connectionPanelCheck() async throws {
     try await ready()
+    try await expect("Atlas")
+    try await verify("""
+      !labels.project && !labels.saved && !labels.activity && !snapshot.projects.incomplete &&
+      snapshot.projects.automatic.length === 1 && snapshot.projects.automatic[0].value.totals.total === 0
+    """)
+    try await press("refresh")
+    try await expect("Atlas")
+    try await press("4")
+    try await expect("Atlas")
+    try await verify("snapshot.projects.automatic[0].value.length === 5 && !labels.project")
+    try await press("0")
+    try await expect("Atlas")
     try await click("#screen [data-action=project]")
     try await screen("Project settings", selected: "")
     try await press("saved")

@@ -16,6 +16,7 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
   // the bundle root. LocalAssets still rejects links inside the bundle.
   private let bundleRoot = Bundle.main.bundleURL
   var contents: URL { bundleRoot.resolvingSymlinksInPath().appendingPathComponent("Contents") }
+  var overviewHome = NSHomeDirectory()
   var picker: @MainActor (String) -> URL? = Dashboard.choose
   var cursorInstallation: @Sendable () -> String = { CursorInstallation.check() }
   var grokBuildInstallation: @Sendable () -> String = { CursorInstallation.check(.grokBuild) }
@@ -67,7 +68,7 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
     cfg.userContentController.add(list)
     let handler = Bridge(
-      contents: contents, choose: picker, receipt: lessonReceipt,
+      contents: contents, choose: picker, receipt: lessonReceipt, overviewHome: overviewHome,
       installationChecks: [
         "cursorInstallation": cursorInstallation,
         "grokBuildInstallation": grokBuildInstallation,
