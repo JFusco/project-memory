@@ -1,0 +1,179 @@
+.lesson-header {
+  border-bottom: 1px solid var(--color-line);
+  padding-bottom: 15px;
+}
+.lesson-header > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.lesson-header span {
+  border-left: 1px solid var(--color-divider);
+  padding-left: 16px;
+  font-size: 17px;
+  color: var(--color-muted);
+}
+.lesson-header [aria-pressed="true"] {
+  color: var(--color-accent);
+  border-color: currentColor;
+}
+.lesson-current {
+  margin-bottom: 15px;
+}
+.lesson-current > div {
+  min-width: 0;
+}
+.lesson-current button {
+  flex: none;
+}
+.lesson-current h2 {
+  font-size: 24px;
+}
+#tree-label {
+  font: 400 13px var(--font-mono);
+  color: var(--color-muted);
+}
+.lesson-current .inbox-folder {
+  max-width: 100%;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.lesson-current .ico {
+  width: 16px;
+}
+.lesson-welcome {
+  padding: clamp(20px, 6vh, 64px) 0;
+  max-width: 470px;
+}
+.lesson-welcome > .ico {
+  width: 36px;
+  height: 36px;
+  color: var(--color-accent);
+}
+.lesson-welcome h2 {
+  font-size: 25px;
+  margin: 14px 0 6px;
+}
+.lesson-welcome ol {
+  list-style: decimal;
+  padding-inline-start: 22px;
+  line-height: 2;
+  margin: 20px 0;
+}
+.lesson-welcome li::marker {
+  color: var(--color-accent);
+}
+.lesson-tools {
+  margin: 0;
+  border-bottom: 1px solid var(--color-line);
+}
+#screen .lesson-switch {
+  gap: 22px;
+}
+#screen .lesson-switch button {
+  padding-inline: 0;
+  font-size: 15px;
+}
+#page-count,
+#retention {
+  color: var(--color-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#retention {
+  margin-top: 12px;
+}
+#lesson-panel > .panel {
+  margin: 14px 0;
+}
+#lesson-panel > .lesson-paging,
+#lesson-panel > .lesson-withheld {
+  margin-top: 12px;
+}
+#lesson-panel .inbox-card {
+  --topic: var(--color-accent);
+  position: relative;
+  gap: 4px 14px;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--color-line);
+  padding: 14px 0 14px 18px;
+  background: none;
+  margin: 0;
+}
+#lesson-panel .inbox-card:is([data-topic="Import"], [data-topic="Export"]) {
+  --topic: #7bd8ff;
+}
+#lesson-panel
+  .inbox-card:is(
+    [data-topic="Build"],
+    [data-topic="Deploy"],
+    [data-topic="Configure"]
+  ) {
+  --topic: #cfb5ff;
+}
+#lesson-panel .inbox-card:is([data-topic="Query"], [data-topic="Test"]) {
+  --topic: var(--color-warning);
+}
+#lesson-panel .inbox-card::before {
+  content: "";
+  background: var(--topic);
+  position: absolute;
+  inset: 17px auto 17px 0;
+  width: 3px;
+  border-radius: 3px;
+}
+#lesson-panel .inbox-heading h2 {
+  color: var(--topic);
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+#lesson-panel .inbox-flag {
+  background: none;
+  color: var(--color-muted);
+  padding: 0;
+  font-size: 12px;
+  font-weight: 450;
+}
+#lesson-panel .inbox-summary {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 550;
+}
+#lesson-panel .inbox-byline {
+  font-size: 13px;
+}
+#lesson-panel .inbox-card button {
+  background: none;
+  border: 1px solid transparent;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--color-accent);
+  padding: 6px 8px;
+}
+#lesson-panel .inbox-card button:enabled:hover {
+  background: var(--color-hover);
+}
+#lesson-panel .inbox-card button:disabled {
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+#lesson-panel .inbox-card button:enabled::after {
+  content: "→";
+  font-size: 17px;
+}
+@media (max-width: 1000px) {
+  .lesson-header span {
+    font-size: 15px;
+    padding-left: 12px;
+  }
+  #lesson-panel .inbox-card {
+    gap: 3px 8px;
+    padding: 12px 0 12px 14px;
+  }
+  #lesson-panel .inbox-summary {
+    font-size: 15px;
+  }
+}

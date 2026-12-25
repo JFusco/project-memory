@@ -1,14 +1,40 @@
 // Reserve exactly the AppKit strip's height, independent of its contents.
 // No drafts, counts or availability signals are requested by this page.
 let sectionRequest = 0;
+let desktopExpanded = false;
+
+function toggleDesktop(button) {
+  if (
+    page !== 6 ||
+    !screenRoot.contains(button) ||
+    snapshot.failed ||
+    screenRoot.hasAttribute("aria-busy") ||
+    openingEpoch === epoch
+  )
+    return;
+  const view = snapshot.lessonView;
+  screenRoot.querySelector("#desktop-fallback")?.remove();
+  desktopExpanded = !desktopExpanded || view?.kind === "saved";
+  if (!desktopExpanded)
+    return visit(
+      "view",
+      6,
+      undefined,
+      view && { kind: view.kind, page: view.page },
+    );
+  if (snapshot.lessonView?.kind === "saved")
+    return visit("view", 6, undefined, { kind: "pending", page: 0 });
+  showDesktopSection(epoch);
+}
 function showDesktopSection(id) {
   const request = ++sectionRequest;
   const workspace = $("workspace");
-  if (
-    page !== 6 ||
-    (snapshot.lessonView?.kind ?? "pending") !== "pending" ||
-    snapshot.failed
-  ) {
+  const pending = (snapshot.lessonView?.kind ?? "pending") === "pending";
+  $("desktop-drafts")?.setAttribute(
+    "aria-pressed",
+    String(desktopExpanded && pending),
+  );
+  if (!desktopExpanded || page !== 6 || !pending || snapshot.failed) {
     workspace.removeAttribute("data-desktop-section");
     return;
   }
@@ -16,13 +42,17 @@ function showDesktopSection(id) {
   const dark = true;
   Promise.resolve(post("lessonSection", { generation, dark })).catch(() => {
     if (epoch !== id || sectionRequest !== request) return;
+    desktopExpanded = false;
+    $("desktop-drafts")?.setAttribute("aria-pressed", "false");
     workspace.removeAttribute("data-desktop-section");
     if (!screenRoot.querySelector('[data-action="lesson-unassigned"]'))
       (
         screenRoot.querySelector("#lesson-panel") ?? screenRoot
       ).insertAdjacentHTML(
         "beforeend",
-        btn("Open Desktop drafts", "lesson-unassigned"),
+        '<div id="desktop-fallback">' +
+          btn("Open Desktop drafts", "lesson-unassigned") +
+          "</div>",
       );
   });
 }

@@ -46,6 +46,10 @@ extension Smoke {
 
   static func screen(_ name: String, selected: String? = nil) async throws {
     try await verify("document.querySelector('#screen h1').innerText === '\(name)'")
+    if name == "Lessons" {
+      try await verify("document.querySelector('#primary [aria-current=page]')?.dataset.action === '6' && !$('side').querySelector('[aria-current]')")
+      return
+    }
     try await verify(
       """
       Array.from(document.querySelectorAll('#side [aria-current=page]'))
@@ -87,7 +91,8 @@ extension Smoke {
         const nav = $('side'), buttons = [...nav.querySelectorAll('button')];
         window.sidebarProbe = () => nav === $('side') && nav.querySelectorAll('button').length === buttons.length &&
           buttons.every((b,i) => b === nav.querySelectorAll('button')[i]);
-        return buttons.map(b => b.dataset.action).join() === '5,1,6,2' &&
+        return buttons.map(b => b.dataset.action).join() === '5,1,2' &&
+          [...$('primary').querySelectorAll('button')].map(b => b.dataset.action).join() === '0,4,6' &&
           !document.querySelector('[data-action=close]');
       })()
     """)
@@ -95,7 +100,7 @@ extension Smoke {
 
   static func openLessonsFromHome() async throws {
     if try await js("page === 0") == "true" {
-      try await click("#screen [data-action='6']")
+      try await click("#primary [data-action='6']")
     }
   }
 
@@ -104,7 +109,7 @@ extension Smoke {
     try await screen("Lessons")
     try await sidebarProbe()
     for (action, name) in [("1", "Saved tasks"), ("2", "Client access"), ("6", "Lessons")] {
-      try await click("#side [data-action='\(action)']")
+      try await click((action == "6" ? "#primary" : "#side") + " [data-action='\(action)']")
       try await screen(name)
       try await verify("document.activeElement === document.querySelector('#screen h1')")
       if name == "Client access" { try await clientsBeforeProject() }
@@ -115,6 +120,11 @@ extension Smoke {
       try await expect("Choose project")
       try await verify("window.sidebarProbe()")
     }
+    try await verify("""
+      !$('lesson-directory').hidden && $('lesson-directory').innerText.includes('Atlas') &&
+      !$('lesson-directory').querySelector('button') && !$('lesson-directory').innerText.includes('Paused') &&
+      !$('workspace').hasAttribute('data-desktop-section') && !labels.project && !labels.saved
+    """)
     try await capture("empty-lessons")
     try await cancelPicker("#picker")
     try await screen("Lessons")
@@ -189,6 +199,7 @@ extension Smoke {
     try await verify("document.querySelectorAll('.inbox-card').length === 2")
     try await verify("!JSON.stringify(snapshot).includes('binding') && !JSON.stringify(snapshot).includes('ref\"')")
     host.window.setContentSize(NSSize(width: 1190, height: 780))
+    try await verify("$('page-count').textContent === '2 on this page' && $('lesson-directory').innerText.includes('Atlas')")
     try await capture("inbox-dark")
     try await reviewPreview("in-app-review-dark")
     host.window.setContentSize(NSSize(width: 880, height: 640))
@@ -249,7 +260,7 @@ extension Smoke {
 
   static func projectLinks() async throws {
     for (action, name) in [("1", "Saved tasks"), ("2", "Client access"), ("6", "Lessons")] {
-      try await click("#side [data-action='\(action)']")
+      try await click((action == "6" ? "#primary" : "#side") + " [data-action='\(action)']")
       try await screen(name)
       try await openProjectSettings()
     }

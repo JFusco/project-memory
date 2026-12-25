@@ -57,7 +57,7 @@ extension Smoke {
     guard host.sources == nil, activeEditor == nil, unassigned === current,
       current.rows.allSatisfy({ $0.accessibilityLabel()?.contains("Imports") == true })
     else { throw Refusal.invalid }
-    try await observer.verify(["refresh", "lessonSection"])
+    try await observer.verify(["refresh", "projectDirectory", "lessonSection"])
     try await verify("!document.body.outerHTML.includes('last report') && !JSON.stringify(snapshot).includes('last report')")
     print("Lesson Sources revoked only Reports and retired the previous Desktop controls")
   }

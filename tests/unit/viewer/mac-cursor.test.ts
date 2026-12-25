@@ -12,6 +12,7 @@ const source = [
   "add-client",
   "loading",
   "lesson-actions",
+  "lesson-directory",
   "lesson-section",
   "navigation",
 ]

@@ -25,3 +25,5 @@
 @import "./ui/recency.css" layer(components);
 @import "./ui/comparison.css" layer(components);
 @import "./ui/composition.css" layer(components);
+@import "./ui/lesson-directory.css" layer(components);
+@import "./ui/lesson-overview.css" layer(components);

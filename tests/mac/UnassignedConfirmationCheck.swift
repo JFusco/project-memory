@@ -33,6 +33,7 @@ extension Smoke {
   static func unassignedConfirmSave() async throws {
     try await ready()
     try await openLessonsFromHome()
+    try await press("lesson-desktop")
     try await screen("Lessons")
     host.window.setContentSize(NSSize(width: 880, height: 640))
     _ = try await draftList(1)

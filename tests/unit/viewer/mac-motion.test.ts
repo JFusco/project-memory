@@ -14,6 +14,7 @@ const source = [
   "lessons",
   "inbox",
   "lesson-actions",
+  "lesson-directory",
   "lesson-section",
   "clients",
   "projects",
@@ -75,7 +76,7 @@ async function dashboard() {
       querySelector:selector=>selector===".brand"?new Element():selector==="#workspace > .departure"?layer():null,
       getElementById:id=>nodes[id]??=new Element(), addEventListener(name, fn){callbacks[name]=fn}};
     const window = {webkit:{messageHandlers:{dashboard:{postMessage({action}){
-      if(action==="projectTotals" || action==="projectClients") return {value:[]};
+      if(action==="projectTotals" || action==="projectClients" || action==="projectDirectory") return {value:[]};
       if(action==="lessonSection") return {};
       const response=Promise.withResolvers();
       replies.push(response);
