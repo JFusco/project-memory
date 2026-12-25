@@ -1,7 +1,6 @@
 import { isAbsolute, resolve } from "node:path";
 import { isolatedHome } from "../privacy/isolated.ts";
-import { storeFile } from "../store/file.ts";
-import { physicalFiles } from "../store/proposal-roster.ts";
+import { physicalFiles, storeFile } from "../store/file.ts";
 import { checkoutIdentity } from "./checkout.ts";
 import { hash, localProvider, selectedAgents } from "./proposal-routes.ts";
 import type { ProposalWriter } from "./proposal-writers.ts";
@@ -34,9 +33,29 @@ export function canonicalPath(path: string) {
   );
 }
 
+export function encodeRoster(registrations: Registration[]) {
+  return JSON.stringify({ version: 1, registrations });
+}
+
+// Accept canonical legacy arrays only on read. Match the exact envelope so
+// an older writer cannot silently discard a field it does not understand.
 export function registrations(body: string): Registration[] {
-  const list: Registration[] = JSON.parse(body);
-  if (!Array.isArray(list) || JSON.stringify(list) !== body)
+  try {
+    return decodeRegistrations(body);
+  } catch {
+    // JSON parser errors can quote private installation data.
+    throw Error("Invalid installation");
+  }
+}
+
+function decodeRegistrations(body: string): Registration[] {
+  const parsed = JSON.parse(body);
+  const legacy = Array.isArray(parsed);
+  const list: Registration[] = legacy ? parsed : parsed?.registrations;
+  if (
+    !Array.isArray(list) ||
+    body !== (legacy ? JSON.stringify(list) : encodeRoster(list))
+  )
     throw Error("Invalid installation");
   const roots = new Set<string>(),
     stamps = new Set<string>(),

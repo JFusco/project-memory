@@ -6,6 +6,7 @@ import {
   canonicalPath,
   destination,
   registrations,
+  encodeRoster,
   type Registration,
 } from "./proposal-registry.ts";
 import {
@@ -99,8 +100,7 @@ export function manageWriters(
           (e.active.length ||
             !group.some((replacement) => replacement.root === e.root)),
       );
-      const next = JSON.stringify([...other, ...group]);
-      registrations(next);
+      const next = encodeRoster([...other, ...group]);
       verify();
       lock.publish(next);
     }

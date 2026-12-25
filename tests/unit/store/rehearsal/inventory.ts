@@ -20,11 +20,8 @@ import {
   queueName,
   withQueue,
 } from "../../../../server/store/desktop-queue.ts";
-import { existingFile } from "../../../../server/store/file.ts";
-import {
-  physicalFiles,
-  readRoster,
-} from "../../../../server/store/proposal-roster.ts";
+import { existingFile, physicalFiles } from "../../../../server/store/file.ts";
+import { readRoster } from "../../../../server/store/proposal-roster.ts";
 
 export type Source = {
   role: "project" | "queue" | "roster";

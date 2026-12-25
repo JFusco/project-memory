@@ -6,7 +6,7 @@ import { destination } from "../projects/proposal-registry.ts";
 import { desktopPage } from "../lessons/desktop/preview.ts";
 import { withQueue } from "../store/desktop-queue.ts";
 import { hasInbox } from "../store/inbox.ts";
-import { physicalFiles } from "../store/proposal-roster.ts";
+import { physicalFiles } from "../store/file.ts";
 import { read } from "../store/read.ts";
 import { recoverLessonPair } from "../store/lesson-transaction.ts";
 import type { desktopRequest } from "./desktop-panel.ts";

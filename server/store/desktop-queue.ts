@@ -12,8 +12,7 @@ import { digest } from "../projects/identity.ts";
 import { reservationTimeout } from "../projects/reservation-timeout.ts";
 import { queueDurability } from "./desktop-durability.ts";
 import type { JournalPair } from "./lesson-journals.ts";
-import { existingFile, storeFile } from "./file.ts";
-import { physicalFiles } from "./proposal-roster.ts";
+import { existingFile, physicalFiles, storeFile } from "./file.ts";
 import { checkDesktop, initializeDesktop } from "./desktop-layout.ts";
 
 export const queueName = digest("private-unassigned-desktop-v1");

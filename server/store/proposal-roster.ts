@@ -2,24 +2,14 @@ import { lstatSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { storage } from "../privacy/storage.ts";
+import { registrations, encodeRoster } from "../projects/proposal-registry.ts";
 import { digest } from "../projects/identity.ts";
 import { reservationTimeout } from "../projects/reservation-timeout.ts";
-import { storeFile } from "./file.ts";
+import { physicalFiles, storeFile } from "./file.ts";
 
 const name = digest("private-proposal-roster-v1");
 const schema =
   "CREATE TABLE roster(id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL, checksum TEXT NOT NULL) STRICT";
-
-export function physicalFiles(...paths: string[]) {
-  return digest(
-    JSON.stringify(
-      paths.map((path) => {
-        const { dev, ino, birthtimeNs } = lstatSync(path, { bigint: true });
-        return [path, String(dev), String(ino), String(birthtimeNs)];
-      }),
-    ),
-  );
-}
 
 export type RosterLock = {
   body: string;
@@ -99,7 +89,12 @@ export function withRoster<T>(
       verify,
       publish(next) {
         verify();
-        if (!create || !db.isTransaction) throw Error("Invalid write");
+        if (
+          !create ||
+          !db.isTransaction ||
+          encodeRoster(registrations(next)) !== next
+        )
+          throw Error("Invalid write");
         const result = db
           .prepare("UPDATE roster SET body=?, checksum=? WHERE id=1")
           .run(next, checksum(next));
@@ -129,6 +124,7 @@ function rosterBody(db: DatabaseSync, checksum: (text: string) => string) {
   )
     throw Error("Roster unavailable");
 
+  registrations(body);
   return body;
 }
 

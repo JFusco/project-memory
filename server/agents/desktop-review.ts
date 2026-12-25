@@ -5,7 +5,7 @@ import { retireDraft } from "../lessons/desktop/retire.ts";
 import { desktopCard } from "../lessons/desktop/stage.ts";
 import { reviewedWording } from "../lessons/inbox/confirm.ts";
 import { queueExists, withQueue } from "../store/desktop-queue.ts";
-import { physicalFiles } from "../store/proposal-roster.ts";
+import { physicalFiles } from "../store/file.ts";
 import { queueTime } from "../retention/desktop.ts";
 import { storage } from "../privacy/storage.ts";
 import { saveUnassigned } from "./unassigned-save.ts";
