@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-25-show-lesson-connections-and-test-delivery-in-isolation-9d67b78d9d.md]
-issue: 'https://github.com/JFusco/project-memory/issues/453'
+issue: 'https://github.com/jfusco/project-memory/issues/453'
+issues: ['https://github.com/jfusco/project-memory/issues/453']
 ---
 
 # Distinguish a pending draft from current delivery
