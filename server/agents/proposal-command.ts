@@ -24,7 +24,8 @@ function exchange(message: object, limit: number, until?: number) {
     try {
       read = readSync(0, buffer, offset, limit - offset, null);
     } catch (error) {
-      // Only confirmation may wait through a receive timeout.
+      // Only pre-ticket checks and a human preview get a deadline here.
+      // Continue the same read. Never send another request.
       const code = (error as NodeJS.ErrnoException).code;
       if (until !== undefined && code === "EAGAIN") continue;
       throw error;

@@ -171,5 +171,5 @@ export async function proposalDriver(
     const reply = await submit("recall-" + sources[index], undefined, true);
     return JSON.parse(reply).result.content[0].text;
   }
-  return { submit: suggest, recall };
+  return { submit: suggest, recall, command, denied };
 }

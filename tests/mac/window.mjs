@@ -1,3 +1,4 @@
+import { slowCodex } from "./codex-proposal.mjs";
 import { confirmation } from "./confirmation.mjs";
 import { signDriver } from "./lesson-driver.mjs";
 import { unassignedDriver } from "./unassigned-driver.mjs";
@@ -35,7 +36,10 @@ if (!bundle || !destination || process.platform !== "darwin")
 const shots = realpathSync(mkdtempSync(resolve(destination) + "-"));
 await verifyLessonLocation();
 await verifyLessonChild(realpathSync(bundle));
-if (!process.argv[4]) await confirmation(bundle);
+if (!process.argv[4]) {
+  await confirmation(bundle);
+  await slowCodex(bundle);
+}
 let cleanup, closeLesson;
 const f = fixture(
   {

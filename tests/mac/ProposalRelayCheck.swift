@@ -18,6 +18,10 @@ final class ProposalClient {
   func stillRunning() -> Bool { FileManager.default.currentDirectoryPath == checkout }
   func current() -> Bool {
     guard stillRunning(), !denyBegin || !joined else { return false }
+    if agent == "codex" && CommandLine.arguments.last == "codex-slow" {
+      // Real identity checks can outlast one private socket receive.
+      Thread.sleep(forTimeInterval: 3.1)
+    }
     joined = true
     return true
   }
@@ -85,7 +89,7 @@ final class ProposalClient {
       exit(ProposalLaunch.relay(sender, directory: path, prompt: prompt) ? 0 : 1)
     }
     let recall = args[1].hasPrefix("recall-")
-    let route = recall ? String(args[1].dropFirst(7)) : args[1]
+    let route = recall ? String(args[1].dropFirst(7)) : (args[1] == "codex-slow" ? "codex" : args[1])
     guard ["claude", "codex", "grok", "claude-denied"].contains(route) else { exit(2) }
     let denied = route == "claude-denied"
     exit(ProposalLaunch.relay(ProposalClient(agent: denied ? "claude" : route,
