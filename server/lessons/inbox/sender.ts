@@ -13,6 +13,7 @@ export function proposalSender(
   checkout: string,
   agent: string,
   build: string,
+  purpose: "intake" | "inventory" = "intake",
 ) {
   if (!supportedSender(agent)) throw Error("Writer unavailable");
   return (body: string, deadline: number) => {
@@ -21,7 +22,8 @@ export function proposalSender(
     const writer = entry?.writers.find(
       (w) => w.route === agent && w.build === build,
     );
-    if (!entry || !writer) throw Error("Writer unavailable");
+    if (!entry || !writer || (purpose !== "inventory" && writer.intake?.paused))
+      throw Error("Writer unavailable");
     const { home, project, epoch, physical, checkoutId } = entry;
     const target = destination(directory, home, project);
     const live = checkoutIdentity(checkout, deadline);
@@ -49,7 +51,8 @@ export function proposalSender(
       epoch,
       checkoutId,
       writer.stamp,
+      purpose === "inventory" ? null : writer.intake?.generation,
     ]);
-    return { entry, binding, scope, group, origin, target, checkoutId };
+    return { entry, writer, binding, scope, group, origin, target, checkoutId };
   };
 }

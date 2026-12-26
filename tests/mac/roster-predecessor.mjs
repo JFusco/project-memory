@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   lstatSync,
   mkdtempSync,
@@ -12,13 +12,22 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import {
+  encodeRoster,
+  registrations,
+} from "../../server/projects/proposal-registry.ts";
 import { readRoster } from "../../server/store/proposal-roster.ts";
 import { enrollment } from "../unit/projects/proposal-fixture.ts";
 import { writeFixtureRoster } from "../unit/store/roster-fixture.ts";
 
 // Pass one predecessor .app. Only the fixture uses the current checkout.
 // Run the predecessor's status operation with its own Node and engine.
-assert.equal(process.argv.length, 3, "Expected one app bundle");
+const writerOnly = process.argv[3] === "--writer-only";
+assert.equal(
+  process.argv.length,
+  writerOnly ? 4 : 3,
+  "Expected an app bundle and optional --writer-only",
+);
 const contents = realpathSync(join(process.argv[2], "Contents"));
 const reader = `
   import { readFileSync } from "node:fs";
@@ -57,7 +66,11 @@ function snapshot(root) {
     });
 }
 
-test("a predecessor refuses a versioned roster and reads the same legacy approvals without writes", (t) => {
+const title = writerOnly
+  ? "a writer-only reader accepts version 1 and refuses pause and retention records without writes"
+  : "a predecessor refuses a versioned roster and reads the same legacy approvals without writes";
+
+test(title, (t) => {
   const home = mkdtempSync(join(tmpdir(), "pm-predecessor-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const previous = process.env.HOME;
@@ -104,15 +117,35 @@ test("a predecessor refuses a versioned roster and reads the same legacy approva
   const agents = ["claude"];
   assert.deepEqual(f.change("apply", agents).active, agents);
   const body = readRoster(directory, (text) => text);
-  const { registrations } = JSON.parse(body);
-  assert.ok(Array.isArray(registrations), "Expected a versioned roster");
-  assert.ok(body === JSON.stringify({ version: 1, registrations }));
-  assert.equal(registrations.length, 1);
-  assert.deepEqual(registrations[0].active, agents);
-  assert.equal(registrations[0].writers.length, 1);
+  const entries = registrations(body);
+  assert.equal(entries.length, 1);
+  assert.deepEqual(entries[0].active, agents);
+  assert.equal(entries[0].writers.length, 1);
+  assert.equal(body, JSON.stringify({ version: 1, registrations: entries }));
+
+  if (writerOnly) {
+    assert.deepEqual(inspect(), { state: "ready", active: agents });
+    const writer = entries[0].writers[0];
+    for (const intake of [
+      { generation: randomUUID(), paused: true },
+      {
+        generation: randomUUID(),
+        paused: false,
+        retention: { group: randomUUID(), audience: "terminal" },
+      },
+    ]) {
+      writer.intake = intake;
+      const extended = encodeRoster(entries);
+      writeFixtureRoster(directory, extended);
+      assert.deepEqual(readRoster(directory, registrations), entries);
+      assert.deepEqual(inspect(), { refused: "Invalid installation" });
+    }
+    return;
+  }
+
   assert.deepEqual(inspect(), { refused: "Invalid installation" });
 
-  const legacy = JSON.stringify(registrations);
+  const legacy = JSON.stringify(entries);
   writeFixtureRoster(directory, legacy);
   assert.equal(
     readRoster(directory, (text) => text),

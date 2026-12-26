@@ -37,8 +37,16 @@ function approve(
     if (action === "requalify" && !prior) throw Error("Unknown approval");
     if (!build) throw Error("Route unavailable");
     if (prior) {
-      if (action === "requalify") prior.build = build;
-      else if (prior.build !== build) throw Error("Client changed");
+      if (prior.build !== build) {
+        if (action !== "requalify") throw Error("Client changed");
+        prior.build = build;
+        // Requalifying drafts cannot transfer a different build's grant.
+        if (prior.intake)
+          prior.intake = {
+            generation: randomUUID(),
+            paused: prior.intake.paused,
+          };
+      }
       continue;
     }
     const writer: Approval = { route, build, stamp: randomUUID() };
