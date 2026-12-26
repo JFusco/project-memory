@@ -5,8 +5,22 @@
 #lesson-directory {
   margin: 20px 0 0;
 }
-#lesson-directory h2 {
-  font-size: 15px;
+#lesson-directory summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 550;
+}
+#lesson-directory summary small {
+  color: var(--color-muted);
+  margin-left: 4px;
+}
+#capture-list {
+  overflow: auto;
+}
+#lesson-directory:has(#capture-list:not([open])) {
+  min-height: 0;
+  flex-shrink: 0;
+  padding-block: 5px;
 }
 #lesson-directory label {
   display: flex;
@@ -54,9 +68,6 @@
   border-bottom: 1px solid var(--color-line);
   font-size: 14px;
   overflow-wrap: anywhere;
-}
-#lesson-directory .row {
-  gap: 5px;
 }
 #lesson-totals:not([hidden]) {
   margin-top: 12px;

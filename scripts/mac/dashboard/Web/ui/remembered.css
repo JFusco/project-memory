@@ -1,0 +1,135 @@
+#remembered-list .sr-only {
+  @apply sr-only;
+}
+#remembered-list:not(:empty) {
+  margin: 18px 0;
+}
+#remembered-list h2,
+#remembered-list summary {
+  font-weight: 600;
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+#remembered-list summary {
+  cursor: pointer;
+  color: var(--color-accent);
+}
+#remembered-list .comparison {
+  max-height: 58vh;
+}
+#remembered-list th[scope="col"] {
+  position: sticky;
+  top: 0;
+  background: var(--color-canvas);
+  z-index: 1;
+}
+#remembered-list td:nth-child(2),
+#remembered-list td:nth-child(3) {
+  font-size: 19px;
+  color: var(--color-warning);
+}
+#remembered-list td:nth-child(3) {
+  color: var(--color-accent);
+}
+#remembered-list table {
+  margin-top: 0;
+}
+#remembered-list .btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 7px;
+  font-size: 13px;
+  min-width: 0;
+  margin-left: 5px;
+}
+#remembered-list small {
+  margin-top: 3px;
+  color: var(--color-muted);
+}
+#remembered-list small:empty,
+#pair-status:empty {
+  display: none;
+}
+#remembered-list [role="status"],
+#pair-status {
+  color: var(--color-warning);
+}
+#remembered-list .comparison th[scope="row"] {
+  width: 50%;
+  height: 56px;
+  padding-block: 10px;
+  font-size: 16px;
+}
+#remembered-list .comparison th[scope="col"]:first-child {
+  max-width: none;
+}
+.pair-name,
+.pair-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  gap: 9px;
+  font: inherit;
+  text-align: left;
+  color: var(--color-ink);
+  border-radius: 6px;
+}
+.pair-name {
+  padding: 0;
+}
+.pair-name bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pair-name .ico {
+  color: var(--color-muted);
+  width: 15px;
+  flex: none;
+}
+#remembered-list .comparison th[scope="row"]:has(small:not(:empty)) {
+  padding-block: 12px;
+}
+#remembered-list th:has(small:not(:empty)) .pair-name {
+  min-height: 0;
+}
+.pair-name:disabled .ico {
+  display: none;
+}
+.pair-name:enabled:is(:hover, :focus-visible),
+.pair-name:enabled:hover .ico {
+  color: var(--color-accent);
+}
+.pair-more {
+  color: var(--color-muted);
+  letter-spacing: 2px;
+  padding: 0 8px;
+}
+.pair-more:hover,
+.pair-more[aria-expanded="true"] {
+  background: var(--color-hover);
+  color: var(--color-accent);
+}
+.pair-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--color-muted);
+  font-size: 14px;
+  text-align: left;
+}
+.pair-info span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #remembered-list .comparison {
+    animation: pair-intro 160ms ease-out;
+  }
+  @keyframes pair-intro {
+    from {
+      opacity: 0;
+    }
+  }
+}

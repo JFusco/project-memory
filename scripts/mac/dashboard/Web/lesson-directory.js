@@ -23,12 +23,11 @@ function directoryBody(data) {
     '<ul tabindex="0" aria-label="Capture-enabled projects">' +
     list.join("") +
     '</ul><p hidden id="no-project-match">No matching projects.</p>' +
-    note +
-    "<p>Lesson totals apply only to the open checkout.</p>"
+    note
   );
 }
 
-async function readDirectory(id) {
+async function readDirectory(id, remembered) {
   const directory = $("lesson-directory");
   directoryLoaded = false;
   directory.innerHTML = '<p role="status">Reading projects…</p>';
@@ -42,10 +41,13 @@ async function readDirectory(id) {
   directoryLoaded = true;
   const count = data?.automatic?.length ?? 0;
   directory.innerHTML =
-    '<div class="row"><h2>Capture enabled</h2><small id="directory-count" role="status" aria-label="Projects shown">' +
+    '<details id="capture-list"' +
+    (remembered && data?.automatic && !data.incomplete ? "" : " open") +
+    '><summary>Capture enabled <small id="directory-count" role="status" aria-label="Projects shown">' +
     (count ? number(count) : "") +
-    "</small></div>" +
-    directoryBody(data);
+    "</small></summary>" +
+    directoryBody(data) +
+    "</details>";
 }
 
 document.addEventListener("input", ({ target }) => {
@@ -66,7 +68,7 @@ document.addEventListener("input", ({ target }) => {
 // Keep counts beside the checkout picker, separate from capture names.
 function showLessonTotals(inbox, result) {
   const region = $("lesson-totals");
-  region.hidden = !inbox;
+  region.hidden = !inbox || !labels.project;
   if (!inbox) {
     region.innerHTML = "";
     return;

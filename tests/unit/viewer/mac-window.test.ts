@@ -352,6 +352,7 @@ const canMove = () => false;
 ${readFileSync(web + "segments.js", "utf8")}
 ${readFileSync(web + "lesson-directory.js", "utf8")}
 ${readFileSync(web + "lesson-section.js", "utf8")}
+${readFileSync(web + "remembered.js", "utf8")}
 ${readFileSync(web + "navigation.js", "utf8")}
 (async () => { ${scenario} })()
 `,
@@ -1574,7 +1575,9 @@ test("in-place tabs clear private results immediately, reject late replies and r
       append(item){assert.equal(item,marker);}
     });
     const pending=tab("pending"), saved=tab("saved");
+    const remember = {dataset:{action:"pair-remember"}};
     screenRoot.querySelector = selector => {
+      if (selector.includes("pair-remember")) return remember;
       if (selector==="#lesson-panel") return panel;
       if (selector.includes("lesson-pending")) return pending;
       if (selector.includes("lesson-saved")) return saved;
@@ -1592,8 +1595,15 @@ test("in-place tabs clear private results immediately, reject late replies and r
     replies.lessonSection={};
     assert.deepEqual(await click("lesson-desktop"),[{action:"lessonSection",generation:1,dark:true}]);
     assert.equal(node("desktop-drafts")["aria-pressed"],"true");
+    const pin = hold("rememberLessons");
+    const firstChoice = pairAction(remember);
+    assert.equal(remember.disabled,true);
     const slow=hold("lessonList");
     const first=visit("view",6,undefined,{kind:"saved",page:0});
+    pin.reject(Error("selection retired"));
+    await firstChoice;
+    assert.equal(remember.disabled,false);
+    assert.equal($("pair-status").textContent,"");
     assert.equal(panel.innerHTML,"");
     assert.equal(focused,saved);
     await settle();
@@ -1727,6 +1737,61 @@ test("checkout totals clear immediately and never attach to matching directory n
     await visit("view",0);
     assert.equal(counts.hidden,true);
     assert.equal(counts.innerHTML,"");
+  `,
+  );
+});
+
+test("remembered totals stay separate from capture and expire on navigation", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    const entry = {name:"<Calendar>",folder:"A&B"};
+    session.labels = {};
+    session.remembered = [entry,entry];
+    replies.projectDirectory={automatic:[{name:"<Calendar>"}]};
+    const region = $("remembered-list");
+    for (let i=0;i<2;i++) {
+      const row = $("pair-"+i);
+      row.cells = [{},{},{}];
+      const button = {}, status = {};
+      row.querySelector = s=>s==="button"?button:status;
+    }
+    replies.rememberedCount = {totals:{pending:0,saved:12500}};
+    await visit("view",0);
+    await settle();
+    assert.doesNotMatch(region.innerHTML,/<button|<Calendar>/);
+    assert.match(region.innerHTML,/&lt;Calendar&gt;.*A&amp;B/s);
+    assert.equal($("pair-0").cells[1].textContent,"0");
+    assert.equal($("pair-1").cells[2].textContent,"12,500");
+    assert.deepEqual(calls.slice(-2),[0,1].map(index=>({action:"rememberedCount",generation:1,index})));
+    replies.rememberedCount = {state:"unavailable"};
+    await visit("view",6);
+    await settle();
+    assert.match(region.innerHTML,/pair-open-0.*pair-more-1.*id="pair-info-1" hidden.*pair-forget-1/s);
+    assert.doesNotMatch(screenRoot.innerHTML,/lesson-welcome|By project/);
+    assert.equal($("lesson-totals").hidden,true);
+    assert.match($("lesson-directory").innerHTML,/<details id="capture-list">/);
+    const more=Object.assign(node("more"),{dataset:{action:"pair-more-1"}});
+    $("pair-info-1").hidden=true;
+    const before=calls.length;
+    await pairAction(more);
+    assert.equal($("pair-info-1").hidden,false);
+    assert.equal(more["aria-expanded"],"true");
+    assert.equal(calls.length,before);
+    assert.equal($("pair-0").cells[1].textContent,"—");
+    assert.equal($("pair-0").querySelector("button").disabled,true);
+    assert.equal($("pair-1").cells[2].textContent,"—");
+    assert.doesNotMatch($("lesson-directory").innerHTML,/pair-open/);
+    assert.ok(!calls.some(c=>c.action==="lessonList"));
+    const waiting = hold("rememberedCount");
+    await visit("view",0);
+    const n = calls.length;
+    await visit("view",4);
+    waiting.resolve({totals:{pending:30,saved:100}});
+    await settle();
+    assert.equal($("pair-0").cells[1].textContent,"—");
+    assert.ok(!calls.slice(n).some(c=>c.action==="rememberedCount"));
   `,
   );
 });
