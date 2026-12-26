@@ -1,7 +1,8 @@
 ---
 topics: [architecture]
 plans: [2026-12-26-simplify-mac-project-navigation-and-lesson-discovery-5d8bddbc8e.md]
-issue: 'https://github.com/JFusco/project-memory/issues/510'
+issue: 'https://github.com/jfusco/project-memory/issues/510'
+issues: ['https://github.com/jfusco/project-memory/issues/510']
 ---
 
 # Mac project navigation and draft discovery
