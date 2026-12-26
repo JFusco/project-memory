@@ -1575,7 +1575,9 @@ test("in-place tabs clear private results immediately, reject late replies and r
       append(item){assert.equal(item,marker);}
     });
     const pending=tab("pending"), saved=tab("saved");
+    const remember = {dataset:{action:"pair-remember"}};
     screenRoot.querySelector = selector => {
+      if (selector.includes("pair-remember")) return remember;
       if (selector==="#lesson-panel") return panel;
       if (selector.includes("lesson-pending")) return pending;
       if (selector.includes("lesson-saved")) return saved;
@@ -1593,8 +1595,15 @@ test("in-place tabs clear private results immediately, reject late replies and r
     replies.lessonSection={};
     assert.deepEqual(await click("lesson-desktop"),[{action:"lessonSection",generation:1,dark:true}]);
     assert.equal(node("desktop-drafts")["aria-pressed"],"true");
+    const pin = hold("rememberLessons");
+    const firstChoice = pairAction(remember);
+    assert.equal(remember.disabled,true);
     const slow=hold("lessonList");
     const first=visit("view",6,undefined,{kind:"saved",page:0});
+    pin.reject(Error("selection retired"));
+    await firstChoice;
+    assert.equal(remember.disabled,false);
+    assert.equal($("pair-status").textContent,"");
     assert.equal(panel.innerHTML,"");
     assert.equal(focused,saved);
     await settle();

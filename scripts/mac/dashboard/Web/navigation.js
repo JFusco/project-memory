@@ -208,10 +208,8 @@ async function visit(action, where = page, index, lessonTarget) {
     screenRoot.querySelector('.segments [data-action="' + selected + '"]');
   let change = begin(action, index === undefined ? "list" : action, index);
   let panel;
-  if (tab) {
-    $("remembered-list")?.replaceChildren();
-    panel = startPane(tab);
-  } else screenRoot.replaceChildren();
+  if (tab) panel = startPane(tab);
+  else screenRoot.replaceChildren();
   try {
     if (["view", "refresh", "task", "record"].includes(action))
       startLoading(id, change.route);

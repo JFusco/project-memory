@@ -48,6 +48,13 @@ function startPane(target) {
     $("retention").textContent = lessonViews[snapshot.lessonView.kind][2];
     $("tree-label").textContent = "";
     $("page-count").textContent = "";
+    $("remembered-list")?.replaceChildren();
+    $("pair-status").textContent = "";
+    const remember = screenRoot.querySelector('[data-action="pair-remember"]');
+    if (remember) {
+      remember.disabled = false;
+      remember.textContent = "Remember for counts…";
+    }
   }
   target.focus({ preventScroll: true });
   return panel;

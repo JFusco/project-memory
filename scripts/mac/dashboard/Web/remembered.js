@@ -35,12 +35,13 @@ function rememberedTable(pairs, manage) {
 function pairValues(totals) {
   const valid = (n) => Number.isSafeInteger(n) && n >= 0;
   if (valid(totals?.pending) && valid(totals?.saved))
-    return [number(totals.pending), number(totals.saved), ""];
+    return [number(totals.pending), number(totals.saved), "", true];
   const empty = totals?.pending === null && totals?.saved === null;
   return [
     "—",
     "—",
     empty ? "No inbox yet" : "Unavailable · Check folders and learning access",
+    empty,
   ];
 }
 
@@ -70,11 +71,10 @@ async function refreshRemembered(data, id) {
     }
     if (epoch !== id) return;
     const row = $("pair-" + index);
-    const [pending, saved, notice] = pairValues(totals);
+    const [pending, saved, notice, verified] = pairValues(totals);
     row.cells[1].textContent = pending;
     row.cells[2].textContent = saved;
     row.querySelector('[role="status"]').textContent = notice;
-    const verified = totals && (notice === "" || notice === "No inbox yet");
     if (manage) {
       row.querySelector("button").disabled = !verified;
       if (pair.selected) {
@@ -82,7 +82,7 @@ async function refreshRemembered(data, id) {
           '[data-action="pair-remember"]',
         );
         if (remember) {
-          remember.disabled = !!verified;
+          remember.disabled = verified;
           remember.textContent = verified
             ? "Remembered"
             : "Remember for counts…";
@@ -107,6 +107,7 @@ async function pairAction(button) {
   const row = i === undefined ? null : $("pair-" + i);
   const status = row?.querySelector('[role="status"]') ?? $("pair-status");
   button.disabled = true;
+  let failed = false;
   try {
     const response = await post(action, fields);
     if (epoch !== id || response.state === "cancelled") return;
@@ -115,6 +116,7 @@ async function pairAction(button) {
     await visit("view", 6);
   } catch {
     if (epoch !== id) return;
+    failed = true;
     if (row) {
       row.cells[1].textContent = row.cells[2].textContent = "—";
       row.querySelector("button").disabled = true;
@@ -124,10 +126,6 @@ async function pairAction(button) {
         ? "Couldn’t forget these folders. Refresh and retry."
         : "Couldn’t verify these folders. Check your selection and learning access, then refresh.";
   } finally {
-    if (
-      id === epoch &&
-      (!row || kind !== "open" || row.cells[1].textContent !== "—")
-    )
-      button.disabled = false;
+    if (id === epoch && !(kind === "open" && failed)) button.disabled = false;
   }
 }
