@@ -8,6 +8,7 @@ import {
 import { access } from "../../store/access.ts";
 import { hasInbox, initializeInbox } from "../../store/inbox.ts";
 import { alreadySaved } from "./save.ts";
+import { dismissed } from "./dismiss.ts";
 import { inboxFull } from "./capacity.ts";
 import { inboxCard } from "./card.ts";
 import {
@@ -30,7 +31,7 @@ export function submitProposal(
     const result = inboxCard(origin, raw);
     if (!result) return "unavailable";
     const { key, card } = result;
-    const { project, epoch, tree, root, revision, stamp } = origin;
+    const { project, epoch, revision, stamp } = origin;
     let install: (() => void) | undefined;
     let refused = false;
     function expected() {
@@ -61,12 +62,7 @@ export function submitProposal(
           if (!serial) throw Error("Writer unavailable");
           if (
             alreadySaved(s, origin, key) ||
-            db
-              .prepare(
-                `SELECT 1 FROM lesson_dismissals WHERE epoch=? AND tree=? AND root=?
-     AND duplicate_key=? AND through_serial>=?`,
-              )
-              .get(epoch, tree, root, key, serial) ||
+            dismissed(s, origin, key, serial) ||
             db
               .prepare(
                 "SELECT 1 FROM lesson_pending WHERE writer_stamp=? AND duplicate_key=?",

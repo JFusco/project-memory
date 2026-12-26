@@ -17,6 +17,20 @@ import {
   type InboxScope,
 } from "./scope.ts";
 
+export function dismissed(
+  { db }: Store,
+  { epoch, tree, root }: InboxScope,
+  key: string,
+  serial: number,
+) {
+  return !!db
+    .prepare(
+      `SELECT 1 FROM lesson_dismissals WHERE epoch=? AND tree=? AND root=?
+     AND duplicate_key=? AND through_serial>=?`,
+    )
+    .get(epoch, tree, root, key, serial);
+}
+
 // Both the existing token decision and the native review path must first
 // revalidate the offered item under the same reservation.
 export function dismissGroup(s: Store, scope: InboxScope, group: Membership) {

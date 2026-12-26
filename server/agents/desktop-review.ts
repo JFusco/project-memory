@@ -2,7 +2,7 @@ import { inspectDesktopPage, needsRecovery } from "./desktop-recovery.ts";
 import { reviewDraft } from "../lessons/draft.ts";
 import { revalidate } from "../lessons/desktop/preview.ts";
 import { retireDraft } from "../lessons/desktop/retire.ts";
-import { desktopCard } from "../lessons/desktop/stage.ts";
+import { submissionCard } from "../lessons/inbox/submission-card.ts";
 import { reviewedWording } from "../lessons/inbox/confirm.ts";
 import { queueExists, withQueue } from "../store/desktop-queue.ts";
 import { physicalFiles } from "../store/file.ts";
@@ -142,7 +142,7 @@ export async function desktopReview(
         };
         continue;
       }
-      if (!reviewedWording(context, edited) || !desktopCard(context, edit))
+      if (!reviewedWording(context, edited) || !submissionCard(context, edit))
         return { state: "invalid-edit" };
       saveUnassigned({
         ...destination,

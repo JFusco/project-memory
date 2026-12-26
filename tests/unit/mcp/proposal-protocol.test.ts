@@ -190,6 +190,7 @@ test("protocol errors stay fixed and never expose input or other tool catalogs",
     { name: hidden },
     { name: "list_tasks" },
     { name: "report_lesson" },
+    { name: "retain_lesson", arguments: draft },
     { name: "suggest_lesson", origin: hidden, arguments: draft },
   ])
     assert.equal(

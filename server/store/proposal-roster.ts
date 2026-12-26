@@ -2,7 +2,7 @@ import { lstatSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { storage } from "../privacy/storage.ts";
-import { registrations, encodeRoster } from "../projects/proposal-registry.ts";
+import { registrations, roster } from "../projects/proposal-registry.ts";
 import { digest } from "../projects/identity.ts";
 import { reservationTimeout } from "../projects/reservation-timeout.ts";
 import { physicalFiles, storeFile } from "./file.ts";
@@ -14,7 +14,7 @@ const schema =
 export type RosterLock = {
   body: string;
   verify: () => void;
-  publish: (body: string) => void;
+  publish: (body: string, beforeCommit?: () => void) => void;
 };
 
 // Always reserve the installation before the project. A durable denial can
@@ -87,18 +87,15 @@ export function withRoster<T>(
     const result = run({
       body,
       verify,
-      publish(next) {
+      publish(next, beforeCommit) {
         verify();
-        if (
-          !create ||
-          !db.isTransaction ||
-          encodeRoster(registrations(next)) !== next
-        )
+        if (!create || !db.isTransaction || roster(next).legacy)
           throw Error("Invalid write");
         const result = db
           .prepare("UPDATE roster SET body=?, checksum=? WHERE id=1")
           .run(next, checksum(next));
         if (result.changes !== 1) throw Error("Roster unavailable");
+        beforeCommit?.();
         verify();
         db.exec("COMMIT");
       },

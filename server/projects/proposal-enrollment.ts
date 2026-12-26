@@ -1,11 +1,12 @@
 import { access } from "../store/access.ts";
 import { withRoster } from "../store/proposal-roster.ts";
 import { read } from "../store/read.ts";
+import { reconcileGroup } from "./retention-group.ts";
 import { changeEnrollment } from "./proposal-changes.ts";
 import {
   canonicalPath,
   destination,
-  registrations,
+  roster,
   encodeRoster,
   type Registration,
 } from "./proposal-registry.ts";
@@ -72,7 +73,7 @@ export function manageWriters(
   let pinned = setupId;
   let changedProject: string | undefined;
   const view = withRoster(directory, write, (lock) => {
-    const list = registrations(lock.body);
+    const { registrations: list, retention } = roster(lock.body);
     const selected = selection(directory, list, request, projectPin);
     const { project } = selected;
     pinned = selected.setupId;
@@ -100,7 +101,8 @@ export function manageWriters(
           (e.active.length ||
             !group.some((replacement) => replacement.root === e.root)),
       );
-      const next = encodeRoster([...other, ...group]);
+      const entries = [...other, ...group];
+      const next = encodeRoster(entries, reconcileGroup(entries, retention));
       verify();
       lock.publish(next);
     }

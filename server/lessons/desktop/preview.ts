@@ -9,7 +9,8 @@ import {
 } from "../../projects/desktop-sources.ts";
 import type { Queue } from "../../store/desktop-queue.ts";
 import { maintain } from "../../retention/desktop.ts";
-import { desktopCard, fingerprint } from "./stage.ts";
+import { submissionCard } from "../inbox/submission-card.ts";
+import { fingerprint } from "./stage.ts";
 
 const pageSize = 8;
 
@@ -48,7 +49,7 @@ function snapshot(
     !row.supported
   )
     return;
-  const result = desktopCard(
+  const result = submissionCard(
     { ...grant, revision },
     { operation, symptom, problem, fix, check },
   );
