@@ -1,11 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { withRoster } from "../store/proposal-roster.ts";
 import { read } from "../store/read.ts";
-import {
-  destination,
-  encodeRoster,
-  registrations,
-} from "./proposal-registry.ts";
+import { reconcileGroup } from "./retention-group.ts";
+import { destination, encodeRoster, roster } from "./proposal-registry.ts";
 import { qualified, supportedSender } from "./proposal-routes.ts";
 import { inspect, selection } from "./proposal-status.ts";
 
@@ -37,7 +34,7 @@ export function setTerminalPause(
     agents: [],
   };
   withRoster(directory, true, (lock) => {
-    const list = registrations(lock.body);
+    const { registrations: list, retention } = roster(lock.body);
     const selected = selection(directory, list, request);
     const { project } = selected;
     const target = destination(directory, home, project);
@@ -61,7 +58,7 @@ export function setTerminalPause(
       if (!current()) throw Error("Selection changed");
       selected.verify();
       target.verify();
-      lock.publish(encodeRoster(list));
+      lock.publish(encodeRoster(list, reconcileGroup(list, retention)));
     });
   });
 }

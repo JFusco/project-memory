@@ -1,6 +1,9 @@
 import { learningEpoch } from "../../projects/learning.ts";
 import { membership } from "../../projects/proposal-membership.ts";
-import type { Registration } from "../../projects/proposal-registry.ts";
+import {
+  present,
+  type Registration,
+} from "../../projects/proposal-registry.ts";
 import type { ProposalOrigin } from "../../projects/proposal-writers.ts";
 import { reservationTimeout } from "../../projects/reservation-timeout.ts";
 import { access, type Store } from "../../store/access.ts";
@@ -85,16 +88,27 @@ export function connectRetention(
         if (key !== pinned) throw Error("Retention changed");
         const { home, project, epoch, revision } = origin;
         let reserved: Store | undefined;
+        let installing: boolean | undefined;
         function verify() {
           if (!reserved) return;
           const live = select(lock.body, until);
+          const state = membership(reserved, epoch, live.group);
+          installing ??= !state.installed;
           if (
             live.key !== pinned ||
             live.origin.revision !== revision ||
             learningEpoch(reserved, project) !== epoch ||
-            membership(reserved, epoch, live.group).incomplete
+            state.incomplete
           )
             throw Error("Retention changed");
+          if (
+            installing &&
+            live.group.some(
+              (e) =>
+                e.root !== checkout && e.writers.length && !present(e, until),
+            )
+          )
+            throw Error("Writer checkout changed");
           live.target.verify();
           lock.verify();
         }

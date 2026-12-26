@@ -16,17 +16,22 @@ import {
   encodeRoster,
   registrations,
 } from "../../server/projects/proposal-registry.ts";
+import {
+  activateRetention,
+  prepareRetention,
+  previewRetention,
+} from "../../server/projects/retention-selection.ts";
 import { readRoster } from "../../server/store/proposal-roster.ts";
 import { enrollment } from "../unit/projects/proposal-fixture.ts";
 import { writeFixtureRoster } from "../unit/store/roster-fixture.ts";
 
 // Pass one predecessor .app. Only the fixture uses the current checkout.
 // Run the predecessor's status operation with its own Node and engine.
-const writerOnly = process.argv[3] === "--writer-only";
+const mode = process.argv[3];
 assert.equal(
   process.argv.length,
-  writerOnly ? 4 : 3,
-  "Expected an app bundle and optional --writer-only",
+  ["--writer-only", "--intake"].includes(mode) ? 4 : 3,
+  "Expected an app bundle and optional --writer-only or --intake",
 );
 const contents = realpathSync(join(process.argv[2], "Contents"));
 const reader = `
@@ -66,9 +71,12 @@ function snapshot(root) {
     });
 }
 
-const title = writerOnly
-  ? "a writer-only reader accepts version 1 and refuses pause and retention records without writes"
-  : "a predecessor refuses a versioned roster and reads the same legacy approvals without writes";
+const title =
+  mode === "--intake"
+    ? "an intake reader refuses pending and active groups without writes"
+    : mode === "--writer-only"
+      ? "a writer-only reader accepts version 1 and refuses pause and retention records without writes"
+      : "a predecessor refuses a versioned roster and reads the same legacy approvals without writes";
 
 test(title, (t) => {
   const home = mkdtempSync(join(tmpdir(), "pm-predecessor-"));
@@ -116,16 +124,40 @@ test(title, (t) => {
 
   const agents = ["claude"];
   assert.deepEqual(f.change("apply", agents).active, agents);
-  const body = readRoster(directory, (text) => text);
+  const raw = () => readRoster(directory, (text) => text);
+  const body = raw();
   const entries = registrations(body);
   assert.equal(entries.length, 1);
   assert.deepEqual(entries[0].active, agents);
   assert.equal(entries[0].writers.length, 1);
   assert.equal(body, JSON.stringify({ version: 1, registrations: entries }));
 
-  if (writerOnly) {
-    assert.deepEqual(inspect(), { state: "ready", active: agents });
-    const writer = entries[0].writers[0];
+  const writer = entries[0].writers[0];
+  const ready = { state: "ready", active: agents };
+  const refused = { refused: "Invalid installation" };
+  function checkIntake(intake, expected) {
+    writer.intake = intake;
+    writeFixtureRoster(directory, encodeRoster(entries));
+    assert.deepEqual(readRoster(directory, registrations), entries);
+    assert.deepEqual(inspect(), expected);
+  }
+  if (mode === "--intake") {
+    checkIntake({ generation: randomUUID(), paused: false }, ready);
+    const { route: agent, build, stamp } = writer;
+    const checkout = repo.root;
+    const targets = [{ checkout, agent, build, audience: "terminal" }];
+    const preview = () => previewRetention(directory, targets);
+    const yes = () => true;
+    const batch = prepareRetention(directory, targets, preview().token, yes);
+    assert.deepEqual(preview().pending, [stamp]);
+    assert.deepEqual(inspect(), refused);
+    activateRetention(directory, batch.pending, batch.token, yes);
+    assert.deepEqual(preview().active, [stamp]);
+    assert.deepEqual(inspect(), refused);
+    return;
+  }
+  if (mode === "--writer-only") {
+    assert.deepEqual(inspect(), ready);
     for (const intake of [
       { generation: randomUUID(), paused: true },
       {
@@ -133,23 +165,15 @@ test(title, (t) => {
         paused: false,
         retention: { group: randomUUID(), audience: "terminal" },
       },
-    ]) {
-      writer.intake = intake;
-      const extended = encodeRoster(entries);
-      writeFixtureRoster(directory, extended);
-      assert.deepEqual(readRoster(directory, registrations), entries);
-      assert.deepEqual(inspect(), { refused: "Invalid installation" });
-    }
+    ])
+      checkIntake(intake, refused);
     return;
   }
 
-  assert.deepEqual(inspect(), { refused: "Invalid installation" });
+  assert.deepEqual(inspect(), refused);
 
   const legacy = JSON.stringify(entries);
   writeFixtureRoster(directory, legacy);
-  assert.equal(
-    readRoster(directory, (text) => text),
-    legacy,
-  );
-  assert.deepEqual(inspect(), { state: "ready", active: agents });
+  assert.equal(raw(), legacy);
+  assert.deepEqual(inspect(), ready);
 });

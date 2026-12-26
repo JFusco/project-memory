@@ -1,4 +1,4 @@
-import { supportedSender } from "./proposal-routes.ts";
+import { hash, supportedSender } from "./proposal-routes.ts";
 
 export type Approval = {
   route: string;
@@ -18,7 +18,8 @@ export const uuid = (s: string) =>
   );
 
 // A legacy writer can suggest drafts but never grant itself retention.
-export function validIntake(writer: Approval, legacy: boolean) {
+export function validApproval(writer: Approval, legacy: boolean) {
+  if (!hash(writer.build) || !uuid(writer.stamp)) return false;
   const { intake } = writer;
   const fields = Object.keys(writer).length;
   if (intake === undefined) return fields === 3;

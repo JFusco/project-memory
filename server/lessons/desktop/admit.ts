@@ -7,7 +7,8 @@ import {
   queueExists,
   withQueue,
 } from "../../store/desktop-queue.ts";
-import { desktopCard, stage } from "./stage.ts";
+import { submissionCard } from "../inbox/submission-card.ts";
+import { stage } from "./stage.ts";
 
 // Bind only sources approved when this authenticated connection started.
 // In particular, an old helper cannot inherit a fresh enrollment.
@@ -84,7 +85,7 @@ export function connectDesktop(
         ({ target, revision, verify }) => {
           if (sourceId(target) !== sourceId(source)) return;
           const { project, tree, epoch } = target;
-          const card = desktopCard({ project, tree, epoch, revision }, raw);
+          const card = submissionCard({ project, tree, epoch, revision }, raw);
           if (!card) return;
           withQueue(
             directory,
