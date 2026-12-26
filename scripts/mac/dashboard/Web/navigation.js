@@ -177,6 +177,9 @@ function failed(error, outcome) {
     screenRoot.querySelector("#lesson-outcome")?.focus({ preventScroll: true });
 }
 async function visit(action, where = page, index, lessonTarget, aggregate) {
+  // Back and Forward already perform a fresh read. Let that read restore
+  // its position and direction even if Refresh is pressed in the meantime.
+  if (action === "refresh" && restoring) return;
   if (restoring && restoring.epoch !== epoch + 1) {
     restoring.from.push(restoring.target);
     restoring.to?.pop();

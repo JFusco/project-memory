@@ -1915,3 +1915,31 @@ test("an interrupted comparison keeps the earlier page scroll position", async (
   `,
   );
 });
+
+test("refresh during a page switch preserves both directions and the original scroll", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    screenRoot.parentElement.scrollTop = 73;
+    const first = hold("projectClients");
+    const switchPage = visit("view",4);
+    await settle();
+    replies.projectClients = {value:[]};
+    await visit("refresh");
+    first.resolve({value:[]});
+    await switchPage;
+    assert.equal(page,4);
+    const list = hold("projectTotals");
+    const back = moveDashboard(false);
+    await settle();
+    assert.equal(page,0);
+    const refresh = visit("refresh");
+    list.resolve({value:[]});
+    await Promise.all([back,refresh]);
+    assert.equal(screenRoot.parentElement.scrollTop,73);
+    await moveDashboard(true);
+    assert.equal(page,4);
+  `,
+  );
+});

@@ -106,7 +106,7 @@ function finishJourney(action, client) {
     currentView &&
     !restoring &&
     currentView.key !== key &&
-    action !== "refresh"
+    (action !== "refresh" || currentView.epoch !== epoch - 1)
   ) {
     // Keep the parent list, never replay a task or record index.
     if (!currentView.state.privateDetail) pastViews.push(currentView);
