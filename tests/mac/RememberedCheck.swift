@@ -39,6 +39,7 @@ extension Smoke {
     try await openLessonsFromHome()
     try await waitForPair(counts)
     try await verify("!labels.project && !snapshot.lessons && Object.keys(snapshot.remembered[0]).sort().join() === 'folder,name,selected'")
+    try await verify("$('lesson-totals').hidden && !$('capture-list').open && !$('pair-info-0').getClientRects().length && !document.querySelector('.lesson-welcome')")
     try await capture("remembered-lessons")
     guard let next = host.bridge, next !== bridge, let generation = Int(try await js("generation")) else {
       throw Refusal.invalid
@@ -62,6 +63,8 @@ extension Smoke {
     try await waitForPair("!!labels.project && snapshot.lessons?.value?.totals.pending === 2")
     try await waitForPair(counts)
     try await js("$('remembered-list').querySelector('details').open = true")
+    try await press("pair-more-0")
+    try await verify("!$('pair-info-0').hidden")
     try await press("pair-forget-0")
     try await waitForPair("!labels.project && !labels.saved && !$('pair-0') && !$('screen').hasAttribute('aria-busy')")
     guard try store.read().isEmpty, prompts.last == "forgetLessons" else { throw Refusal.invalid }

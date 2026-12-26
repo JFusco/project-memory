@@ -1768,7 +1768,17 @@ test("remembered totals stay separate from capture and expire on navigation", as
     replies.rememberedCount = {state:"unavailable"};
     await visit("view",6);
     await settle();
-    assert.match(region.innerHTML,/pair-open-0.*pair-forget-1/s);
+    assert.match(region.innerHTML,/pair-open-0.*pair-more-1.*id="pair-info-1" hidden.*pair-forget-1/s);
+    assert.doesNotMatch(screenRoot.innerHTML,/lesson-welcome|By project/);
+    assert.equal($("lesson-totals").hidden,true);
+    assert.match($("lesson-directory").innerHTML,/<details id="capture-list">/);
+    const more=Object.assign(node("more"),{dataset:{action:"pair-more-1"}});
+    $("pair-info-1").hidden=true;
+    const before=calls.length;
+    await pairAction(more);
+    assert.equal($("pair-info-1").hidden,false);
+    assert.equal(more["aria-expanded"],"true");
+    assert.equal(calls.length,before);
     assert.equal($("pair-0").cells[1].textContent,"—");
     assert.equal($("pair-0").querySelector("button").disabled,true);
     assert.equal($("pair-1").cells[2].textContent,"—");

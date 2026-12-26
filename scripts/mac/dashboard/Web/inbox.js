@@ -147,7 +147,7 @@ function previousLessonPage(view, result) {
 
 function lessonHeader() {
   return (
-    '<div class="row lesson-header"><div><h1 tabindex="-1">Lessons</h1><span>By project</span></div>' +
+    '<div class="row lesson-header"><h1 tabindex="-1">Lessons</h1>' +
     '<button id="desktop-drafts" class="btn" data-action="lesson-desktop" aria-pressed="false">' +
     ico("monitor") +
     "Desktop drafts</button>" +
@@ -155,13 +155,13 @@ function lessonHeader() {
   );
 }
 
-function lessonWelcome() {
+function lessonWelcome(remembered) {
+  if (remembered) return lessonHeader();
   return (
     lessonHeader() +
     '<div class="lesson-welcome">' +
     ico("book") +
-    "<h2>Open a project’s lessons</h2><p>Review suggestions or revisit a saved fix. Opening a project leaves capture and permissions unchanged.</p>" +
-    "<ol><li>Choose a Git folder</li><li>Choose its saved tasks folder</li></ol>" +
+    "<h2>Open a project’s lessons</h2><p>Choose a Git folder and its saved tasks folder. Select Remember for counts to see totals next time.</p>" +
     btn("Choose project", "project", "btn main") +
     "</div>"
   );

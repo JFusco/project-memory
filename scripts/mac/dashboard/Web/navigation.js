@@ -17,9 +17,9 @@ side.innerHTML = [5, 1, 2]
   .join("");
 function picker() {
   $("picker").innerHTML =
-    ico("folder") +
+    (page === 6 && !labels.project ? "" : ico("folder")) +
     "<span>" +
-    escapeText(labels.project || "Projects") +
+    escapeText(labels.project || (page === 6 ? "Choose project" : "Projects")) +
     "</span>" +
     ico("down");
   $("projects").innerHTML =
@@ -253,7 +253,7 @@ async function visit(action, where = page, index, lessonTarget) {
         (!fromLessons || action === "refresh" || !directoryLoaded)
       ) {
         startLoading(id, change.route);
-        await readDirectory(id);
+        await readDirectory(id, response.remembered?.length);
         if (epoch !== id) return;
       }
       if (page === 0 || (page === 6 && !change.route.reports)) {
@@ -331,7 +331,8 @@ async function visit(action, where = page, index, lessonTarget) {
         : "Read only";
     if (panel) {
       updatePane(panel, next);
-      refreshRemembered(next, id);
+      if (next.remembered || next.rememberedUnavailable)
+        refreshRemembered(next, id);
       showDesktopSection(id);
       if (returning) restoreRecord(returning, next.records);
       return;
@@ -344,7 +345,7 @@ async function visit(action, where = page, index, lessonTarget) {
           ? setup()
           : !labels.project
             ? page === 6
-              ? lessonWelcome()
+              ? lessonWelcome(next.remembered?.length)
               : welcome(page)
             : page === 1
               ? tasks(next, index)
@@ -355,7 +356,8 @@ async function visit(action, where = page, index, lessonTarget) {
                   : connections(next);
     const restoreTab = lessonTarget && next.lessonView?.kind !== "reports";
     render(html, epoch > 1 && !restoreTab, change);
-    refreshRemembered(next, id);
+    if (next.remembered || next.rememberedUnavailable)
+      refreshRemembered(next, id);
     showDesktopSection(id);
     if (next.connectionDiagnostics) {
       stopLoading();

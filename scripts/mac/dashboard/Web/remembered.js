@@ -1,32 +1,53 @@
 // Capture names have no authority here. Each row addresses a native snapshot
 // by generation and index, including when both folder names are identical.
 function rememberedTable(pairs, manage) {
-  const headings = ["Project · Saved tasks", "For review", "Saved"];
-  if (manage) headings.push("Folders");
+  const headings = ["Remembered projects", "For review", "Saved"];
+  if (manage) headings.push('<span class="sr-only">Folder options</span>');
   const rows = pairs.map(({ name, folder }, i) => {
-    const actions = manage
-      ? '<td><button class="btn" disabled data-action="pair-open-' +
+    const duplicates = pairs.filter((p) => p.name === name);
+    const suffix =
+      duplicates.filter((p) => p.folder === folder).length > 1
+        ? " · " + (i + 1)
+        : "";
+    const label = "<bdi>" + escapeText(name) + "</bdi>" + suffix;
+    const source = "<bdi>" + escapeText(folder) + "</bdi>";
+    const project = manage
+      ? '<button class="pair-name" disabled data-action="pair-open-' +
         i +
-        '">Open</button>' +
-        btn("Forget", "pair-forget-" + i) +
-        "</td>"
+        '" title="Open project">' +
+        label +
+        ico("arrow") +
+        "</button>"
+      : label;
+    const more = manage
+      ? '<td><button class="pair-more" aria-label="Folder options for ' +
+        escapeText(name + suffix) +
+        '" aria-expanded="false" aria-controls="pair-info-' +
+        i +
+        '" data-action="pair-more-' +
+        i +
+        '">•••</button></td>'
       : "";
-    const duplicate = pairs.some(
-      (p, j) => j !== i && p.name === name && p.folder === folder,
-    );
+    const info = manage
+      ? '<tr id="pair-info-' +
+        i +
+        '" hidden><td colspan="4"><div class="pair-info">' +
+        "<span>Saved tasks · " +
+        source +
+        "<small hidden>Check the folders and learning access, then refresh.</small></span>" +
+        btn("Forget folders…", "pair-forget-" + i) +
+        "</div></td></tr>"
+      : "";
     return (
       '<tr id="pair-' +
       i +
-      '"><th scope="row"><bdi>' +
-      escapeText(name) +
-      "</bdi>" +
-      (duplicate ? " · " + (i + 1) : "") +
-      "<small><bdi>" +
-      escapeText(folder) +
-      '</bdi></small><small role="status">Reading…</small></th>' +
-      "<td>…</td><td>…</td>" +
-      actions +
-      "</tr>"
+      '"><th scope="row">' +
+      project +
+      (duplicates.length > 1 ? "<small>" + source + "</small>" : "") +
+      '<small role="status"></small></th><td>…</td><td>…</td>' +
+      more +
+      "</tr>" +
+      info
     );
   });
   return tableOf("Remembered lesson counts", headings, rows.join(""));
@@ -37,17 +58,11 @@ function pairValues(totals) {
   if (valid(totals?.pending) && valid(totals?.saved))
     return [number(totals.pending), number(totals.saved), "", true];
   const empty = totals?.pending === null && totals?.saved === null;
-  return [
-    "—",
-    "—",
-    empty ? "No inbox yet" : "Unavailable · Check folders and learning access",
-    empty,
-  ];
+  return ["—", "—", empty ? "No inbox yet" : "Unavailable", empty];
 }
 
 async function refreshRemembered(data, id) {
   const pairs = data.remembered;
-  if (!pairs && !data.rememberedUnavailable) return;
   const region = $("remembered-list");
   if (!region) return;
   if (!pairs) {
@@ -61,7 +76,7 @@ async function refreshRemembered(data, id) {
   region.innerHTML =
     manage && labels.project
       ? "<details><summary>" + title + "</summary>" + table + "</details>"
-      : "<h2>" + (manage ? title : "Lessons · " + title) + "</h2>" + table;
+      : (manage ? "" : "<h2>Lessons</h2>") + table;
   for (const [index, pair] of pairs.entries()) {
     let totals;
     try {
@@ -77,6 +92,8 @@ async function refreshRemembered(data, id) {
     row.querySelector('[role="status"]').textContent = notice;
     if (manage) {
       row.querySelector("button").disabled = !verified;
+      const hint = $("pair-info-" + index).querySelector("small");
+      if (hint) hint.hidden = verified;
       if (pair.selected) {
         const remember = screenRoot.querySelector(
           '[data-action="pair-remember"]',
@@ -95,6 +112,12 @@ async function refreshRemembered(data, id) {
 async function pairAction(button) {
   if (button.disabled || !screenRoot.contains(button)) return;
   const [, kind, i] = button.dataset.action.split("-");
+  if (kind === "more") {
+    const info = $("pair-info-" + i);
+    info.hidden = !info.hidden;
+    button.setAttribute("aria-expanded", String(!info.hidden));
+    return;
+  }
   const action = {
     remember: "rememberLessons",
     open: "openRemembered",
@@ -113,6 +136,7 @@ async function pairAction(button) {
     if (epoch !== id || response.state === "cancelled") return;
     if (response.state !== "done") throw Error();
     snapshot = {};
+    directoryLoaded = false;
     await visit("view", 6);
   } catch {
     if (epoch !== id) return;

@@ -1,3 +1,6 @@
+#remembered-list .sr-only {
+  @apply sr-only;
+}
 #remembered-list:not(:empty) {
   margin: 18px 0;
 }
@@ -12,7 +15,7 @@
   color: var(--color-accent);
 }
 #remembered-list .comparison {
-  max-height: 48vh;
+  max-height: 58vh;
 }
 #remembered-list th[scope="col"] {
   position: sticky;
@@ -51,14 +54,67 @@
 #pair-status {
   color: var(--color-warning);
 }
-#remembered-list:not(:empty) + .lesson-welcome {
-  padding: 14px 0;
+#remembered-list .comparison th[scope="row"] {
+  width: 50%;
+  height: 56px;
+  font-size: 16px;
 }
-#remembered-list:not(:empty) + .lesson-welcome > :is(.ico, ol) {
+#remembered-list .comparison th[scope="col"]:first-child {
+  max-width: none;
+}
+.pair-name,
+.pair-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  gap: 9px;
+  font: inherit;
+  text-align: left;
+  color: var(--color-ink);
+  border-radius: 6px;
+}
+.pair-name {
+  padding: 0;
+}
+.pair-name bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pair-name .ico {
+  color: var(--color-muted);
+  width: 15px;
+  flex: none;
+}
+.pair-name:disabled .ico {
   display: none;
 }
-#remembered-list:not(:empty) + .lesson-welcome p {
-  margin-bottom: 12px;
+.pair-name:enabled:is(:hover, :focus-visible),
+.pair-name:enabled:hover .ico {
+  color: var(--color-accent);
+}
+.pair-more {
+  color: var(--color-muted);
+  letter-spacing: 2px;
+  padding: 0 8px;
+}
+.pair-more:hover,
+.pair-more[aria-expanded="true"] {
+  background: var(--color-hover);
+  color: var(--color-accent);
+}
+.pair-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--color-muted);
+  font-size: 14px;
+  text-align: left;
+}
+.pair-info span {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 @media (prefers-reduced-motion: no-preference) {
   #remembered-list .comparison {

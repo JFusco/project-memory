@@ -2,17 +2,6 @@
   border-bottom: 1px solid var(--color-line);
   padding-bottom: 15px;
 }
-.lesson-header > div {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.lesson-header span {
-  border-left: 1px solid var(--color-divider);
-  padding-left: 16px;
-  font-size: 17px;
-  color: var(--color-muted);
-}
 .lesson-header [aria-pressed="true"] {
   color: var(--color-accent);
   border-color: currentColor;
@@ -54,14 +43,8 @@
   font-size: 25px;
   margin: 14px 0 6px;
 }
-.lesson-welcome ol {
-  list-style: decimal;
-  padding-inline-start: 22px;
-  line-height: 2;
-  margin: 20px 0;
-}
-.lesson-welcome li::marker {
-  color: var(--color-accent);
+.lesson-welcome p {
+  margin-bottom: 20px;
 }
 .lesson-tools {
   margin: 0;
@@ -165,10 +148,6 @@
   font-size: 17px;
 }
 @media (max-width: 1000px) {
-  .lesson-header span {
-    font-size: 15px;
-    padding-left: 12px;
-  }
   #lesson-panel .inbox-card {
     gap: 3px 8px;
     padding: 12px 0 12px 14px;
