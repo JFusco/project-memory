@@ -66,7 +66,7 @@ export function connectInventoryRecall(
   let sender: ReturnType<typeof proposalSender>, pinned: string;
   try {
     const join = performance.now() + 2500;
-    sender = proposalSender(directory, checkout, agent, build);
+    sender = proposalSender(directory, checkout, agent, build, "inventory");
     pinned = readRoster(directory, (body) => sender(body, join).binding);
   } catch {
     return () => false;

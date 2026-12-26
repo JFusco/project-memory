@@ -5,7 +5,8 @@ import { checkoutIdentity } from "./checkout.ts";
 import { hash, localProvider, selectedAgents } from "./proposal-routes.ts";
 import type { ProposalWriter } from "./proposal-writers.ts";
 
-export type Approval = { route: string; build: string; stamp: string };
+import { uuid, validIntake, type Approval } from "./writer-approval.ts";
+export type { Approval };
 export type Registration = {
   home: string;
   project: string;
@@ -17,12 +18,6 @@ export type Registration = {
   active: string[];
   writers: Approval[];
 };
-
-const uuid = (s: string) =>
-  typeof s === "string" &&
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
-    s,
-  );
 
 export function canonicalPath(path: string) {
   return (
@@ -99,7 +94,7 @@ function decodeRegistrations(body: string): Registration[] {
         !uuid(w.stamp) ||
         routes.has(w.route) ||
         stamps.has(w.stamp) ||
-        Object.keys(w).length !== 3 ||
+        !validIntake(w, legacy) ||
         !active.includes(w.route)
       )
         throw Error("Invalid approval");

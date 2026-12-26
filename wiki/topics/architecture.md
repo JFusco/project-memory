@@ -75,6 +75,14 @@ The [installation roster](../../server/store/proposal-roster.ts) binds a checksu
 
 Run the [older reader check](../../tests/mac/roster-predecessor.mjs) with Node and a verified predecessor app path. It checks a populated legacy roster and refusal of the versioned body on the same synthetic installation. Before a rollout, qualify every reader that shares the installation. Older readers lose access on the first versioned publication. To roll back, stop further publications and retain a compatible reader. Never rewrite the body manually or reinstate a withdrawn approval from a backup.
 
+### Terminal intake and automatic retention
+
+An approved terminal writer can have a separate [intake record](../../server/projects/writer-approval.ts) in version 1. Its absence preserves review-first behavior and grants no automatic retention. [Pause and resume](../../server/projects/terminal-pause.ts) require the current operator preview. Each transition rotates the generation. The [sender](../../server/lessons/inbox/sender.ts) checks it when connecting and again for delivery under the installation reservation. A paused writer cannot submit drafts. Existing drafts keep their original expiry and writer stamp. Independent inventory recall, local review, Desktop staging and task learning retain their own rules. Withdrawal deletes learning data and must never be used to pause.
+
+[Retention authorization](../../server/lessons/inbox/retention.ts) requires an authenticated terminal and an active group matching the writer and generation. The internal operation checks the project, membership and sender during reservation and again before commit. A primary-only decision needs independent proof. An excluded process or Desktop sibling cannot qualify. Sender and publication evidence are injected for testing. No retention tool, live grant or operator control is exposed by this change.
+
+Run the [predecessor check](../../tests/mac/roster-predecessor.mjs) with the previous version 1 app path followed by `--writer-only`. A reader without intake support must refuse these records. Keep intake disabled if checks fail. Retain the compatible reader and the roster including denials. Never strip a pause to make an older build work.
+
 ## Read data for the Mac app
 
 The local `dashboard` command reads one JSON request on standard input. For detail reads it checks the selected [checkout](../../server/projects/identity.ts) and enabled database on every read. Separate checkout and revision identifiers let the app reject mismatched results from different folders. A source-specific comparison protects detail reads. Errors contain no paths or stored text.
