@@ -5,6 +5,22 @@ const pastViews = [],
 let currentView,
   restoring,
   navigationRevision = 0;
+// Keep sideways scrolling local to a wide table until it reaches the edge.
+function panRoom(table) {
+  if (!table) return [false, false];
+  const end = table.scrollWidth - table.clientWidth;
+  return [table.scrollLeft > 0.5, table.scrollLeft < end - 0.5];
+}
+let pan = [false, false];
+function updatePan() {
+  if (!window.webkit.messageHandlers.journey) return;
+  const next = panRoom(document.querySelector(".comparison:hover"));
+  if (next[0] === pan[0] && next[1] === pan[1]) return;
+  pan = next;
+  navigationState();
+}
+document.addEventListener("pointerover", updatePan);
+document.addEventListener("scroll", updatePan, true);
 function navigationState() {
   const handler = window.webkit.messageHandlers.journey;
   if (!handler) return;
@@ -12,6 +28,7 @@ function navigationState() {
     ++navigationRevision,
     pastViews.length > 0,
     futureViews.length > 0,
+    ...pan,
   ]);
 }
 function resetJourney() {
@@ -32,7 +49,7 @@ function destination() {
   const lesson = snapshot.lessonView;
   const state = {
     page,
-    byClient: page === 4 && byClient,
+    byClient: (page === 4 || snapshot.aggregate?.origin === 4) && byClient,
     detail: snapshot.aggregate,
     task: !!snapshot.detail,
     record: !!snapshot.record,
@@ -98,6 +115,7 @@ function finishJourney(action, client) {
   }
   currentView = { key, state: next };
   breadcrumbs(client);
+  pan = panRoom(document.querySelector(".comparison:hover"));
   navigationState();
 }
 async function moveDashboard(forward, revision = navigationRevision) {
@@ -113,13 +131,22 @@ async function moveDashboard(forward, revision = navigationRevision) {
   rememberPosition();
   const target = stack.pop();
   const state = target.state;
-  (forward ? pastViews : futureViews).push(currentView);
-  restoring = target;
-  target.epoch = epoch + 1;
+  const opposite = forward ? pastViews : futureViews;
+  opposite.push(currentView);
+  restoring = { state, from: stack, to: opposite, target };
+  restoring.epoch = epoch + 1;
   try {
-    if (state.page === 4) byClient = state.byClient;
+    if (state.page === 4 || state.detail?.origin === 4)
+      byClient = state.byClient;
     await visit("view", state.page, undefined, state.lessons, state.detail);
-    if (restoring !== target || page !== state.page) return;
+    if (restoring?.target !== target || page !== state.page) return;
+    // Private details reopen at their freshly read list, never a stale index.
+    if (state.task || state.record) {
+      if (stack.at(-1)?.key === currentView.key) {
+        Object.assign(target, stack.pop());
+        navigationState();
+      }
+    }
     if (state.client && !snapshot.failed) {
       showApps(target.clientSearch || "");
       if (appNames.has(state.client)) showClient(state.client);
@@ -135,6 +162,6 @@ async function moveDashboard(forward, revision = navigationRevision) {
     if (table) table.scrollLeft = target.left || 0;
     screenRoot.parentElement.scrollTop = target.top || 0;
   } finally {
-    if (restoring === target) restoring = undefined;
+    if (restoring?.target === target) restoring = undefined;
   }
 }

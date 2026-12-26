@@ -63,7 +63,9 @@ function inboxBody(result, { kind, page, outcome }) {
   if (Object.hasOwn(folderIssues, result.state))
     return panel(
       folderIssues[result.state],
-      result.state === "missing" ? btn("Choose saved tasks folder…","saved") : btn("Setup", "3"),
+      result.state === "missing"
+        ? btn("Choose saved tasks folder…", "saved")
+        : btn("Setup", "3"),
       "<p>Choose a saved tasks folder that supports private lessons for this project.</p>",
     );
   if (result.state === "learning-off")
@@ -129,7 +131,14 @@ function inboxBody(result, { kind, page, outcome }) {
   const text = pending
     ? "This list is for the selected project. Desktop drafts appear separately."
     : "Lessons you save from For review will appear here.";
-  return warning + panel(title, pending ? btn("Check client access", "2") : "", `<p>${text}</p>`);
+  return (
+    warning +
+    panel(
+      title,
+      pending ? btn("Check client access", "2") : "",
+      `<p>${text}</p>`,
+    )
+  );
 }
 
 // Both lists page visible groups. Withheld counts span the whole checkout.
@@ -150,7 +159,7 @@ function lessonHeader() {
     '<div class="row lesson-header"><h1 tabindex="-1">Lessons</h1>' +
     '<button id="desktop-drafts" class="btn" data-action="lesson-desktop" aria-pressed="false">' +
     ico("monitor") +
-    "Preview Desktop drafts below</button>" +
+    "Desktop draft preview</button>" +
     '</div><div id="remembered-list"></div>'
   );
 }

@@ -1833,3 +1833,36 @@ test("duplicate project rows open their own aggregate and history never selects 
   `,
   );
 });
+
+test("wide tables keep horizontal gestures until the corresponding edge", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    const room = scrollLeft => panRoom({scrollLeft, scrollWidth:1100, clientWidth:800});
+    assert.deepEqual(room(0), [false,true]);
+    assert.deepEqual(room(30), [true,true]);
+    assert.deepEqual(room(300), [true,false]);
+    assert.deepEqual(panRoom(null), [false,false]);
+  `,
+  );
+});
+
+test("a failed comparison updates the breadcrumb and keeps a route back", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    await visit("view",0);
+    const read = hold("projectClients");
+    const opening = visit("view",4);
+    await settle();
+    read.reject(Error("private"));
+    await opening;
+    assert.match(screenRoot.innerHTML,/Couldn’t load this view/);
+    assert.match($("trail").innerHTML,/Connections.*By project/);
+    await moveDashboard(false);
+    assert.equal(page,0);
+  `,
+  );
+});

@@ -140,7 +140,7 @@ function clientRows(read, totals, sum, now) {
       }
       const state = read.length ? "No events" : "Unavailable";
       const group =
-        '<tr class="client-total"><th scope="row">' +
+        '<tr class="client-total"><th scope="rowgroup">' +
         sourceHeading(id) +
         "</th><td>" +
         (children.length ? "" : state) +
@@ -167,5 +167,5 @@ function clientRows(read, totals, sum, now) {
           .join("")
       );
     })
-    .join("");
+    .join("</tbody><tbody>");
 }

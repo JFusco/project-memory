@@ -38,7 +38,7 @@ struct UnassignedPage {
       let rows = value["items"] as? [Object], rows.count <= 8,
       let withheld = integer(value["withheld"]), withheld + rows.count <= 8,
       let more = flag(value["more"]), let capacity = value["capacity"] as? String,
-      setup == nil || (rows.isEmpty && !more && withheld == 0 && capacity == "available"),
+      setup == nil || (rows.isEmpty && !more && withheld == 0 && (setup == "no-approvals" || capacity == "available")),
       ["available", "pending", "combined", "installation"].contains(capacity)
     else { throw Refusal.invalid }
 

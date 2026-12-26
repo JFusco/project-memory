@@ -68,6 +68,8 @@ extension Smoke {
     guard page([:])?.items.count == 1,
       page(["items": [], "setup": "not-configured"])?.emptyMessage.contains("set up") == true,
       page(["items": [], "setup": "no-approvals"])?.emptyMessage.contains("No checkout") == true,
+      page(["items": [], "setup": "no-approvals", "capacity": "installation"])?.capacity == "installation",
+      page(["items": [], "setup": "not-configured", "capacity": "installation"]) == nil,
       page(["items": [], "setup": "unexpected"]) == nil, page(["setup": "not-configured"]) == nil,
       page(["items": [], "setup": "no-approvals", "withheld": 1]) == nil,
       page(["capacity": "pending"])?.caution.contains("dismiss") == true,

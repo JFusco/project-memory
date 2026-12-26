@@ -34,12 +34,6 @@ function showDesktopSection(id) {
     "aria-pressed",
     String(desktopExpanded && pending),
   );
-  const preview = $("desktop-drafts")?.lastChild;
-  if (preview)
-    preview.textContent =
-      desktopExpanded && pending
-        ? "Hide draft preview"
-        : "Preview Desktop drafts below";
   if (!desktopExpanded || page !== 6 || !pending || snapshot.failed) {
     workspace.removeAttribute("data-desktop-section");
     return;

@@ -12,14 +12,18 @@ import WebKit
   weak var web: WKWebView?
   private var revision = 0
   private var back = false, forward = false
+  private var panLeft = false, panRight = false
   private var tracking = false
   private var deciding = false
 
   func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
     guard let web, message.webView === web, message.frameInfo.isMainFrame,
       message.frameInfo.request.url == LocalAssets.entry, web.url == LocalAssets.entry,
-      let state = message.body as? [Any], state.count == 3, let token = integer(state[0]),
-      let previous = flag(state[1]), let next = flag(state[2]) else { return }
+      let state = message.body as? [Any], state.count == 5, let token = integer(state[0]),
+      let previous = flag(state[1]), let next = flag(state[2]),
+      let left = flag(state[3]), let right = flag(state[4]) else { return }
+    panLeft = left
+    panRight = right
     revision = token
     back = previous
     forward = next
@@ -60,6 +64,7 @@ import WebKit
     guard let next = Self.direction(discrete ? event.deltaX : event.scrollingDeltaX,
       vertical: discrete ? event.deltaY : event.scrollingDeltaY, back: back, forward: forward)
     else { return false }
+    if !discrete && (next ? panRight : panLeft) { return false }
     let feedback = SwipeFeedback(pane.bounds, forward: next)
     pane.addSubview(feedback, positioned: .above, relativeTo: nil)
     let token = revision

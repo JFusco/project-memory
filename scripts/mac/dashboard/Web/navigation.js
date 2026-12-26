@@ -142,7 +142,10 @@ function failed(error, outcome) {
   stopMotion();
   clientReturn = timelineReturn = undefined;
   snapshot =
-    page === 6 ? { lessonView: snapshot.lessonView, failed: true } : {};
+    page === 6
+      ? { lessonView: snapshot.lessonView, failed: true }
+      : { failed: true };
+  if (page === 7) page = 0;
   $("workspace").removeAttribute("data-desktop-section");
   $("privacy").textContent = "Read stopped";
   const reports = snapshot.lessonView?.kind === "reports";
@@ -174,13 +177,18 @@ function failed(error, outcome) {
     screenRoot.querySelector("#lesson-outcome")?.focus({ preventScroll: true });
 }
 async function visit(action, where = page, index, lessonTarget, aggregate) {
-  if (restoring && restoring.epoch !== epoch + 1) resetJourney();
+  if (restoring && restoring.epoch !== epoch + 1) {
+    restoring.from.push(restoring.target);
+    restoring.to.pop();
+    restoring = undefined;
+  }
   if (!restoring) rememberPosition();
   if (where === 7 && !aggregate) {
     if (action === "refresh") where = snapshot.aggregate.origin;
     else aggregate = snapshot.aggregate;
   }
   menu(false);
+  $("trail").innerHTML = "";
   const fromLessons = page === 6 && snapshot.lessonView?.kind !== "reports";
   const was = page,
     oldLabels = labels;
@@ -394,9 +402,8 @@ async function visit(action, where = page, index, lessonTarget, aggregate) {
   } finally {
     if (epoch === id) {
       stopLoading();
-      if (!snapshot.failed && !cancelledClient) finishJourney(action);
-      else if (cancelledClient) navigationState();
-      else resetJourney();
+      if (cancelledClient) breadcrumbs(cancelledClient);
+      else finishJourney(action);
     }
   }
 }

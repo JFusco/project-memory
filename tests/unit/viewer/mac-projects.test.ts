@@ -147,6 +147,8 @@ test("by client lists each observation permanently under its client while by pro
   ];
   const grouped = view([], true, true, activity);
   assert.equal(grouped.match(/class="client-total"/g)?.length, 5);
+  assert.equal(grouped.match(/<tbody>/g)?.length, 5);
+  assert.equal(grouped.match(/scope="rowgroup"/g)?.length, 5);
   assert.equal(grouped.match(/class="client-project/g)?.length, 2);
   assert.match(
     grouped,

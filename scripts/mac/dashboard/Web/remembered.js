@@ -11,12 +11,13 @@ function rememberedTable(pairs, manage) {
         : "";
     const label = "<bdi>" + escapeText(name) + "</bdi>" + suffix;
     const source = "<bdi>" + escapeText(folder) + "</bdi>";
-    const project = '<button class="pair-name" disabled data-action="pair-open-' +
-        i +
-        '" title="Open project">' +
-        label +
-        ico("arrow") +
-        "</button>";
+    const project =
+      '<button class="pair-name" disabled data-action="pair-open-' +
+      i +
+      '" title="Open project">' +
+      label +
+      ico("arrow") +
+      "</button>";
     const more = manage
       ? '<td><button class="pair-more" aria-label="Folder options for ' +
         escapeText(name + suffix) +
