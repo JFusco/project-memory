@@ -19,6 +19,8 @@ const source = [
   "clients",
   "projects",
   "matrix",
+  "project-detail",
+  "journey",
   "navigation",
 ]
   .map((part) => readFileSync(web + part + ".js", "utf8"))

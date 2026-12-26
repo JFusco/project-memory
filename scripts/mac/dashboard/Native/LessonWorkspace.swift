@@ -132,7 +132,7 @@ import AppKit
 
   override func layout() {
     super.layout()
-    let rail: CGFloat = bounds.width > 1080 ? 212 : 188
+    let rail: CGFloat = bounds.width > 1080 ? 224 : 188
     let content = NSRect(x: rail, y: 0, width: max(0, bounds.width - rail), height: bounds.height)
     // Keep this reservation constant, including when the private list is empty.
     if let view = unassignedView {

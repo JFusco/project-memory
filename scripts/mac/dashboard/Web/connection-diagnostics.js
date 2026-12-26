@@ -38,10 +38,10 @@ function connectionStep({ route, authority, pending }) {
     return "Check Lesson Sources, then choose Refresh.";
   if (pending === "present")
     return desktop
-      ? "Open Lessons → For review → Desktop drafts."
+      ? "Open Desktop drafts in the sidebar."
       : "Open Lessons → For review.";
   return desktop
-    ? "Check the app’s tools for prepare_lesson."
+    ? "After approval or renewal, reconnect Desktop and check for prepare_lesson. Only submitted fixes create drafts."
     : "Check the client’s tools for suggest_lesson.";
 }
 

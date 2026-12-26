@@ -37,7 +37,7 @@ final class DraftRows: NSView {
       addSubview(field)
     }
     status.setAccessibilityIdentifier("unassigned-status")
-    button(back, "←  Lessons", colors.mint)
+    button(back, "Done", colors.mint)
     button(primary, "Refresh", colors.bright)
     button(previous, "Previous", colors.bright)
     button(next, "Next", colors.bright)
@@ -68,7 +68,7 @@ final class DraftRows: NSView {
       }
       if page.items.isEmpty {
         intro.stringValue = number == 0 && !page.more && page.withheld == 0
-          ? "No unassigned drafts are waiting for review." : "No visible drafts on this page."
+          ? page.emptyMessage : "No visible drafts on this page."
       }
       warning.stringValue = page.caution
       for (index, entry) in page.items.enumerated() {

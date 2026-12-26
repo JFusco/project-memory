@@ -3,15 +3,17 @@
   flex-wrap: wrap;
 }
 .switcher button {
-  padding: 0 0 9px;
-  margin-right: 22px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  margin: 0;
   color: var(--color-muted);
   font-weight: 600;
-  border-bottom: 2px solid transparent;
+  border: 1px solid transparent;
 }
 .switcher button[aria-pressed="true"] {
   color: var(--color-accent);
-  border-color: currentColor;
+  background: var(--color-selected);
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
 }
 .quiet {
   color: var(--color-warning);
@@ -40,10 +42,10 @@
 .sample time:not(.quiet) {
   color: var(--color-muted);
 }
-.sample time span {
+.client-project time span, .sample time span {
   display: none;
 }
-.sample time:is(:hover, :focus) span {
+.client-project time:is(:hover, :focus) span, .sample time:is(:hover, :focus) span {
   display: block;
   position: fixed;
   right: 15px;
@@ -59,20 +61,45 @@
   padding-right: 10px;
   color: var(--color-section);
 }
-.pairs {
+
+.switcher > div {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  padding: 6px;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--color-line);
+  background: var(--color-field);
+  border-radius: 9px;
 }
-.pair {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-  white-space: normal;
+.client-total {
+  background: var(--color-panel);
+  color: var(--color-ink);
 }
-.pair .sample {
-  white-space: nowrap;
+.comparison .client-total :is(th, td) {
+  font-weight: 650;
 }
+.client-total small {
+  display: inline;
+  margin-left: 6px;
+}
+.comparison table:has(.client-total) .client-project th:first-child {
+  position: relative;
+  padding-left: 48px;
+  max-width: none;
+}
+.client-project th::before, .client-project th::after {
+  position: absolute;
+  content: "";
+  left: 23px;
+}
+.client-project th::before {
+  top: 0;
+  height: 100%;
+  border-left: 1px solid var(--color-divider);
+}
+.client-project.last th::before { height: 50%; }
+.client-project th::after {
+  top: 50%;
+  width: 15px;
+  border-bottom: 1px solid var(--color-divider);
+}
+.client-project time { font-size: 13px; }

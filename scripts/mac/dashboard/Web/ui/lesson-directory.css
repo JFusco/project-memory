@@ -1,26 +1,10 @@
 /* Keep the same edge as the native review and source panels at every width. */
-#rail:has(#lesson-directory:not([hidden])) {
-  background: var(--color-canvas);
-}
 #lesson-directory {
   margin: 20px 0 0;
 }
-#lesson-directory summary {
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 550;
-}
-#lesson-directory summary small {
-  color: var(--color-muted);
-  margin-left: 4px;
-}
 #capture-list {
-  overflow: auto;
-}
-#lesson-directory:has(#capture-list:not([open])) {
-  min-height: 0;
-  flex-shrink: 0;
   padding-block: 5px;
+  overflow: auto;
 }
 #lesson-directory label {
   display: flex;

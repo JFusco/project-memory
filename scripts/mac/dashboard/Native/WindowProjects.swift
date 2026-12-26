@@ -44,7 +44,7 @@ final class WindowProjects {
     guard reader == nil, current() else { throw Refusal.invalid }
     let command = action == "projectTotals" ? "explorer" : "clientActivity"
     var rows = [Object]()
-    // Lessons uses only automatic project names. Never reopen custom folders.
+    // The rail uses automatic activity only. Never reopen custom folders.
     let keys = action == "projectDirectory" ? [] : folders.keys.sorted()
     for key in keys {
       guard var item = folders[key], let checkout = item.checkout else { throw Refusal.invalid }
@@ -84,10 +84,9 @@ final class WindowProjects {
         continue
       }
     }
-    let projects = action == "projectDirectory"
-      ? automatic.rows.map { row in row.filter { $0.key == "name" } }
-      : automatic.rows
-    return ["value": rows, "automatic": projects, "incomplete": automatic.incomplete]
+    // A rail click can inspect these same aggregates without resolving a
+    // display name against a second, potentially reordered directory.
+    return ["value": rows, "automatic": automatic.rows, "incomplete": automatic.incomplete]
   }
 
   // Refresh reads the current capture policy. It cannot set a selected checkout.

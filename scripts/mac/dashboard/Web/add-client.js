@@ -69,6 +69,7 @@ function filterClients() {
   $("no-apps").hidden = any;
 }
 function showApps(search = "", focus = "") {
+  rememberPosition();
   render(clientList());
   const field = $("client-search");
   field.value = search;
@@ -78,10 +79,14 @@ function showApps(search = "", focus = "") {
     '.app-choice[data-action="client-' + focus + '"]',
   );
   (back && !back.hidden ? back : field).focus();
+  finishJourney("client", "list");
 }
 function showClient(id) {
   const words = $("client-search").value;
+  rememberPosition();
   render(clientDetails(id), true);
+  finishJourney("client", id);
+  currentView.clientSearch = words;
   const back = screenRoot.querySelector('[data-action="client-back"]');
   back.onclick = (e) => {
     e.stopPropagation();
@@ -100,6 +105,7 @@ function clientAction(action) {
   else if (action === "cursor-check") checkInstallation("cursor");
   else if (action === "grok-build-check") checkInstallation("grok-build");
   else if (action === "client-done") {
+    rememberPosition();
     render(
       page === 4
         ? comparison(snapshot, true)
@@ -107,6 +113,7 @@ function clientAction(action) {
           ? connections(snapshot)
           : welcome(2),
     );
+    finishJourney("client");
     screenRoot.querySelector('[data-action="add-client"]').focus();
   } else if (
     action.startsWith("client-") &&

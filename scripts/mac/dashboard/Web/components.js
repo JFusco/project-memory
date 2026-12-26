@@ -50,6 +50,7 @@ const screens = [
   ["Connections", "link"],
   ["Capture", "clock"],
   ["Lessons", "book"],
+  ["Project activity", "folder"],
 ];
 function segments(group, name, items, selected, style) {
   const buttons = Object.entries(items).map(([key, text]) => {

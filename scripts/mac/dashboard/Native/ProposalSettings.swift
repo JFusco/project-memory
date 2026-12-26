@@ -113,7 +113,9 @@ import AppKit
     builds = [:]
     render()
     view.explain(view.refresh.isEnabled ? reason : Self.setupHelp)
-    view.status.stringValue = "No current status. Check the selected folders before trying again."
+    view.status.stringValue = checkout == nil || saved == nil
+      ? "Choose the Git folder and saved tasks folder first. Capture alone doesn’t enable lessons."
+      : "No current status. Check the selected folders before trying again."
     view.status.textColor = view.colors.error
     view.window?.makeFirstResponder(view.back)
   }

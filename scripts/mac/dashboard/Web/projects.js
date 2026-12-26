@@ -22,8 +22,9 @@ function totals({ totals: t, skipped }) {
     <small>${number(skipped)} skipped · all time</small></div>
     <div class="legend">${cells.join("")}</div>${mix(t)}</section>`;
 }
-function folderName(name) {
-  return '<th scope="row">' + ico("folder") + escapeText(name) + "</th>";
+function folderName(row) {
+  const label = ico("folder") + "<bdi>" + escapeText(row.name) + "</bdi>";
+  return '<th scope="row">' + btn(label, row.route, "project-link") + "</th>";
 }
 function tableOf(caption, headers, body, foot = "") {
   return `<div class="comparison" tabindex="0" role="region" aria-label="${caption}">
@@ -61,7 +62,7 @@ function projectList(rows) {
   ];
   const body = rows
     .map((row) => {
-      const key = "<tr>" + folderName(row.name);
+      const key = "<tr>" + folderName(row);
       if (!row.value) return key + unavailable(row, 6) + "</tr>";
       const { totals: t, skipped } = row.value;
       return (
@@ -85,8 +86,14 @@ function projectList(rows) {
     '<div class="row key"><small>Each bar shows the event mix across all worktrees. Worktrees can share totals.</small><small>All-time skips are excluded from events on file.</small></div>'
   );
 }
-function namedRows(items) {
-  const rows = items.slice().sort((a, b) => a.name.localeCompare(b.name));
+function namedRows(items, source = "automatic") {
+  // Use the original position within this specific read, even for duplicate labels.
+  const rows = items
+    .map((row, index) => ({
+      ...row,
+      route: "overview-" + source + "-" + index,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const counts = new Map();
   for (const row of rows) counts.set(row.name, (counts.get(row.name) || 0) + 1);
   const seen = new Map();
@@ -100,8 +107,8 @@ function namedRows(items) {
 function comparison(data, connectionsPage) {
   const { automatic = [], value, incomplete } = data.projects;
   const enabled = namedRows(automatic);
-  const custom = namedRows(value);
-  const choose = btn(ico("folder") + "Choose folder…", "project", "btn");
+  const custom = namedRows(value, "value");
+  const choose = btn(ico("folder") + "Open other folder…", "project", "btn");
   const count =
     enabled.length === 1 ? "1 project" : enabled.length + " projects";
   const top = title(
@@ -113,11 +120,11 @@ function comparison(data, connectionsPage) {
     connectionsPage ? connectionActions() : choose,
   );
   const message = incomplete
-    ? panel(
-        "Some activity couldn’t be read",
-        "",
-        "<p>The project list may be incomplete. Refresh to try again.</p>",
-      )
+    ? '<div class="read-warning" role="status">' +
+      ico("warn") +
+      "Some activity couldn’t be read. The project list may be incomplete." +
+      btn("Retry", "refresh", "link") +
+      "</div>"
     : !enabled.length && !custom.length
       ? panel(
           "No capture-enabled projects",

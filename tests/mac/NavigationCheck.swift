@@ -124,7 +124,7 @@ extension Smoke {
       !$('lesson-directory').hidden && $('lesson-directory').innerText.includes('Atlas') &&
       !$('lesson-directory').querySelector('.mix') && !$('lesson-directory').innerText.includes('Events') &&
       [...$('lesson-totals').querySelectorAll('strong')].map(n => n.textContent).join() === '—,—' &&
-      !$('lesson-directory').querySelector('button') && !$('lesson-directory').innerText.includes('Paused') &&
+      !!$('lesson-directory').querySelector('button.project-link') && !$('lesson-directory').innerText.includes('Paused') &&
       !$('workspace').hasAttribute('data-desktop-section') && !labels.project && !labels.saved
     """)
     try await capture("empty-lessons")

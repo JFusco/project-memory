@@ -147,6 +147,9 @@ export function desktopPage(
     entry,
     value: {
       state: "list" as const,
+      ...(grants.length === 0 && !rows.length
+        ? { setup: "no-approvals" as const }
+        : {}),
       items,
       withheld: Math.min(pageSize, rows.length) - items.length,
       more: rows.length > pageSize,

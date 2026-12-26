@@ -14,6 +14,8 @@ const source = [
   "lesson-actions",
   "lesson-directory",
   "lesson-section",
+  "project-detail",
+  "journey",
   "navigation",
 ]
   .map((name) => readFileSync(web + name + ".js", "utf8"))
@@ -39,7 +41,7 @@ async function card(id: string) {
   };
   const ui = runInNewContext(
     `
-    const node = () => ({focus(){},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},querySelectorAll:()=>[]});
+    const node = () => ({focus(){},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},querySelector:()=>null,querySelectorAll:()=>[]});
     const screen = {
       ...node(), parentElement: {},
       set innerHTML(html) {

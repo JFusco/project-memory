@@ -42,6 +42,7 @@ export async function desktopReview(
       if (ref) return { state: "stale" };
       return {
         state: "list" as const,
+        setup: "not-configured" as const,
         items: [],
         more: false,
         withheld: 0,

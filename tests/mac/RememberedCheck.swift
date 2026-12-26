@@ -34,12 +34,12 @@ extension Smoke {
     try await ready()
     try await screen("All projects", selected: "")
     try await waitForPair(counts)
-    try await verify("!labels.project && !labels.saved && !$('remembered-list').querySelector('button')")
+    try await verify("!labels.project && !labels.saved && !!$('remembered-list').querySelector('button.pair-name') && !$('remembered-list').querySelector('button.pair-more')")
     try await capture("remembered-projects")
     try await openLessonsFromHome()
     try await waitForPair(counts)
     try await verify("!labels.project && !snapshot.lessons && Object.keys(snapshot.remembered[0]).sort().join() === 'folder,name,selected'")
-    try await verify("$('lesson-totals').hidden && !$('capture-list').open && !$('pair-info-0').getClientRects().length && !document.querySelector('.lesson-welcome')")
+    try await verify("$('lesson-totals').hidden && $('capture-list').getClientRects().length > 0 && !$('pair-info-0').getClientRects().length && !document.querySelector('.lesson-welcome')")
     try await capture("remembered-lessons")
     guard let next = host.bridge, next !== bridge, let generation = Int(try await js("generation")) else {
       throw Refusal.invalid

@@ -11,14 +11,13 @@ function rememberedTable(pairs, manage) {
         : "";
     const label = "<bdi>" + escapeText(name) + "</bdi>" + suffix;
     const source = "<bdi>" + escapeText(folder) + "</bdi>";
-    const project = manage
-      ? '<button class="pair-name" disabled data-action="pair-open-' +
-        i +
-        '" title="Open project">' +
-        label +
-        ico("arrow") +
-        "</button>"
-      : label;
+    const project =
+      '<button class="pair-name" disabled data-action="pair-open-' +
+      i +
+      '" title="Open project">' +
+      label +
+      ico("arrow") +
+      "</button>";
     const more = manage
       ? '<td><button class="pair-more" aria-label="Folder options for ' +
         escapeText(name + suffix) +
@@ -90,8 +89,8 @@ async function refreshRemembered(data, id) {
     row.cells[1].textContent = pending;
     row.cells[2].textContent = saved;
     row.querySelector('[role="status"]').textContent = notice;
+    row.querySelector("button").disabled = !verified;
     if (manage) {
-      row.querySelector("button").disabled = !verified;
       const hint = $("pair-info-" + index).querySelector("small");
       if (hint) hint.hidden = verified;
       if (pair.selected) {
@@ -136,6 +135,7 @@ async function pairAction(button) {
     if (epoch !== id || response.state === "cancelled") return;
     if (response.state !== "done") throw Error();
     snapshot = {};
+    resetJourney();
     directoryLoaded = false;
     await visit("view", 6);
   } catch {

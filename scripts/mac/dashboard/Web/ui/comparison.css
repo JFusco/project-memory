@@ -104,9 +104,6 @@
   .sample {
     padding-inline: 5px;
   }
-  .switcher button {
-    margin-right: 12px;
-  }
 }
 .comparison .ico,
 .switcher .ico {
@@ -123,4 +120,54 @@
 }
 #workspace[data-layout="overview"] .sheet > .row:first-child {
   margin-bottom: 12px;
+}
+.comparison .project-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  color: var(--color-ink);
+  padding: 6px 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.comparison .project-link:hover, .comparison tr:hover .project-link {
+  color: var(--color-accent);
+  background: transparent;
+}
+.comparison tr:has(.project-link) { cursor: pointer; }
+.comparison th .project-link .ico { flex-shrink: 0; }
+.read-warning {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--color-warning);
+  background: color-mix(in srgb,currentColor 7%, transparent);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 13px;
+  margin: 0 0 14px;
+}
+.read-warning button { margin-left: auto; }
+@media (max-width: 1220px) {
+  .comparison :is(th, td) { font-size: 14px; padding-inline: 3px; }
+  .comparison th[scope="col"] { font-size: 12px; }
+  .comparison .sample { padding-inline: 5px; }
+  .comparison .distribution { width: 12%; }
+}
+
+/* Keep names, recency and counts on the same tracks across client groups. */
+.comparison table:has(.client-total) {
+  table-layout: fixed;
+}
+.comparison table:has(.client-total) th:first-child {
+  width: 45%;
+  padding-left: 14px;
+}
+.comparison table:has(.client-total) :is(th, td):nth-child(2) {
+  width: 26%;
+  text-align: center;
+}
+.comparison table:has(.client-total) :is(th, td):last-child {
+  padding-right: clamp(32px, 11%, 120px);
 }

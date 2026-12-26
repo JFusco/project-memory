@@ -353,6 +353,8 @@ ${readFileSync(web + "segments.js", "utf8")}
 ${readFileSync(web + "lesson-directory.js", "utf8")}
 ${readFileSync(web + "lesson-section.js", "utf8")}
 ${readFileSync(web + "remembered.js", "utf8")}
+${readFileSync(web + "project-detail.js", "utf8")}
+${readFileSync(web + "journey.js", "utf8")}
 ${readFileSync(web + "navigation.js", "utf8")}
 (async () => { ${scenario} })()
 `,
@@ -1665,15 +1667,15 @@ test("Lessons shows only project names and keeps unknown counts distinct from ze
    assert.doesNotMatch(dir.innerHTML,/Events|12,345|Prompts|class="mix"/);
    const counts=$("lesson-totals");
    assert.match(counts.innerHTML,/For review.*—.*Saved.*—/s);
-   assert.doesNotMatch(dir.innerHTML,/<Calendar>|Private custom folder|<button|data-action/);
+   assert.doesNotMatch(dir.innerHTML,/<Calendar>|Private custom folder|data-action="(?:project|pair-|saved)/);
    assert.match(screenRoot.innerHTML,/Choose project/);
    assert.doesNotMatch(screenRoot.innerHTML,/on this page|<Calendar>/);
    assert.deepEqual(await click("lesson-desktop"),[{action:"lessonSection",generation:1,dark:true}]);
    await click("lesson-desktop");
    assert.equal($("workspace").hasAttribute("data-desktop-section"),false);
    await visit("view",0);
-   assert.equal(dir.hidden,true);
-   assert.equal(dir.innerHTML,"");
+   assert.equal(dir.hidden,false);
+   assert.doesNotMatch(dir.innerHTML,/Calendar/);
    session.labels={project:"Other",saved:"Chosen"};
    replies.lessonList={treeLabel:"123456789abc",value:{items:[],more:false,withheld:3,full:false,totals:{pending:0,saved:12345}}};
    replies.projectDirectory={automatic:[],incomplete:false};
@@ -1705,7 +1707,7 @@ test("leaving Lessons discards an unfinished directory before any inbox request"
    await visit("view",4);
    pending.resolve({automatic:[{name:"Stale",value:{totals:{total:0}}}]});
    await reading;
-   assert.equal($("lesson-directory").innerHTML,"");
+   assert.doesNotMatch($("lesson-directory").innerHTML,/Stale/);
    assert.ok(!calls.some(c=>c.action==="lessonList"));
    assert.match(screenRoot.innerHTML,/Connections/);
  `,
@@ -1760,7 +1762,8 @@ test("remembered totals stay separate from capture and expire on navigation", as
     replies.rememberedCount = {totals:{pending:0,saved:12500}};
     await visit("view",0);
     await settle();
-    assert.doesNotMatch(region.innerHTML,/<button|<Calendar>/);
+    assert.doesNotMatch(region.innerHTML,/pair-forget|<Calendar>/);
+    assert.match(region.innerHTML,/pair-open-0/);
     assert.match(region.innerHTML,/&lt;Calendar&gt;.*A&amp;B/s);
     assert.equal($("pair-0").cells[1].textContent,"0");
     assert.equal($("pair-1").cells[2].textContent,"12,500");
@@ -1771,7 +1774,7 @@ test("remembered totals stay separate from capture and expire on navigation", as
     assert.match(region.innerHTML,/pair-open-0.*pair-more-1.*id="pair-info-1" hidden.*pair-forget-1/s);
     assert.doesNotMatch(screenRoot.innerHTML,/lesson-welcome|By project/);
     assert.equal($("lesson-totals").hidden,true);
-    assert.match($("lesson-directory").innerHTML,/<details id="capture-list">/);
+    assert.match($("lesson-directory").innerHTML,/<div id="capture-list">/);
     const more=Object.assign(node("more"),{dataset:{action:"pair-more-1"}});
     $("pair-info-1").hidden=true;
     const before=calls.length;
@@ -1792,6 +1795,151 @@ test("remembered totals stay separate from capture and expire on navigation", as
     await settle();
     assert.equal($("pair-0").cells[1].textContent,"—");
     assert.ok(!calls.slice(n).some(c=>c.action==="rememberedCount"));
+  `,
+  );
+});
+
+test("duplicate project rows open their own aggregate and history never selects a checkout", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels = {};
+    const totals = total => ({totals:{total, prompt:total, tool:0, stop:0, checkpoint:0}, skipped:0});
+    replies.projectTotals = {automatic:[{name:"<A>",value:totals(8)},{name:"<A>",value:totals(23)}],value:[]};
+    await visit("view",0);
+    screenRoot.parentElement.scrollTop = 83;
+    const button = {dataset:{action:"overview-automatic-1"}};
+    $("lesson-directory").contains = () => false;
+    await inspectProject(button.dataset.action,button);
+    assert.equal(page,7);
+    assert.match(screenRoot.innerHTML,/&lt;A&gt; · 2.*23 on file/s);
+    assert.match($("trail").innerHTML,/Projects.*&lt;A&gt; · 2/);
+    await moveDashboard(false);
+    assert.equal(page,0);
+    assert.equal(screenRoot.parentElement.scrollTop,83);
+    await moveDashboard(true);
+    assert.equal(page,7);
+    assert.match(screenRoot.innerHTML,/23 on file/);
+    await moveDashboard(false);
+    await visit("view",4);
+    await moveDashboard(true);
+    assert.equal(page,4);
+    assert.ok(!calls.some(c=>["project","saved","openRemembered","lessonList"].includes(c.action)));
+    replies.close={labels:{},generation:5};
+    await visit("close",6);
+    assert.equal(pastViews.length,0);
+    assert.equal(futureViews.length,0);
+  `,
+  );
+});
+
+test("wide tables keep horizontal gestures until the corresponding edge", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    const room = scrollLeft => panRoom({scrollLeft, scrollWidth:1100, clientWidth:800});
+    assert.deepEqual(room(0), [false,true]);
+    assert.deepEqual(room(30), [true,true]);
+    assert.deepEqual(room(300), [true,false]);
+    assert.deepEqual(panRoom(null), [false,false]);
+  `,
+  );
+});
+
+test("a failed comparison updates the breadcrumb and keeps a route back", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    await visit("view",0);
+    const read = hold("projectClients");
+    const opening = visit("view",4);
+    await settle();
+    read.reject(Error("private"));
+    await opening;
+    assert.match(screenRoot.innerHTML,/Couldn’t load this view/);
+    assert.match($("trail").innerHTML,/Connections.*By project/);
+    await moveDashboard(false);
+    assert.equal(page,0);
+  `,
+  );
+});
+
+test("private details and refreshed aggregates never create duplicate swipe destinations", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved = "Approved";
+    replies.catalog = {value:["Calendar review"]};
+    replies.handoff = {value:{savedAt:1000,done:{},checked:{},blocked:{},next:"Review",warnings:[]}};
+    await visit("view", 1);
+    await visit("task", 1, 0);
+    assert.ok(snapshot.detail);
+    await moveDashboard(false);
+    assert.equal(page,1);
+    assert.equal(futureViews.length,0);
+    await moveDashboard(true);
+    await moveDashboard(false);
+    assert.equal(page,0);
+    assert.equal(calls.filter(c=>c.action==="handoff").length,1);
+    await visit("view",4);
+    await visit("view",0);
+    await visit("view",7,undefined,undefined,{origin:0,item:{name:"Demo"},asOf:1000});
+    await visit("refresh");
+    assert.equal(page,0);
+    await moveDashboard(false);
+    assert.equal(page,4);
+  `,
+  );
+});
+
+test("an interrupted comparison keeps the earlier page scroll position", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    screenRoot.parentElement.scrollTop = 87;
+    const delayed = hold("projectClients");
+    const opening = visit("view",4);
+    await settle();
+    screenRoot.parentElement.scrollTop = 0;
+    await visit("view",1);
+    delayed.resolve({value:[]});
+    await opening;
+    await moveDashboard(false);
+    assert.equal(page,0);
+    assert.equal(screenRoot.parentElement.scrollTop,87);
+  `,
+  );
+});
+
+test("refresh during a page switch preserves both directions and the original scroll", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    screenRoot.parentElement.scrollTop = 73;
+    const first = hold("projectClients");
+    const switchPage = visit("view",4);
+    await settle();
+    replies.projectClients = {value:[]};
+    await visit("refresh");
+    first.resolve({value:[]});
+    await switchPage;
+    assert.equal(page,4);
+    const list = hold("projectTotals");
+    const back = moveDashboard(false);
+    await settle();
+    assert.equal(page,0);
+    const refresh = visit("refresh");
+    list.resolve({value:[]});
+    await Promise.all([back,refresh]);
+    assert.equal(screenRoot.parentElement.scrollTop,73);
+    await moveDashboard(true);
+    assert.equal(page,4);
   `,
   );
 });
