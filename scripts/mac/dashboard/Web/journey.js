@@ -38,7 +38,7 @@ function resetJourney() {
   navigationState();
 }
 function rememberPosition() {
-  if (!currentView) return;
+  if (!currentView || currentView.epoch !== epoch) return;
   if ($("client-search")) currentView.clientSearch = $("client-search").value;
   currentView.top = screenRoot.parentElement.scrollTop;
   currentView.search = $("directory-filter")?.value || "";
@@ -51,8 +51,7 @@ function destination() {
     page,
     byClient: (page === 4 || snapshot.aggregate?.origin === 4) && byClient,
     detail: snapshot.aggregate,
-    task: !!snapshot.detail,
-    record: !!snapshot.record,
+    privateDetail: !!(snapshot.detail || snapshot.record),
   };
   if (lesson) state.lessons = { kind: lesson.kind, page: lesson.page };
   if (page === 5) state.activity = { ...activity };
@@ -109,11 +108,16 @@ function finishJourney(action, client) {
     currentView.key !== key &&
     action !== "refresh"
   ) {
-    pastViews.push(currentView);
+    // Keep the parent list, never replay a task or record index.
+    if (!currentView.state.privateDetail) pastViews.push(currentView);
     if (pastViews.length > 32) pastViews.shift();
     futureViews.length = 0;
   }
-  currentView = { key, state: next };
+  if (!restoring) {
+    if (pastViews.at(-1)?.key === key) pastViews.pop();
+    if (futureViews.at(-1)?.key === key) futureViews.pop();
+  }
+  currentView = { key, state: next, epoch };
   breadcrumbs(client);
   pan = panRoom(document.querySelector(".comparison:hover"));
   navigationState();
@@ -131,8 +135,12 @@ async function moveDashboard(forward, revision = navigationRevision) {
   rememberPosition();
   const target = stack.pop();
   const state = target.state;
-  const opposite = forward ? pastViews : futureViews;
-  opposite.push(currentView);
+  const opposite = currentView.state.privateDetail
+    ? null
+    : forward
+      ? pastViews
+      : futureViews;
+  opposite?.push(currentView);
   restoring = { state, from: stack, to: opposite, target };
   restoring.epoch = epoch + 1;
   try {
@@ -140,13 +148,6 @@ async function moveDashboard(forward, revision = navigationRevision) {
       byClient = state.byClient;
     await visit("view", state.page, undefined, state.lessons, state.detail);
     if (restoring?.target !== target || page !== state.page) return;
-    // Private details reopen at their freshly read list, never a stale index.
-    if (state.task || state.record) {
-      if (stack.at(-1)?.key === currentView.key) {
-        Object.assign(target, stack.pop());
-        navigationState();
-      }
-    }
     if (state.client && !snapshot.failed) {
       showApps(target.clientSearch || "");
       if (appNames.has(state.client)) showClient(state.client);

@@ -179,7 +179,7 @@ function failed(error, outcome) {
 async function visit(action, where = page, index, lessonTarget, aggregate) {
   if (restoring && restoring.epoch !== epoch + 1) {
     restoring.from.push(restoring.target);
-    restoring.to.pop();
+    restoring.to?.pop();
     restoring = undefined;
   }
   if (!restoring) rememberPosition();
@@ -402,8 +402,10 @@ async function visit(action, where = page, index, lessonTarget, aggregate) {
   } finally {
     if (epoch === id) {
       stopLoading();
-      if (cancelledClient) breadcrumbs(cancelledClient);
-      else finishJourney(action);
+      if (cancelledClient) {
+        currentView.epoch = epoch;
+        breadcrumbs(cancelledClient);
+      } else finishJourney(action);
     }
   }
 }

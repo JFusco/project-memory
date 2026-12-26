@@ -1866,3 +1866,52 @@ test("a failed comparison updates the breadcrumb and keeps a route back", async 
   `,
   );
 });
+
+test("private details and refreshed aggregates never create duplicate swipe destinations", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels.saved = "Approved";
+    replies.catalog = {value:["Calendar review"]};
+    replies.handoff = {value:{savedAt:1000,done:{},checked:{},blocked:{},next:"Review",warnings:[]}};
+    await visit("view", 1);
+    await visit("task", 1, 0);
+    assert.ok(snapshot.detail);
+    await moveDashboard(false);
+    assert.equal(page,1);
+    assert.equal(futureViews.length,0);
+    await moveDashboard(true);
+    await moveDashboard(false);
+    assert.equal(page,0);
+    assert.equal(calls.filter(c=>c.action==="handoff").length,1);
+    await visit("view",4);
+    await visit("view",0);
+    await visit("view",7,undefined,undefined,{origin:0,item:{name:"Demo"},asOf:1000});
+    await visit("refresh");
+    assert.equal(page,0);
+    await moveDashboard(false);
+    assert.equal(page,4);
+  `,
+  );
+});
+
+test("an interrupted comparison keeps the earlier page scroll position", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    screenRoot.parentElement.scrollTop = 87;
+    const delayed = hold("projectClients");
+    const opening = visit("view",4);
+    await settle();
+    screenRoot.parentElement.scrollTop = 0;
+    await visit("view",1);
+    delayed.resolve({value:[]});
+    await opening;
+    await moveDashboard(false);
+    assert.equal(page,0);
+    assert.equal(screenRoot.parentElement.scrollTop,87);
+  `,
+  );
+});
