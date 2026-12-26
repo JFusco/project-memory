@@ -58,7 +58,7 @@ import AppKit
     picker(operation)
     target.setAccessibilityLabel("Checkout")
     operation.setAccessibilityLabel("Action")
-    button(back, "←  Back", colors.mint)
+    button(back, "Done", colors.mint)
     button(refresh, "Refresh", colors.bright)
     button(desktop, "Desktop drafts", colors.bright)
     button(cancel, "Go back", colors.bright)

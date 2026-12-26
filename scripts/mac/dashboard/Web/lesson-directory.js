@@ -13,8 +13,14 @@ function directoryBody(data) {
       "<p>No projects with capture enabled in the default activity folder.</p>"
     );
   const list = rows.map(
-    ({ name }) =>
-      "<li>" + ico("folder") + "<bdi>" + escapeText(name) + "</bdi></li>",
+    ({ name, route }) =>
+      "<li>" +
+      btn(
+        ico("folder") + "<bdi>" + escapeText(name) + "</bdi>",
+        route,
+        "project-link",
+      ) +
+      "</li>",
   );
   return (
     "<label>" +
@@ -27,10 +33,8 @@ function directoryBody(data) {
   );
 }
 
-async function readDirectory(id, remembered) {
-  const directory = $("lesson-directory");
+async function readDirectory(id) {
   directoryLoaded = false;
-  directory.innerHTML = '<p role="status">Reading projects…</p>';
   let data;
   try {
     data = await post("projectDirectory", { generation });
@@ -39,19 +43,30 @@ async function readDirectory(id, remembered) {
   }
   if (id !== epoch) return;
   directoryLoaded = true;
+  showDirectory(data);
+}
+function showDirectory(data, filter = $("directory-filter")?.value || "") {
+  directorySnapshot = { automatic: data?.automatic, asOf: Date.now() };
+  const directory = $("lesson-directory");
   const count = data?.automatic?.length ?? 0;
   directory.innerHTML =
-    '<details id="capture-list"' +
-    (remembered && data?.automatic && !data.incomplete ? "" : " open") +
-    '><summary>Capture enabled <small id="directory-count" role="status" aria-label="Projects shown">' +
+    '<div id="capture-list"><div class="rail-heading">Projects <small id="directory-count" role="status" aria-label="Projects shown">' +
     (count ? number(count) : "") +
-    "</small></summary>" +
+    "</small></div>" +
     directoryBody(data) +
-    "</details>";
+    "</div>";
+  const search = $("directory-filter");
+  if (filter && search) {
+    search.value = filter;
+    filterDirectory(search);
+  }
 }
 
 document.addEventListener("input", ({ target }) => {
   if (target.id !== "directory-filter") return;
+  filterDirectory(target);
+});
+function filterDirectory(target) {
   const filter = target.value.trim().toLocaleLowerCase();
   let visible = 0;
   for (const row of $("lesson-directory").querySelectorAll("li")) {
@@ -63,7 +78,7 @@ document.addEventListener("input", ({ target }) => {
   }
   $("directory-count").textContent = number(visible);
   $("no-project-match").hidden = visible !== 0;
-});
+}
 
 // Keep counts beside the checkout picker, separate from capture names.
 function showLessonTotals(inbox, result) {

@@ -266,6 +266,8 @@ try {
         "Activity",
         "Bridge",
         "DashboardMessages",
+        "NavigationWindow",
+        "SwipeFeedback",
         "PanelIntro",
         "CodexDesktopInstallation",
         "CursorInstallation",

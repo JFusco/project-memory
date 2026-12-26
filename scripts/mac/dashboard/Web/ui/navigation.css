@@ -1,6 +1,6 @@
 .container {
   display: grid;
-  grid-template-columns: 212px minmax(0, 1fr);
+  grid-template-columns: 224px minmax(0, 1fr);
   min-height: 688px;
 }
 .sidebar {

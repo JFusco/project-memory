@@ -25,14 +25,16 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.appearance = NSAppearance(named: .darkAqua)
     let rect = NSRect(x: 0, y: 0, width: 1190, height: 780)
-    window = NSWindow(
+    window = NavigationWindow(
       contentRect: rect, styleMask: [.titled, .closable, .resizable, .miniaturizable],
       backing: .buffered, defer: false)
     window.delegate = self
     window.title = "Project Memory"
     window.isReleasedWhenClosed = false
     window.backgroundColor = NSColor(srgbRed: 2 / 255, green: 5 / 255, blue: 12 / 255, alpha: 1)
-    window.contentMinSize = NSSize(width: 880, height: 640)
+    let visible = window.screen?.visibleFrame.size ?? rect.size
+    let chrome = window.frame.height - window.contentRect(forFrameRect: window.frame).height
+    window.contentMinSize = NSSize(width: min(1100, visible.width), height: min(720, visible.height - chrome))
     window.isRestorable = false
     window.center()
     installMenus()
@@ -78,7 +80,10 @@ final class Dashboard: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavi
     cfg.userContentController.addScriptMessageHandler(
       handler, contentWorld: .page, name: "dashboard")
     cfg.setURLSchemeHandler(assets, forURLScheme: LocalAssets.scheme)
+    let journey = (window as? NavigationWindow)?.journey
+    if let journey { cfg.userContentController.add(journey, name: "journey") }
     web = LocalWebView(frame: window.contentLayoutRect, configuration: cfg)
+    journey?.web = web
     handler.owner = web
     handler.dashboard = self
     web.allowsMagnification = false

@@ -62,6 +62,17 @@ extension Smoke {
   static func unassignedCheck() async throws {
     try unassignedInputCheck()
     try await ready()
+    try await click("#draft-inbox")
+    for _ in 0..<200 {
+      if unassigned?.rows.count == 2 { break }
+      try await pause(100)
+    }
+    guard let inbox = unassigned, !inbox.inline, inbox.rows.count == 2,
+      !inbox.back.isHidden, inbox.primary.isEnabled else { throw Refusal.invalid }
+    try await capture("desktop-inbox")
+    inbox.back.performClick(nil)
+    try await pause(200)
+    guard unassigned == nil else { throw Refusal.invalid }
     try await openLessonsFromHome()
     try await press("lesson-desktop")
     try await screen("Lessons")

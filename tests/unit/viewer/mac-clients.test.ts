@@ -113,7 +113,7 @@ test("cancelling project selection preserves client search and details", async (
   t.mock.timers.enable({ apis: ["setTimeout"] });
   await runInNewContext(
     `
-    const node = () => ({focus(){},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},querySelectorAll:()=>[]});
+    const node = () => ({focus(){},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},querySelector:()=>null,querySelectorAll:()=>[]});
     const screen = {
       ...node(), parentElement: {},
       set innerHTML(html) {
@@ -139,7 +139,7 @@ test("cancelling project selection preserves client search and details", async (
     const window = {webkit:{messageHandlers:{dashboard:{postMessage}}}};
     ${source}
     ${readFileSync(web + "loading.js", "utf8")}
-    ${["lesson-directory", "lesson-section", "lesson-actions", "inbox", "navigation"].map((name) => readFileSync(web + name + ".js", "utf8")).join("\n")}
+    ${["lesson-directory", "lesson-section", "lesson-actions", "inbox", "project-detail", "journey", "navigation"].map((name) => readFileSync(web + name + ".js", "utf8")).join("\n")}
     async function cancelPicker() {
       const selecting = visit("project");
       tick(500);

@@ -63,7 +63,7 @@ function inboxBody(result, { kind, page, outcome }) {
   if (Object.hasOwn(folderIssues, result.state))
     return panel(
       folderIssues[result.state],
-      btn("Setup", "3"),
+      result.state === "missing" ? btn("Choose saved tasks folder…","saved") : btn("Setup", "3"),
       "<p>Choose a saved tasks folder that supports private lessons for this project.</p>",
     );
   if (result.state === "learning-off")
@@ -129,7 +129,7 @@ function inboxBody(result, { kind, page, outcome }) {
   const text = pending
     ? "This list is for the selected project. Desktop drafts appear separately."
     : "Lessons you save from For review will appear here.";
-  return warning + panel(title, "", `<p>${text}</p>`);
+  return warning + panel(title, pending ? btn("Check client access", "2") : "", `<p>${text}</p>`);
 }
 
 // Both lists page visible groups. Withheld counts span the whole checkout.
@@ -150,7 +150,7 @@ function lessonHeader() {
     '<div class="row lesson-header"><h1 tabindex="-1">Lessons</h1>' +
     '<button id="desktop-drafts" class="btn" data-action="lesson-desktop" aria-pressed="false">' +
     ico("monitor") +
-    "Desktop drafts</button>" +
+    "Preview Desktop drafts below</button>" +
     '</div><div id="remembered-list"></div>'
   );
 }
@@ -161,8 +161,8 @@ function lessonWelcome(remembered) {
     lessonHeader() +
     '<div class="lesson-welcome">' +
     ico("book") +
-    "<h2>Open a project’s lessons</h2><p>Choose a Git folder and its saved tasks folder. Select Remember for counts to see totals next time.</p>" +
-    btn("Choose project", "project", "btn main") +
+    "<h2>Open a project’s lessons</h2><p>Capture activity and lessons are separate. Choose a Git folder and its saved tasks folder, then select Remember for counts. Unassigned Codex Desktop suggestions appear in Desktop drafts.</p>" +
+    btn("Choose project folder…", "project", "btn main") +
     "</div>"
   );
 }

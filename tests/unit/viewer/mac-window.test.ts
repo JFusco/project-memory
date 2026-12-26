@@ -353,6 +353,8 @@ ${readFileSync(web + "segments.js", "utf8")}
 ${readFileSync(web + "lesson-directory.js", "utf8")}
 ${readFileSync(web + "lesson-section.js", "utf8")}
 ${readFileSync(web + "remembered.js", "utf8")}
+${readFileSync(web + "project-detail.js", "utf8")}
+${readFileSync(web + "journey.js", "utf8")}
 ${readFileSync(web + "navigation.js", "utf8")}
 (async () => { ${scenario} })()
 `,
@@ -1665,15 +1667,15 @@ test("Lessons shows only project names and keeps unknown counts distinct from ze
    assert.doesNotMatch(dir.innerHTML,/Events|12,345|Prompts|class="mix"/);
    const counts=$("lesson-totals");
    assert.match(counts.innerHTML,/For review.*—.*Saved.*—/s);
-   assert.doesNotMatch(dir.innerHTML,/<Calendar>|Private custom folder|<button|data-action/);
+   assert.doesNotMatch(dir.innerHTML,/<Calendar>|Private custom folder|data-action="(?:project|pair-|saved)/);
    assert.match(screenRoot.innerHTML,/Choose project/);
    assert.doesNotMatch(screenRoot.innerHTML,/on this page|<Calendar>/);
    assert.deepEqual(await click("lesson-desktop"),[{action:"lessonSection",generation:1,dark:true}]);
    await click("lesson-desktop");
    assert.equal($("workspace").hasAttribute("data-desktop-section"),false);
    await visit("view",0);
-   assert.equal(dir.hidden,true);
-   assert.equal(dir.innerHTML,"");
+   assert.equal(dir.hidden,false);
+   assert.doesNotMatch(dir.innerHTML,/Calendar/);
    session.labels={project:"Other",saved:"Chosen"};
    replies.lessonList={treeLabel:"123456789abc",value:{items:[],more:false,withheld:3,full:false,totals:{pending:0,saved:12345}}};
    replies.projectDirectory={automatic:[],incomplete:false};
@@ -1705,7 +1707,7 @@ test("leaving Lessons discards an unfinished directory before any inbox request"
    await visit("view",4);
    pending.resolve({automatic:[{name:"Stale",value:{totals:{total:0}}}]});
    await reading;
-   assert.equal($("lesson-directory").innerHTML,"");
+   assert.doesNotMatch($("lesson-directory").innerHTML,/Stale/);
    assert.ok(!calls.some(c=>c.action==="lessonList"));
    assert.match(screenRoot.innerHTML,/Connections/);
  `,
@@ -1760,7 +1762,8 @@ test("remembered totals stay separate from capture and expire on navigation", as
     replies.rememberedCount = {totals:{pending:0,saved:12500}};
     await visit("view",0);
     await settle();
-    assert.doesNotMatch(region.innerHTML,/<button|<Calendar>/);
+    assert.doesNotMatch(region.innerHTML,/pair-forget|<Calendar>/);
+    assert.match(region.innerHTML,/pair-open-0/);
     assert.match(region.innerHTML,/&lt;Calendar&gt;.*A&amp;B/s);
     assert.equal($("pair-0").cells[1].textContent,"0");
     assert.equal($("pair-1").cells[2].textContent,"12,500");
@@ -1771,7 +1774,7 @@ test("remembered totals stay separate from capture and expire on navigation", as
     assert.match(region.innerHTML,/pair-open-0.*pair-more-1.*id="pair-info-1" hidden.*pair-forget-1/s);
     assert.doesNotMatch(screenRoot.innerHTML,/lesson-welcome|By project/);
     assert.equal($("lesson-totals").hidden,true);
-    assert.match($("lesson-directory").innerHTML,/<details id="capture-list">/);
+    assert.match($("lesson-directory").innerHTML,/<div id="capture-list">/);
     const more=Object.assign(node("more"),{dataset:{action:"pair-more-1"}});
     $("pair-info-1").hidden=true;
     const before=calls.length;
@@ -1792,6 +1795,41 @@ test("remembered totals stay separate from capture and expire on navigation", as
     await settle();
     assert.equal($("pair-0").cells[1].textContent,"—");
     assert.ok(!calls.slice(n).some(c=>c.action==="rememberedCount"));
+  `,
+  );
+});
+
+test("duplicate project rows open their own aggregate and history never selects a checkout", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    session.labels = {};
+    const totals = total => ({totals:{total, prompt:total, tool:0, stop:0, checkpoint:0}, skipped:0});
+    replies.projectTotals = {automatic:[{name:"<A>",value:totals(8)},{name:"<A>",value:totals(23)}],value:[]};
+    await visit("view",0);
+    screenRoot.parentElement.scrollTop = 83;
+    const button = {dataset:{action:"overview-automatic-1"}};
+    $("lesson-directory").contains = () => false;
+    await inspectProject(button.dataset.action,button);
+    assert.equal(page,7);
+    assert.match(screenRoot.innerHTML,/&lt;A&gt; · 2.*23 on file/s);
+    assert.match($("trail").innerHTML,/Projects.*&lt;A&gt; · 2/);
+    await moveDashboard(false);
+    assert.equal(page,0);
+    assert.equal(screenRoot.parentElement.scrollTop,83);
+    await moveDashboard(true);
+    assert.equal(page,7);
+    assert.match(screenRoot.innerHTML,/23 on file/);
+    await moveDashboard(false);
+    await visit("view",4);
+    await moveDashboard(true);
+    assert.equal(page,4);
+    assert.ok(!calls.some(c=>["project","saved","openRemembered","lessonList"].includes(c.action)));
+    replies.close={labels:{},generation:5};
+    await visit("close",6);
+    assert.equal(pastViews.length,0);
+    assert.equal(futureViews.length,0);
   `,
   );
 });

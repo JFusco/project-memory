@@ -27,6 +27,10 @@ extension Dashboard {
     edit.addItem(
       withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
     bar.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = edit
+    let navigate = NSMenu(title: "Go")
+    navigate.addItem(withTitle: "Back", action: #selector(previousPage), keyEquivalent: "[").target = self
+    navigate.addItem(withTitle: "Forward", action: #selector(nextPage), keyEquivalent: "]").target = self
+    bar.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = navigate
     let windows = NSMenu(title: "Window")
     windows.addItem(
       withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
@@ -35,6 +39,9 @@ extension Dashboard {
     bar.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = windows
     NSApp.mainMenu = bar
   }
+
+  @objc func previousPage() { (window as? NavigationWindow)?.journey.move(false) }
+  @objc func nextPage() { (window as? NavigationWindow)?.journey.move(true) }
 
   static func choose(_ source: String) -> URL? {
     let panel = NSOpenPanel()

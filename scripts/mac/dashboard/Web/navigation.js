@@ -15,13 +15,18 @@ $("primary").innerHTML = [0, 4, 6]
 side.innerHTML = [5, 1, 2]
   .map((i) => btn(ico(screens[i][1]) + screens[i][0], i, "nav-item"))
   .join("");
+$("draft-inbox").innerHTML = ico("monitor") + "Desktop drafts";
+$("source-settings").innerHTML = ico("shield") + "Lesson sources";
 function picker() {
-  $("picker").innerHTML =
-    (page === 6 && !labels.project ? "" : ico("folder")) +
-    "<span>" +
-    escapeText(labels.project || (page === 6 ? "Choose project" : "Projects")) +
-    "</span>" +
-    ico("down");
+  $("picker").innerHTML = labels.project
+    ? ico("folder") +
+      "<span>" +
+      escapeText(labels.project) +
+      "</span>" +
+      ico("down")
+    : ico("folder") + "<span>Open other folder…</span>";
+  if (labels.project) $("picker").setAttribute("aria-expanded", "false");
+  else $("picker").removeAttribute("aria-expanded");
   $("projects").innerHTML =
     btn(labels.project ? "Change project" : "Choose project", "project", "") +
     (labels.project
@@ -30,7 +35,7 @@ function picker() {
 }
 function menu(open) {
   $("projects").hidden = !open;
-  $("picker").setAttribute("aria-expanded", String(open));
+  if (labels.project) $("picker").setAttribute("aria-expanded", String(open));
   if (open) $("projects").firstElementChild.focus();
 }
 $("picker").onclick = () =>
@@ -56,20 +61,21 @@ function begin(action, kind = "list", index) {
   };
   const global = page === 0 || page === 4;
   const inbox = page === 6 && !route.reports;
-  $("rail").hidden = global;
-  $("lesson-directory").hidden = !inbox;
+  $("rail").hidden = false;
+  $("lesson-directory").hidden = false;
   showLessonTotals(inbox);
-  if (!inbox) {
-    $("lesson-directory").innerHTML = "";
-    directoryLoaded = false;
-  }
+  if (!inbox) directoryLoaded = false;
   $("workspace").setAttribute("data-layout", global ? "overview" : "detail");
   $("primary")
     .querySelectorAll("button")
     .forEach((b) => {
       const current =
         Number(b.dataset.action) ===
-        (inbox ? 6 : page === 4 || page === 2 ? 4 : 0);
+        (inbox
+          ? 6
+          : page === 4 || page === 2 || snapshot.aggregate?.origin === 4
+            ? 4
+            : 0);
       if (current)
         b.setAttribute("aria-current", global || inbox ? "page" : "location");
       else b.removeAttribute("aria-current");
@@ -167,7 +173,13 @@ function failed(error, outcome) {
   if (notice)
     screenRoot.querySelector("#lesson-outcome")?.focus({ preventScroll: true });
 }
-async function visit(action, where = page, index, lessonTarget) {
+async function visit(action, where = page, index, lessonTarget, aggregate) {
+  if (restoring && restoring.epoch !== epoch + 1) resetJourney();
+  if (!restoring) rememberPosition();
+  if (where === 7 && !aggregate) {
+    if (action === "refresh") where = snapshot.aggregate.origin;
+    else aggregate = snapshot.aggregate;
+  }
   menu(false);
   const fromLessons = page === 6 && snapshot.lessonView?.kind !== "reports";
   const was = page,
@@ -193,8 +205,10 @@ async function visit(action, where = page, index, lessonTarget) {
   const priorView = action === "close" ? undefined : previous.lessonView;
   snapshot = where === 6 ? { lessonView: lessonTarget ?? priorView } : {};
   if (where !== 5 || page !== 5 || action === "close") activity = initial();
+  if (restoring?.state.activity) activity = { ...restoring.state.activity };
   if (action === "refresh") activity = { ...initial(), tab: activity.tab };
   page = where;
+  if (where === 7) snapshot.aggregate = aggregate;
   const selected =
     where === 6 && lessonTarget && !lessonTarget.outcome
       ? "lesson-" + lessonTarget.kind
@@ -207,7 +221,7 @@ async function visit(action, where = page, index, lessonTarget) {
     action === "view" &&
     screenRoot.querySelector('.segments [data-action="' + selected + '"]');
   let change = begin(action, index === undefined ? "list" : action, index);
-  let panel;
+  let panel, cancelledClient;
   if (tab) panel = startPane(tab);
   else screenRoot.replaceChildren();
   try {
@@ -229,8 +243,11 @@ async function visit(action, where = page, index, lessonTarget) {
         screenRoot.replaceChildren();
         change = begin(action);
       }
+      if (!response.cancelled && !["view", "refresh"].includes(action))
+        resetJourney();
       picker();
       if (response.cancelled && clientView) {
+        cancelledClient = currentView?.state.client;
         snapshot = previous;
         screenRoot.replaceChildren(clientView);
         screenRoot.parentElement.scrollTop = scrollTop;
@@ -241,7 +258,7 @@ async function visit(action, where = page, index, lessonTarget) {
       clientReturn = undefined;
       if (response.cancelled) change.route.action = "cancelled";
       if (action === "project" && labels.project && !response.cancelled) {
-        if (page === 0 || page === 4) page = 3;
+        if (page === 0 || page === 4 || page === 7) page = 3;
         else if (page !== 3) page = 6;
         snapshot = {};
         activity = initial();
@@ -253,7 +270,7 @@ async function visit(action, where = page, index, lessonTarget) {
         (!fromLessons || action === "refresh" || !directoryLoaded)
       ) {
         startLoading(id, change.route);
-        await readDirectory(id, response.remembered?.length);
+        await readDirectory(id);
         if (epoch !== id) return;
       }
       if (page === 0 || (page === 6 && !change.route.reports)) {
@@ -266,7 +283,11 @@ async function visit(action, where = page, index, lessonTarget) {
           page === 0 ? "projectTotals" : "projectClients",
           { generation },
         );
+        if (epoch !== id) return;
         next.asOf = Date.now();
+        showDirectory(next.projects);
+      } else if (page === 7) {
+        next.aggregate = aggregate;
       } else if (labels.project && page !== 3) {
         if (action !== "close") startLoading(id, change.route);
         const reads = page === 5 ? requests() : {};
@@ -338,22 +359,24 @@ async function visit(action, where = page, index, lessonTarget) {
       return;
     }
     const html =
-      page === 0 || page === 4
-        ? comparison(next, page === 4) +
-          (page === 0 ? '<div id="remembered-list"></div>' : "")
-        : page === 3
-          ? setup()
-          : !labels.project
-            ? page === 6
-              ? lessonWelcome(next.remembered?.length)
-              : welcome(page)
-            : page === 1
-              ? tasks(next, index)
-              : page === 5
-                ? dashboard(next)
-                : page === 6
-                  ? lessons(next.lessons, next.lessonView)
-                  : connections(next);
+      page === 7
+        ? projectDetail(next.aggregate)
+        : page === 0 || page === 4
+          ? comparison(next, page === 4) +
+            (page === 0 ? '<div id="remembered-list"></div>' : "")
+          : page === 3
+            ? setup()
+            : !labels.project
+              ? page === 6
+                ? lessonWelcome(next.remembered?.length)
+                : welcome(page)
+              : page === 1
+                ? tasks(next, index)
+                : page === 5
+                  ? dashboard(next)
+                  : page === 6
+                    ? lessons(next.lessons, next.lessonView)
+                    : connections(next);
     const restoreTab = lessonTarget && next.lessonView?.kind !== "reports";
     render(html, epoch > 1 && !restoreTab, change);
     if (next.remembered || next.rememberedUnavailable)
@@ -369,13 +392,22 @@ async function visit(action, where = page, index, lessonTarget) {
   } catch {
     if (epoch === id) failed({ state: "unavailable" }, lessonTarget?.outcome);
   } finally {
-    if (epoch === id) stopLoading();
+    if (epoch === id) {
+      stopLoading();
+      if (!snapshot.failed && !cancelledClient) finishJourney(action);
+      else if (cancelledClient) navigationState();
+      else resetJourney();
+    }
   }
 }
 document.addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-action]");
+  const b =
+    e.target.closest("button[data-action]") ||
+    e.target.closest("tr")?.querySelector(".project-link");
   if (!b) return;
   const a = b.dataset.action;
+  if (a.startsWith("overview-")) return inspectProject(a, b);
+  if (a === "draft-inbox") return openDraftInbox(b);
   if (
     [2, 4].includes(page) &&
     b.classList.contains("app-choice") &&
@@ -390,12 +422,18 @@ document.addEventListener("click", (e) => {
     return visit("view", 6, undefined, { kind: "reports", page: 0 });
   if (a.startsWith("lesson-")) return lessonAction(b);
   if (page === 4 && (a === "by-client" || a === "by-project")) {
+    rememberPosition();
     byClient = a === "by-client";
     render(comparison(snapshot, true), false, begin("group"));
-    screenRoot.querySelector('[data-action="' + a + '"]').focus();
+    finishJourney("group");
+    screenRoot.querySelector('[data-action="' + a + '"]')?.focus();
     return;
   }
-  if (a === "6" && snapshot.lessonView?.kind === "reports")
+  if (a === "5" && b.classList.contains("crumb")) activity = initial();
+  if (
+    a === "6" &&
+    (snapshot.lessonView?.kind === "reports" || b.classList.contains("crumb"))
+  )
     visit("view", 6, undefined, { kind: "pending", page: 0 });
   else if (["0", "1", "2", "3", "4", "5", "6"].includes(a))
     visit("view", Number(a));

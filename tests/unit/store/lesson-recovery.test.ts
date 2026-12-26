@@ -147,7 +147,7 @@ for (const phase of ["before", "main-only", "during", "cleaning", "after"])
           clock,
         );
         assert.equal(restored.state, "list");
-        assert.ok("items" in restored);
+        assert.ok("items" in restored && restored.items);
         assert.equal(restored.items.length, 1);
         const sibling = init("Sibling");
         configure(home, sibling);

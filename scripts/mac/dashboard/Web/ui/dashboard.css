@@ -1,59 +1,46 @@
 body {
   color-scheme: dark;
 }
-.container {
-  grid-template-rows: 62px minmax(0, 1fr);
-}
 #mast {
-  grid-column: 1/-1;
-  padding: 0 24px;
+  min-height: 48px;
   border-bottom: 1px solid var(--color-line);
   background: var(--color-bar);
-  justify-content: flex-start;
-  gap: clamp(24px, 5vw, 74px);
+  padding: 5px 24px;
 }
-#mast .brand {
-  padding: 0;
-}
-#primary {
-  height: 100%;
-  gap: 26px;
-}
-#primary button {
-  height: 100%;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--color-muted);
-  font-weight: 600;
-  padding: 0;
-  border-bottom: 2px solid transparent;
-}
-#primary button[aria-current],
-#primary button:hover {
-  background: none;
-  color: var(--color-accent);
-  border-color: currentColor;
-}
-#mast > button {
-  margin-left: auto;
-}
-#rail[hidden] {
-  display: none;
-}
-#rail {
-  background: var(--color-bar);
-  padding-top: 18px;
-}
-#rail .on {
+#trail { flex-wrap: wrap; gap: 6px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+#trail button { padding: 4px 6px; color: var(--color-muted); border-radius: 5px; }
+#trail button:hover { color: var(--color-accent); }
+#trail span[aria-current] { color: var(--color-ink); font-weight: 600; }
+#primary { display: block; }
+#primary button[aria-current], #rail .on {
   background: var(--color-selected);
   color: var(--color-accent);
+  box-shadow: inset 3px 0 currentColor;
 }
+#mast > button { margin-left: auto; flex: none; }
+#rail { background: var(--color-bar); padding: 16px 12px; }
+#rail .brand { padding: 0 8px 16px; }
+#rail > *:not(#lesson-directory) { flex: none; }
+#rail #side button, #rail .nav-item, #source-settings {
+  font-size: 14px;
+  padding: 7px 10px;
+  min-height: 34px;
+  margin-bottom: 2px;
+}
+#rail .section { margin-top: 12px; }
+#rail .selector { margin-top: 12px; }
+#rail #lesson-directory { margin-top: 12px; min-height: 146px; flex: 1; }
+#rail #capture-list { display: flex; flex-direction: column; min-height: 0; }
+#rail #capture-list ul { flex: 1; }
+#rail #lesson-directory li { padding: 0; border: 0; min-height: 32px; }
+#rail #lesson-directory li button { margin: 0; padding: 7px 6px; font-size: 13px; }
+#rail #lesson-directory li bdi { overflow-wrap: anywhere; min-width: 0; }
+#rail #lesson-directory label { margin: 6px 0; }
+#rail #lesson-directory p { margin: 5px 0; }
+#rail #picker:not([aria-expanded]) { padding: 0 8px; border: none; background: transparent; color: var(--color-accent); }
+#rail #picker:not([aria-expanded]):hover { background: var(--color-hover); }
 #workspace {
   background: var(--color-canvas);
-}
-#workspace[data-layout="overview"] {
-  grid-column: 1/-1;
 }
 #workspace .notice {
   order: 2;
@@ -153,3 +140,17 @@ body {
     }
   }
 }
+.rail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  color: var(--color-muted);
+  padding: 0 8px;
+}
+.rail-heading small { font-variant-numeric: tabular-nums; }
+#rail .project-link bdi, #rail #picker span { min-width: 0; overflow-wrap: anywhere; }
+#rail #picker span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rail .project-link:focus-visible { outline-offset: -2px; }
+#rail #capture-list { overflow: auto; }
+#rail .project-link { justify-content: flex-start; }

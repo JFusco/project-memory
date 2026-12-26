@@ -13,6 +13,16 @@ struct UnassignedPage {
   let more: Bool
   let capacity: String
   let inspected: Bool
+  let setup: String?
+
+  var emptyMessage: String {
+    if let setup {
+      let reason = setup == "not-configured"
+        ? "Desktop drafts haven’t been set up on this Mac." : "No checkout is approved for Desktop drafts."
+      return reason + " Choose a Git folder and saved tasks folder, then open Lesson sources → Desktop drafts."
+    }
+    return "No unassigned drafts are waiting for review. Check Lessons for project drafts and saved items. If you expected a new draft, check Client access for approval and delivery status."
+  }
 
   static func validBinding(_ ref: String) -> Bool {
     ref.utf8.count == 64 && ref.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
@@ -20,11 +30,15 @@ struct UnassignedPage {
 
   init(_ value: Object) throws {
     let inspected = flag(value["inspected"]) == true
-    guard value.count == (inspected ? 6 : 5), value["inspected"] == nil || inspected,
+    setup = value["setup"] as? String
+    guard value.count == (inspected ? 6 : 5) + (setup == nil ? 0 : 1),
+      value["inspected"] == nil || inspected,
+      value["setup"] == nil || setup == "not-configured" || setup == "no-approvals",
       value["state"] as? String == "list",
       let rows = value["items"] as? [Object], rows.count <= 8,
       let withheld = integer(value["withheld"]), withheld + rows.count <= 8,
       let more = flag(value["more"]), let capacity = value["capacity"] as? String,
+      setup == nil || (rows.isEmpty && !more && withheld == 0 && capacity == "available"),
       ["available", "pending", "combined", "installation"].contains(capacity)
     else { throw Refusal.invalid }
 

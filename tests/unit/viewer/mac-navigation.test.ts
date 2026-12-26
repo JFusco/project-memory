@@ -21,6 +21,8 @@ const source = [
   "lesson-section",
   "projects",
   "matrix",
+  "project-detail",
+  "journey",
   "navigation",
 ]
   .map((name) => readFileSync(web + name + ".js", "utf8"))

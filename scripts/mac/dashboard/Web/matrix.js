@@ -80,7 +80,7 @@ function matrix(rows, now) {
     .map(
       (row) =>
         "<tr>" +
-        folderName(row.name) +
+        folderName(row) +
         (row.value
           ? sourcesOnFile
               .map(
@@ -108,36 +108,15 @@ function matrix(rows, now) {
     "<td>" +
     sum(entries) +
     "</td></tr>";
-  const clientsView = sourcesOnFile
-    .map((id) => {
-      const projects = read
-        .map((row) => {
-          const item = row.value.find((c) => c.agent === id);
-          return item?.total
-            ? '<div class="pair">' +
-                escapeText(row.name) +
-                observation(item, now) +
-                "</div>"
-            : "";
-        })
-        .join("");
-      return (
-        '<tr><th scope="row">' +
-        sourceHeading(id) +
-        '</th><td><div class="pairs">' +
-        (projects || (read.length ? "No events" : "Unavailable")) +
-        "</div></td><td>" +
-        sum(totals(id)) +
-        "</td></tr>"
-      );
-    })
-    .join("");
   return (
     (byClient
       ? tableOf(
           "Projects by client",
-          ["Client", "Projects with events", "On file"],
-          clientsView,
+          ["Client / Project", "Last capture", "On file"],
+          clientRows(read, totals, sum, now),
+          '<tr><th scope="row">All clients</th><td></td><td>' +
+            sum(entries) +
+            "</td></tr>",
         )
       : tableOf(
           "Client activity by project",
@@ -147,4 +126,46 @@ function matrix(rows, now) {
         )) +
     "<p class='key'>Last capture · Hover or focus a time for the exact timestamp. A zero means no events on file.</p>"
   );
+}
+
+// Only projects with recorded activity are children. Keep empty clients
+// visible and distinguish an unreadable comparison from a count of zero.
+function clientRows(read, totals, sum, now) {
+  return sourcesOnFile
+    .map((id) => {
+      const children = [];
+      for (const row of read) {
+        const item = row.value.find((c) => c.agent === id);
+        if (item?.total) children.push({ row, item });
+      }
+      const state = read.length ? "No events" : "Unavailable";
+      const group =
+        '<tr class="client-total"><th scope="row">' +
+        sourceHeading(id) +
+        "</th><td>" +
+        (children.length ? "" : state) +
+        "</td><td>" +
+        sum(totals(id)) +
+        "</td></tr>";
+      return (
+        group +
+        children
+          .map(
+            ({ row, item }, i) =>
+              '<tr class="client-project' +
+              (i === children.length - 1 ? " last" : "") +
+              '">' +
+              folderName(row) +
+              "<td>" +
+              age(item.latest, now) +
+              '</td><td class="' +
+              id +
+              '">' +
+              number(item.total) +
+              "</td></tr>",
+          )
+          .join("")
+      );
+    })
+    .join("");
 }

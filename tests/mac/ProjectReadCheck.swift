@@ -41,7 +41,7 @@ extension Smoke {
     try await verify("""
       snapshot.projects.value.length === 1 && snapshot.projects.value[0].value.totals.total > 0 &&
       !/links|topics|checkoutId|revisionId|stamp|Saved/.test(JSON.stringify(snapshot.projects)) &&
-      !$('screen').querySelector('table button')
+      !!$('screen').querySelector('table button.project-link') && !$('screen').querySelector('table [data-action=project]')
     """)
     try await capture("project-totals")
     try await press("4")
@@ -51,7 +51,33 @@ extension Smoke {
       && document.querySelectorAll('tbody tr').length === 2
     """)
     try await press("by-client")
-    try await verify("document.querySelectorAll('tbody tr').length === 10")
+    try await verify("""
+      document.querySelectorAll('.client-total').length === 10 &&
+      document.querySelectorAll('.client-project').length > 0 &&
+      !document.querySelector('.client-total button, .client-total [aria-expanded]') &&
+      [...document.querySelectorAll('.client-project')].every(tr => tr.cells.length === 3 && tr.offsetHeight > 0)
+    """)
+    try await verify("""
+      [...document.querySelectorAll('.comparison table')].every(table => {
+        const [name, time, count] = table.tHead.rows[0].cells;
+        const mid = (time.offsetLeft + time.offsetWidth / 2 - name.offsetLeft) / table.offsetWidth;
+        return mid > 0.5 && mid < 0.65 && parseFloat(getComputedStyle(count).paddingRight) >= 32;
+      })
+    """)
+    try await capture("connections-client-rows")
+    guard SwipeNavigation.direction(8, vertical: 1, back: true, forward: false) == false,
+      SwipeNavigation.direction(-8, vertical: 1, back: false, forward: true) == true,
+      SwipeNavigation.direction(2, vertical: 6, back: true, forward: true) == nil,
+      SwipeNavigation.direction(-8, vertical: 1, back: true, forward: false) == nil
+    else { throw Refusal.invalid }
+    host.previousPage()
+    try await pause(150)
+    try await ready()
+    try await verify("page === 4 && !byClient && !document.querySelector('.client-total')")
+    host.nextPage()
+    try await pause(150)
+    try await ready()
+    try await verify("page === 4 && byClient && !!document.querySelector('.client-project')")
     try await press("by-project")
     try await click("#screen [data-action='2']")
     try await verify("labels.saved === 'Saved' && labels.activity === 'Activity'")

@@ -32,6 +32,7 @@ extension Smoke {
       !host.web.acceptsFirstResponder, !host.web.canBecomeKeyView
     else { throw Refusal.invalid }
     guard (try? await bridge.handle(["action": "refresh"])) == nil else { throw Refusal.invalid }
+    try await capture("source-settings-rail")
     try await desktopRecoveryCheck(panel)
     panel.detach()
     guard host.sources == nil, host.window.autorecalculatesKeyViewLoop == automatic,

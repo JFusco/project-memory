@@ -34,6 +34,12 @@ function showDesktopSection(id) {
     "aria-pressed",
     String(desktopExpanded && pending),
   );
+  const preview = $("desktop-drafts")?.lastChild;
+  if (preview)
+    preview.textContent =
+      desktopExpanded && pending
+        ? "Hide draft preview"
+        : "Preview Desktop drafts below";
   if (!desktopExpanded || page !== 6 || !pending || snapshot.failed) {
     workspace.removeAttribute("data-desktop-section");
     return;
@@ -58,7 +64,10 @@ function showDesktopSection(id) {
 }
 
 async function openSources(button) {
-  if (![2, 4].includes(page) || button.disabled || !screenRoot.contains(button))
+  if (
+    button.disabled ||
+    (button !== $("source-settings") && !screenRoot.contains(button))
+  )
     return;
   const id = epoch;
   button.disabled = true;
@@ -70,6 +79,30 @@ async function openSources(button) {
   } catch {
     if (id === epoch && screenRoot.contains(button))
       button.textContent = "Try Lesson Sources in the app menu";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function openDraftInbox(button) {
+  if (
+    button.disabled ||
+    openingEpoch === epoch ||
+    screenRoot.hasAttribute("aria-busy")
+  )
+    return;
+  button.disabled = true;
+  try {
+    if (snapshot.failed) await visit("view", 0);
+    if ($("workspace").hasAttribute("data-desktop-section")) {
+      desktopExpanded = false;
+      $("workspace").removeAttribute("data-desktop-section");
+      showDesktopSection(epoch);
+    }
+    await post("lessonUnassigned", { generation, dark: true });
+  } catch {
+    $("privacy").textContent =
+      "Couldn’t open Desktop drafts. Refresh and retry.";
   } finally {
     button.disabled = false;
   }

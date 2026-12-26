@@ -12,17 +12,15 @@
   </head>
   <body>
     <div class="container">
-      <header id="mast">
-        <div class="brand">Project Memory</div>
-        <nav id="primary" aria-label="Overview"></nav>
-        <button class="link" data-action="refresh">Refresh</button>
-      </header>
       <aside
         id="rail"
         class="sidebar"
         aria-label="Project and navigation"
         hidden
       >
+        <div class="brand">Project Memory</div>
+        <nav id="primary" aria-label="Overview"></nav>
+        <button class="nav-item" id="draft-inbox" data-action="draft-inbox">Desktop drafts</button>
         <div class="selector">
           <button
             id="picker"
@@ -34,10 +32,15 @@
         </div>
         <section id="lesson-totals" aria-label="Open checkout lesson totals" role="status" hidden></section>
         <section id="lesson-directory" aria-label="Capture-enabled projects" hidden></section>
-        <div class="section">On this Mac</div>
+        <div class="section">Open checkout</div>
         <div id="side" role="navigation" aria-label="Screens"></div>
+        <button id="source-settings" data-action="lesson-sources">Lesson sources</button>
       </aside>
       <div id="workspace">
+        <header id="mast">
+          <nav id="trail" aria-label="Breadcrumb"></nav>
+          <button class="link" data-action="refresh">Refresh</button>
+        </header>
         <div class="notice">
           <span><i class="dot"></i> <b id="mode">Local only</b></span
           ><span id="privacy" role="status">Read only</span>
@@ -87,6 +90,8 @@
     <script src="matrix.js"></script>
     <script src="lesson-directory.js"></script>
     <script src="remembered.js"></script>
+    <script src="project-detail.js"></script>
+    <script src="journey.js"></script>
     <script src="navigation.js"></script>
   </body>
 </html>
