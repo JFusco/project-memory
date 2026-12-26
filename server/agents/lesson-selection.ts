@@ -123,5 +123,5 @@ export function lessonDestination(
       destinationId: digest(JSON.stringify([live.checkoutId, start, epoch])),
     };
   };
-  return { confirm, expected, ...live, home: source };
+  return { confirm, expected, ...live, home: source, storeId: start };
 }

@@ -8,6 +8,7 @@ final class Bridge: NSObject {
   private let choose: @MainActor (String) -> URL?
   private let installationChecks: [String: @Sendable () -> String]
   let review: LessonReview
+  let remembered: RememberedLessons
   private var checkingInstallation = false, readingConnectionDiagnostics = false
   private let projects: WindowProjects
   private var selection = Selection()
@@ -22,6 +23,7 @@ final class Bridge: NSObject {
     contents: URL, choose: @escaping @MainActor (String) -> URL?, receipt: LessonReceipt, overviewHome: String,
     installationChecks: [String: @Sendable () -> String]
   ) {
+    remembered = RememberedLessons(home: overviewHome, contents: contents)
     projects = WindowProjects(home: overviewHome)
     self.contents = contents
     review = LessonReview(receipt)
@@ -30,6 +32,7 @@ final class Bridge: NSObject {
   }
 
   func invalidate() {
+    remembered.cancel()
     projects.cancel()
     review.clear()
     timeline = Activity()
@@ -63,7 +66,11 @@ final class Bridge: NSObject {
       }
       selection.resetDetails()
       projects.remember(selection)
-      return ["generation": generation, "labels": selection.labels, "cancelled": cancelled]
+      var reply = remembered.snapshot(selection)
+      reply["generation"] = generation
+      reply["labels"] = selection.labels
+      reply["cancelled"] = cancelled
+      return reply
     }
 
     guard integer(input["generation"]) == generation, jobs[action] == nil else { throw Refusal.invalid }
@@ -75,6 +82,25 @@ final class Bridge: NSObject {
       return [:]
     }
     guard pane.unassignedView?.inline != false else { throw Refusal.invalid }
+    if ["rememberedCount", "rememberLessons", "forgetLessons", "openRemembered"].contains(action) {
+      func live() -> Bool {
+        owner?.superview === pane && pane.sourceView == nil && pane.editor == nil
+          && pane.unassignedView?.inline != false && generation == token && mayEnroll
+      }
+      guard live() else { throw Refusal.invalid }
+      if action == "rememberedCount" { return try await remembered.count(input, current: live) }
+      let (reply, replacement) = try await remembered.change(
+        input, action: action, selection: selection, current: live)
+      guard live() else { throw Refusal.invalid }
+      if reply["state"] as? String == "done" {
+        invalidate()
+        if let replacement {
+          projects.remember(selection, closing: replacement.checkout == nil)
+          selection = replacement
+        }
+      }
+      return reply
+    }
     if ["lessonList", "lessonOpen"].contains(action) {
       // Only a previous, retiring writer can delay a new project read.
       while selection.saved != nil && !review.presenting && review.receipt.nativeBusy {

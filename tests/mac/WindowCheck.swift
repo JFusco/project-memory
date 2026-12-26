@@ -44,6 +44,7 @@ import WebKit
     Task {
       do {
         if args[8] == "connections" { try await connectionPanelCheck() }
+        else if args[8] == "remembered" { try await rememberedCheck() }
         else if args[8] == "timeout" { try await deadlineCheck() }
         else if args[8] == "unassigned" { try await unassignedCheck() }
         else if args[8] == "unassigned-confirm" { try await unassignedConfirmSave() }

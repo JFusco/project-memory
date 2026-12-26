@@ -24,7 +24,7 @@ function directoryBody(data) {
     list.join("") +
     '</ul><p hidden id="no-project-match">No matching projects.</p>' +
     note +
-    "<p>Lesson totals apply only to the open checkout.</p>"
+    "<p>The counts under the picker cover the open checkout. Remember a folder pair to see its counts on future visits.</p>"
   );
 }
 

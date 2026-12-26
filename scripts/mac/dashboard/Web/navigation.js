@@ -208,8 +208,10 @@ async function visit(action, where = page, index, lessonTarget) {
     screenRoot.querySelector('.segments [data-action="' + selected + '"]');
   let change = begin(action, index === undefined ? "list" : action, index);
   let panel;
-  if (tab) panel = startPane(tab);
-  else screenRoot.replaceChildren();
+  if (tab) {
+    $("remembered-list")?.replaceChildren();
+    panel = startPane(tab);
+  } else screenRoot.replaceChildren();
   try {
     if (["view", "refresh", "task", "record"].includes(action))
       startLoading(id, change.route);
@@ -255,6 +257,10 @@ async function visit(action, where = page, index, lessonTarget) {
         startLoading(id, change.route);
         await readDirectory(id);
         if (epoch !== id) return;
+      }
+      if (page === 0 || (page === 6 && !change.route.reports)) {
+        if (response.remembered?.length) next.remembered = response.remembered;
+        if (response.rememberedUnavailable) next.rememberedUnavailable = true;
       }
       if (page === 0 || page === 4) {
         startLoading(id, change.route);
@@ -317,7 +323,8 @@ async function visit(action, where = page, index, lessonTarget) {
     )
       next.connectionDiagnostics = { state: "checking", epoch: id };
     snapshot = next;
-    if (page === 6 && !change.route.reports) showLessonTotals(true, next.lessons);
+    if (page === 6 && !change.route.reports)
+      showLessonTotals(true, next.lessons);
     $("privacy").textContent =
       next.lessons?.value &&
       !next.lessons.state &&
@@ -326,13 +333,15 @@ async function visit(action, where = page, index, lessonTarget) {
         : "Read only";
     if (panel) {
       updatePane(panel, next);
+      refreshRemembered(next, id);
       showDesktopSection(id);
       if (returning) restoreRecord(returning, next.records);
       return;
     }
     const html =
       page === 0 || page === 4
-        ? comparison(next, page === 4)
+        ? comparison(next, page === 4) +
+          (page === 0 ? '<div id="remembered-list"></div>' : "")
         : page === 3
           ? setup()
           : !labels.project
@@ -348,6 +357,7 @@ async function visit(action, where = page, index, lessonTarget) {
                   : connections(next);
     const restoreTab = lessonTarget && next.lessonView?.kind !== "reports";
     render(html, epoch > 1 && !restoreTab, change);
+    refreshRemembered(next, id);
     showDesktopSection(id);
     if (next.connectionDiagnostics) {
       stopLoading();
@@ -373,6 +383,7 @@ document.addEventListener("click", (e) => {
   ) {
     clientReturn = { key: a.slice(7), top: screenRoot.parentElement.scrollTop };
   }
+  if (a.startsWith("pair-")) return pairAction(b);
   if (a === "lesson-desktop") return toggleDesktop(b);
   if (a === "lesson-sources") return openSources(b);
   if (a === "lesson-reports" && page === 1)

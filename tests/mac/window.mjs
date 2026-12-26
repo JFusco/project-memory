@@ -313,6 +313,9 @@ try {
         "ProposalSettingsActions",
         "ProposalSettingsView",
         "Selection",
+        "LessonPairs",
+        "LessonCountReader",
+        "RememberedLessons",
         "WindowProjects",
         "CaptureOverview",
         "SignedInstallation",
@@ -328,6 +331,7 @@ try {
       "scripts/mac/DashboardBundle.swift",
       "tests/mac/DriverIdentity.swift",
       "tests/mac/WindowCheck.swift",
+      "tests/mac/RememberedCheck.swift",
       "tests/mac/ConnectionPanelCheck.swift",
       "tests/mac/GrokConfirmationCheck.swift",
       "tests/mac/GrokPreviewCheck.swift",
@@ -386,8 +390,18 @@ try {
       timeout: 60000,
       killSignal: "SIGKILL",
     });
+  const rememberedOnly = process.argv[4] === "--remembered";
+  if (!process.argv[4] || rememberedOnly)
+    execFileSync(probe, [...args.slice(0, -1), "remembered"], {
+      stdio: "inherit",
+      timeout: 150000,
+      killSignal: "SIGKILL",
+    });
   const focused =
-    process.argv[4] === "--unassigned" || previewOnly || connectionsOnly;
+    process.argv[4] === "--unassigned" ||
+    previewOnly ||
+    connectionsOnly ||
+    rememberedOnly;
   if (!focused) {
     execFileSync(probe, args, {
       stdio: "inherit",
@@ -395,7 +409,7 @@ try {
     });
     if (!deadline) await inventoryReader(example, relay, probe, args);
   }
-  if (!deadline && !previewOnly && !connectionsOnly)
+  if (!deadline && !previewOnly && !connectionsOnly && !rememberedOnly)
     unassignedDriver(f, probe, args);
   console.log("Synthetic window captures", shots);
 } finally {

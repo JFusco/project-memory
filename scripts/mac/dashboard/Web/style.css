@@ -27,3 +27,4 @@
 @import "./ui/composition.css" layer(components);
 @import "./ui/lesson-directory.css" layer(components);
 @import "./ui/lesson-overview.css" layer(components);
+@import "./ui/remembered.css" layer(components);

@@ -151,6 +151,11 @@ function setup() {
             "Saved tasks",
             "Holds your handoffs, lessons and client access.",
           ) +
+            (labels.saved
+              ? '<div class="bar">' +
+                btn("Remember for counts…", "pair-remember") +
+                '</div><p id="pair-status" role="status"></p>'
+              : "") +
             pick(
               "activity",
               "Activity",
@@ -164,7 +169,7 @@ function setup() {
         )
       : "") +
     note(
-      "Browsing is read-only. In Lessons you choose what to save, dismiss or forget. Closing the project clears your folder choices.",
+      "Browsing is read-only. In Lessons you choose what to save, dismiss or forget. Closing clears the current selection. Forget remembered folders in Lessons to stop automatic counts.",
     )
   );
 }

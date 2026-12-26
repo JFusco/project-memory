@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Socket } from "node:net";
 import { Worker } from "node:worker_threads";
 import { fields } from "../privacy/filter.ts";
+import { countOnMac } from "./lesson-counts.ts";
 import { reviewOnMac } from "./mac-review.ts";
 import { authorizedLessonHost } from "./lesson-peer.ts";
 
@@ -90,6 +91,10 @@ export async function lessonCommand() {
       started = true;
       clearTimeout(timer);
       const action = (frame as Record<string, unknown>)?.action;
+      if (action === "pinLessonCounts" || action === "countLessons") {
+        finish(countOnMac(frame));
+        return;
+      }
       if (
         action !== "open" &&
         action !== "unassignedOpen" &&

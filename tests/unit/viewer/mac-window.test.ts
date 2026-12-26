@@ -352,6 +352,7 @@ const canMove = () => false;
 ${readFileSync(web + "segments.js", "utf8")}
 ${readFileSync(web + "lesson-directory.js", "utf8")}
 ${readFileSync(web + "lesson-section.js", "utf8")}
+${readFileSync(web + "remembered.js", "utf8")}
 ${readFileSync(web + "navigation.js", "utf8")}
 (async () => { ${scenario} })()
 `,
@@ -1727,6 +1728,51 @@ test("checkout totals clear immediately and never attach to matching directory n
     await visit("view",0);
     assert.equal(counts.hidden,true);
     assert.equal(counts.innerHTML,"");
+  `,
+  );
+});
+
+test("remembered totals stay separate from capture and expire on navigation", async (t) => {
+  await interact(
+    t,
+    `
+    await settle();
+    const entry = {name:"<Calendar>",folder:"A&B"};
+    session.labels = {};
+    session.remembered = [entry,entry];
+    replies.projectDirectory={automatic:[{name:"<Calendar>"}]};
+    const region = $("remembered-list");
+    for (let i=0;i<2;i++) {
+      const row = $("pair-"+i);
+      row.cells = [{},{},{}];
+      const button = {}, status = {};
+      row.querySelector = s=>s==="button"?button:status;
+    }
+    replies.rememberedCount = {totals:{pending:0,saved:12500}};
+    await visit("view",0);
+    await settle();
+    assert.doesNotMatch(region.innerHTML,/<button|<Calendar>/);
+    assert.match(region.innerHTML,/&lt;Calendar&gt;.*A&amp;B/s);
+    assert.equal($("pair-0").cells[1].textContent,"0");
+    assert.equal($("pair-1").cells[2].textContent,"12,500");
+    assert.deepEqual(calls.slice(-2),[0,1].map(index=>({action:"rememberedCount",generation:1,index})));
+    replies.rememberedCount = {state:"unavailable"};
+    await visit("view",6);
+    await settle();
+    assert.match(region.innerHTML,/pair-open-0.*pair-forget-1/s);
+    assert.equal($("pair-0").cells[1].textContent,"—");
+    assert.equal($("pair-0").querySelector("button").disabled,true);
+    assert.equal($("pair-1").cells[2].textContent,"—");
+    assert.doesNotMatch($("lesson-directory").innerHTML,/pair-open/);
+    assert.ok(!calls.some(c=>c.action==="lessonList"));
+    const waiting = hold("rememberedCount");
+    await visit("view",0);
+    const n = calls.length;
+    await visit("view",4);
+    waiting.resolve({totals:{pending:30,saved:100}});
+    await settle();
+    assert.equal($("pair-0").cells[1].textContent,"—");
+    assert.ok(!calls.slice(n).some(c=>c.action==="rememberedCount"));
   `,
   );
 });
